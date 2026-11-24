@@ -1,0 +1,3 @@
+run,environment,date,quantity,actual_mm,estimated_mm,error_mm,heading_error_deg,coverage_pct,time_s,collisions,notes
+1,A rectangle,,wall length,2000,,,,,,,
+1,A rectangle,,corridor width,600,,,,,,,
