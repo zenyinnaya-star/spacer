@@ -89,7 +89,7 @@ Tests, in a normal desktop Chrome:
 5. Find a room: search "Cold room", press Walk me there. Pass: the route shows a distance and time, auto-walk ends with "Arrived."
 5. Click mode "stops": click three floor cells, press Plan. Pass: three stops appear, one robot and two robots get a time each, "% faster" is shown.
 6. Click mode "edit": click an open floor cell, then the same cell again. Pass: a shelf appears, then disappears. The map re-scans the cell and routes re-plan.
-7. Noise slider to the maximum. Pass: the map is messier but still finishes. Kill R2. Pass: R1 finishes alone.
+7. Noise slider to the maximum. Pass: the map is messier but still finishes (in an automated run it took about 1,400 simulated seconds, against about 42 at the default noise, so allow minutes at 1x speed). Kill R2. Pass: R1 finishes alone.
 8. Savings: change area and wage. Pass: results change and the page says these are placeholders.
 9. Copy map JSON. Pass: the JSON contains `stops`, `routes`, `rooms`, `savings`.
 10. Browser console. Pass: no errors during all of the above.
@@ -171,6 +171,11 @@ Owner: all.
 ### Accuracy runs (add to Step 7)
 
 Do ten Lab runs: three at noise 0.0, four at 0.2, three at 0.6. Press Copy run log (CSV) and paste it into `docs/test-log.csv` or the results table. Pass: average wall match at 0.2 noise is 95% or better. The scores compare the map with the simulator's own floor plan. Say that out loud. The Lab grid is 50 cm per cell, so do not quote centimetre position accuracy from the Lab. The server mapper uses 50 mm cells.
+
+### Automated test results, Dec 10 (headless Chrome, simulator only)
+
+Run: Lab run, four views, 3D canvas, room search, route planning, edit click, savings, JSON export, kill R2, max noise, practice levels A/B/C with strategies, custom pick(), bad code, plan import (sample and a clean thin-line JPG), all six guides, ten pages at 1400 and 390 px, reduced motion.
+Result: all pass after one fix. The thin-line plan JPG showed 97% open floor at the old default wall sensitivity 10, so the default is now 4. Still needs a human: how it looks, touch use on a phone, Quest 2, a messy phone photo of a real plan.
 
 ## 4. Demo script (about 5 minutes)
 
