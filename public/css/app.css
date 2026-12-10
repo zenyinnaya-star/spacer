@@ -2015,3 +2015,15 @@ a.btn {
 	.persona, .card { transition: none; }
 	.persona:hover { transform: none; }
 }
+
+.heroscan { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.stage .shade { z-index: 1; }
+.stage .copy, .stage .cap, .stage .hint, .stage .film-bar { z-index: 2; }
+@media (max-width: 760px) { .heroscan { opacity: .55; } }
+
+.card, .persona { position: relative; }
+.card::after, .persona::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .25s ease; background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(29,120,214,.09), transparent 70%); }
+.card:hover::after, .persona:hover::after { opacity: 1; }
+.btn { transition: transform .2s cubic-bezier(.2,.7,.2,1), box-shadow .2s ease, background .2s ease; }
+
+.stage .shade { background: linear-gradient(90deg, rgba(244,247,251,.94) 0%, rgba(244,247,251,.7) 38%, rgba(244,247,251,0) 62%), linear-gradient(0deg, rgba(244,247,251,.7), transparent 30%); }
