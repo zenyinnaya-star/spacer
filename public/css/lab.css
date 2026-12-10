@@ -66,3 +66,21 @@ details summary { cursor: pointer; font-size: 13px; color: var(--muted); font-we
 @media (max-width: 700px) {
 	.labhint { top: auto; bottom: 10px; right: 10px; left: 10px; max-width: none; }
 }
+
+.guide { border-color: var(--accent); }
+.gsteps { margin: 10px 0; flex-direction: column; padding: 0; list-style: none; display: grid; gap: 8px; counter-reset: st; }
+.gsteps li { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: start; counter-increment: st; padding: 8px 0; border-top: 1px solid var(--line); }
+.gsteps li::before { content: counter(st); width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 800; font-size: 12px; display: grid; place-items: center; }
+.gsteps b { display: block; }
+.gsteps span { color: var(--muted); font-size: 12px; }
+.spot { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 18px; transition: outline-color .4s; }
+a.b { display: inline-flex; align-items: center; text-decoration: none; }
+
+[hidden] { display: none !important; }
+/* collapsible panels: one clear focus at a time */
+.lab-side .card.fold > h2 { cursor: pointer; display: flex; justify-content: space-between; align-items: center; user-select: none; }
+.lab-side .card.fold > h2::after { content: "+"; font-size: 16px; font-weight: 700; color: var(--accent); }
+.lab-side .card.fold.open > h2::after { content: "\2212"; }
+.lab-side .card.fold:not(.open) > :not(h2) { display: none !important; }
+.lab-side .card.fold:not(.open) { padding-block: 12px; gap: 0; }
+.lab-side .card.fold > h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }

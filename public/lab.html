@@ -109,6 +109,14 @@
 					</section>
 
 					<div class="lab-side">
+						<section class="card guide" id="guide" hidden>
+							<h2 id="guideTitle">Guide</h2>
+							<p class="note" id="guideIntro"></p>
+							<ol id="guideSteps" class="gsteps"></ol>
+							<p class="note" id="guideNot"></p>
+							<div class="row"><a class="b" href="start.html">Change who I am</a><button class="b" id="guideAll" type="button">Show all panels</button><button class="b" id="guideHide" type="button">Hide guide</button></div>
+						</section>
+
 						<section class="card honest">
 							<h2>Simulation</h2>
 							<p class="note">Every sensor reading here is simulated. The cars and Raspberry Pis burned, so this lab stands in for them. Objects such as chairs and shelves use 3D models from Blender. Their names come from the simulation; a real classifier would set them. The same server message format will take real robots later.</p>
@@ -127,6 +135,35 @@
 								<label for="clickMode">Click the map to</label>
 								<select id="clickMode"><option value="none">do nothing</option><option value="stops">add or remove delivery stops</option><option value="edit">add or remove a shelf</option></select>
 							</div>
+						</section>
+
+						<section class="card">
+							<h2>Practice</h2>
+							<p class="note">Try your own exploration logic on easy to hard maps. The score and run log show whether it helped.</p>
+							<label class="row" for="level">Map
+								<select id="level"><option value="A">A Rectangle (easy)</option><option value="B">B Rooms and corridors (medium)</option><option value="C" selected>C Warehouse (hard)</option></select>
+							</label>
+							<label class="row" for="strat">How the cars choose where to go
+								<select id="strat"><option value="nearest" selected>Nearest frontier (default)</option><option value="farthest">Farthest frontier</option><option value="random">Random frontier</option><option value="custom">My own code</option></select>
+							</label>
+							<div id="customBox" hidden>
+								<textarea id="custom" rows="9" spellcheck="false" aria-label="Your pick function" style="width:100%;font:12px/1.4 var(--mono);border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card2);color:var(--ink)"></textarea>
+								<p class="note">Your code runs in this browser tab only. A loop that never ends will freeze the tab.</p>
+							</div>
+							<div class="row"><button class="b p" id="applyPractice" type="button">Start run</button></div>
+							<pre id="practiceOut">Pick a map and a strategy, then start a run.</pre>
+						</section>
+
+						<section class="card">
+							<h2>Import a floor plan</h2>
+							<p class="note">Upload a picture of a floor plan, a hand drawing or a blueprint with dark walls on a light background. It becomes a map the cars explore. The picture stays in your browser.</p>
+							<div class="row"><input type="file" id="planFile" accept="image/*" aria-label="Floor plan picture" /></div>
+							<div class="row"><button class="b" id="planSample" type="button">Try a sample plan</button></div>
+							<label class="row" for="planSens">Wall sensitivity <input type="range" id="planSens" min="3" max="30" value="10" /></label>
+							<label class="row" for="planInvert"><input type="checkbox" id="planInvert" /> Light lines on a dark background</label>
+							<canvas id="planPrev" width="240" height="160" style="width:100%;max-width:300px;border:1px solid var(--line);border-radius:12px" aria-label="Preview of the imported map"></canvas>
+							<div class="row"><button class="b p" id="planUse" type="button" disabled>Use as map D</button></div>
+							<pre id="planOut">Pick a picture or try the sample.</pre>
 						</section>
 
 						<section class="card">
