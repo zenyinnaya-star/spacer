@@ -147,8 +147,8 @@ var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,1,0.05,100),ri
 scene.add(new THREE.AmbientLight(0xffffff,0.62));
 var sun=new THREE.DirectionalLight(0xffffff,0.75);sun.position.set(-4,10,3);scene.add(sun);
 var CX=W*CS/2,CZ=H*CS/2;
-var lamp=new THREE.PointLight(0xffe6c8,0.0,9,1.6);camera.add(lamp);
-var ceil=new THREE.Mesh(new THREE.PlaneGeometry(W*CS,H*CS),new THREE.MeshBasicMaterial({color:0x1a120d,side:THREE.DoubleSide}));
+var lamp=new THREE.PointLight(0xffffff,0.0,9,1.6);camera.add(lamp);
+var ceil=new THREE.Mesh(new THREE.PlaneGeometry(W*CS,H*CS),new THREE.MeshBasicMaterial({color:0xe8eff8,side:THREE.DoubleSide}));
 ceil.rotation.x=Math.PI/2;ceil.position.set(CX,2.6,CZ);ceil.visible=false;scene.add(ceil);
 var cvTex=document.createElement('canvas');cvTex.width=W*8;cvTex.height=H*8;var tctx=cvTex.getContext('2d');
 var tex=new THREE.CanvasTexture(cvTex);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.LinearFilter;tex.generateMipmaps=false;
@@ -340,7 +340,7 @@ var routeLines=[0,1].map(function(){var g=new THREE.BufferGeometry();g.setAttrib
 var stopGroup=new THREE.Group();scene.add(stopGroup);
 function letter(i){return String.fromCharCode(64+i)}
 function stopSprite(ch){var c=document.createElement('canvas');c.width=c.height=64;var x=c.getContext('2d');
-  x.fillStyle='#14212a';x.beginPath();x.arc(32,32,28,0,6.3);x.fill();x.fillStyle='#fff';x.font='700 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ch,32,34);
+  x.fillStyle='#1d78d6';x.beginPath();x.arc(32,32,28,0,6.3);x.fill();x.fillStyle='#fff';x.font='700 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ch,32,34);
   var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.set(0.42,0.42,1);sp.renderOrder=5;sp.material.depthTest=(view==='tour');return sp}
 function drawStops(){
   while(stopGroup.children.length){var o=stopGroup.children.pop();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}}
@@ -426,7 +426,7 @@ function editCell(cx,cy){
 var ROOMS=[['Entrance',1,4],['Storage',3,2],['Office',3,7],['Aisle B',13,2],['Cold room',19,7],['Loading bay',20,12],['Exit',22,4]];
 var guide=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(500*3),3)),new THREE.LineBasicMaterial({color:0xffffff}));guide.frustumCulled=false;guide.geometry.setDrawRange(0,0);scene.add(guide);
 var roomGroup=new THREE.Group();scene.add(roomGroup);
-function labelSprite(t){var c=document.createElement('canvas');c.width=256;c.height=64;var x=c.getContext('2d');x.fillStyle='rgba(18,13,10,.82)';x.fillRect(0,8,256,48);x.fillStyle='#f5ede4';x.font='600 28px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,128,33);
+function labelSprite(t){var c=document.createElement('canvas');c.width=256;c.height=64;var x=c.getContext('2d');x.fillStyle='rgba(255,255,255,.92)';x.fillRect(0,8,256,48);x.fillStyle='#0e1a2b';x.font='600 28px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,128,33);
   var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.set(1.0,0.25,1);sp.renderOrder=6;sp.material.depthTest=(view==='tour');return sp}
 function drawRooms(){while(roomGroup.children.length){var o=roomGroup.children.pop();o.material.map.dispose();o.material.dispose()}
   ROOMS.forEach(function(r){if(!isFree(r[2]*W+r[1]))return;var s=labelSprite(r[0]);s.position.set((r[1]+0.5)*CS,1.25,(r[2]+0.5)*CS);roomGroup.add(s)})}
