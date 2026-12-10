@@ -1,11 +1,13 @@
 "use strict";
-// Fake cars. Drives two simulated cars through a random maze and sends their readings to the Spacer server over HTTP, exactly the way real cars will. Use it to test car -> server -> dashboard before the hardware works. node simulator/fake_cars.js [--server http://localhost:3000] [--speed 1] [--seed 1037] [--once]
+// Fake cars (and, with --drone, a fake drone). Drives two simulated cars through a random maze and sends their readings to the Spacer server over HTTP, exactly the way real cars will. Use it to test car -> server -> dashboard before the hardware works. node simulator/fake_cars.js [--server http://localhost:3000] [--speed 1] [--seed 1037] [--once] [--drone] [--toy]  (--drone adds a drone that sweeps the maze and sends height readings; --toy makes it a noisy video-estimate source)
 const sim = require("./sim-core");
 const args = process.argv.slice(2);
 const opt = (k, d) => {
 	const i = args.indexOf("--" + k);
 	return i >= 0 ? args[i + 1] : d;
 };
+const DRONE = args.includes("--drone") || args.includes("--toy"),
+	TOY = args.includes("--toy");
 const SERVER = opt("server", "http://localhost:3000").replace(/\/$/, "");
 const KEY = opt("key", process.env.API_KEY || "");
 const SPEED = parseFloat(opt("speed", "1")),
@@ -41,6 +43,7 @@ async function startMission() {
 	// Do not pass expected_free_cells: the server's beam-spreading ray-caster marks more cells free than the simulator's discrete grid, so coverage_pct would hit 100% prematurely. Without it the dashboard shows actual mapped area (m²) which is more accurate here.
 	const r = await post("/api/mission/new", {});
 	serverMission = r.mission_id;
+	D = null;
 	console.log(`mission ${serverMission}: maze seed ${seed}, ${S.totalFree} free cells`);
 }
 
@@ -68,6 +71,51 @@ function readingFor(r) {
 	};
 }
 
+// Fake drone: flies a lawnmower pattern over the whole floor and reports the height of whatever is below it.
+let D = null;
+function newDrone() {
+	const wp = [];
+	for (let r = 0, y = 2; y < H; y += 4, r++) wp.push(r % 2 ? [sim.W - 2, y] : [2, y], r % 2 ? [2, y] : [sim.W - 2, y]);
+	D = { x: 2, y: 2, wp };
+}
+function heightBelow(cx, cy) {
+	if (S.truth[cy * sim.W + cx] === 0) return 0;
+	let walls = 0;
+	for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (S.truth[(cy + dy) * sim.W + cx + dx] !== 0) walls++;
+	return walls <= 2 ? 0.8 : 2.5; // short stubs read as low obstacles, long runs as full walls
+}
+function stepDrone(dt) {
+	if (!D.wp.length) return;
+	const [tx, ty] = D.wp[0],
+		d = Math.hypot(tx - D.x, ty - D.y),
+		st = 6 * dt * SPEED;
+	if (d <= st) {
+		D.x = tx;
+		D.y = ty;
+		D.wp.shift();
+	} else {
+		D.x += ((tx - D.x) / d) * st;
+		D.y += ((ty - D.y) / d) * st;
+	}
+}
+async function sendDrone() {
+	if (!D) newDrone();
+	const cx = Math.max(1, Math.min(sim.W - 2, Math.floor(D.x))),
+		cy = Math.max(1, Math.min(H - 2, Math.floor(D.y)));
+	const sigma = TOY ? 0.25 : 0.03;
+	const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.4;
+	const hb = heightBelow(cx, cy);
+	await post("/api/drone/telemetry", {
+		type: "telemetry",
+		robot_id: "D1",
+		robot_type: "aerial",
+		source: TOY ? "video-estimate" : "sdk",
+		pose: { x: +((D.x * CELL_MM) / 1000).toFixed(3), y: +(((H - D.y) * CELL_MM) / 1000).toFixed(3), z: 3, theta: 0 },
+		height_below: Math.max(0, +(hb + (hb > 0 ? gauss() * sigma : 0)).toFixed(2)),
+		confidence: TOY ? 0.5 : 0.95
+	});
+}
+
 async function sendReadings() {
 	const results = await Promise.all(S.robots.map(r => post("/api/readings", readingFor(r))));
 	failing = 0;
@@ -78,6 +126,7 @@ async function sendReadings() {
 		serverMission = ack.mission_id;
 		seed += 37;
 		S = newSim(seed);
+		D = null;
 		console.log(`dashboard started mission ${serverMission}, new maze seed ${seed}`);
 	}
 }
@@ -92,10 +141,15 @@ async function main() {
 		last = now;
 		// cars obey the server: pause / stop means stand still
 		if (command === "go" && !S.done) update(S, dt * SPEED);
+		if (DRONE && command === "go") {
+			if (!D) newDrone();
+			stepDrone(dt);
+		}
 		if (now - sentAt >= SEND_MS) {
 			sentAt = now;
 			try {
 				await sendReadings();
+				if (DRONE) await sendDrone();
 			} catch (e) {
 				if (!failing++) console.error("server unreachable: " + e.message);
 				if (failing > 12) {

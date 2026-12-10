@@ -13,7 +13,10 @@ API_KEY=secret npm start        # require x-api-key from the cars (simulator rea
 Pages:
 
 - `/` - landing.
-- `/dashboard.html` - live dashboard.
+- `/dashboard.html` - live dashboard (needs the Node server).
+- `/lab.html` - simulated Lab: two cars and a drone map a warehouse, with 2D / 2.5D / 3D views, a first-person tour, room search, delivery routes (1 vs 2 robots), what-if shelves, a savings estimate and a WebXR button (headset view not tested). Runs in the browser alone.
+
+Everything in the Lab is simulated. The savings numbers use placeholder inputs, not measured results.
 
 ## Car API
 
@@ -37,3 +40,32 @@ New in this version:
 Other endpoints: `POST /api/heartbeat`, `POST /api/mission/new`, `POST /api/mission/command {pause|resume|stop}`, `GET /api/state`, `/api/missions`, `/api/map.json`, `/api/readings?mission=&car=&from=&to=&format=csv|json` (JSON includes car paths). Live updates: WebSocket `/ws`.
 
 A car with no reading for 3 s shows as lost. Pi client: `pi/car_client.py` — ABRA kit hardware edition (2x 28BYJ-48 + ULN2003 differential drive, SG90 pans the HC-SR04, step-count odometry). Edit the config block at the top (SERVER, CAR_ID, WHEEL_D, TRACK_W, BENCH). `BENCH=True` runs a hardware self-test and exits; `BENCH=False` explores. Wiring and power: `pi/HARDWARE.md`. Stdlib only on the car (urllib + gpiod); no requests needed.
+
+## Drone connector
+
+Drones send the same kind of message as cars, to `POST /api/drone/telemetry` (send `x-api-key` if the server has `API_KEY`).
+
+```json
+{ "type": "telemetry", "robot_id": "D1", "robot_type": "aerial", "source": "sdk", "pose": { "x": 2.4, "y": 1.3, "z": 3.1, "theta": 0 }, "height_below": 1.6, "confidence": 0.95 }
+```
+
+- `source: "sdk"` (confidence up to 1.0, default 0.95): drones with a real height or range reading.
+- `source: "video-estimate"` (confidence capped at 0.8, default 0.5): height guessed from a video feed.
+- `POST /api/drone/import {messages: [...]}` loads a recorded flight; `GET /api/drone/heights` returns the height grid; `GET /api/drone/flight?mission=` returns what was stored.
+- Cars see walls only. Cells with no drone reading are drawn at an assumed 2.5 m and marked as assumed.
+
+Adapters:
+
+- `node drone/sdk_adapter.js --server http://localhost:3000 --file flight.jsonl` maps your SDK log lines (`x, y, alt, down_range`) to the standard message. Use `--map map.json` to rename fields.
+- `python3 drone/toy_adapter.py clip.mp4 --altitude 2 --fov 80 --start 1,1` is experimental. It estimates the drone's track from the video and sends low-confidence readings. It does not measure object heights. Only tested on a synthetic clip, not on the Ascend ASC-2680.
+- `node simulator/fake_cars.js --drone` runs a simulated drone sweep next to the simulated cars.
+
+## Tools
+
+- `tools/make_report.py` makes a one-page PDF from a map exported with the Lab's "Copy map JSON".
+- `tools/blender_build.py` builds a 3D scene (GLB or .blend, optional fly-through render) from the same JSON. The GLB export is tested; the render is not.
+
+## Deploy
+
+- Static pages (landing, Lab): Vercel serves `public/` using `vercel.json`. Vercel cannot run the WebSocket server, so the dashboard and the car API need a host that runs Node 22.13 or newer (a laptop, a Pi, or a small VM).
+- Scope and testing plan: `docs/SCOPE_AND_TESTING.md`.

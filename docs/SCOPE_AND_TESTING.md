@@ -1,0 +1,191 @@
+# Spacer: scope and testing plan
+
+Demo: December 15, 2026. Written December 10, so there are five working days.
+Owners: Zabdiel (software, integration), Daniil (hardware, if any returns), Olanrewaju (algorithms, testing).
+
+## 1. What we are showing
+
+Spacer turns distance readings from robots or drones into a live indoor floor plan. The demo is simulated because the cars, Raspberry Pis and sensors burned. We say this on screen and out loud. Nothing in the Lab is a real measurement.
+
+One sentence for the audience: "Any robot or drone sends distance readings, and Spacer builds the indoor map, a 3D tour, and the best delivery routes."
+
+## 2. Scope
+
+### In scope (must work on December 15)
+
+| # | Feature | Where | Status now |
+|---|---|---|---|
+| 1 | Simulated cars map a maze, live dashboard, replay, route planner | dashboard.html, server | Built, `npm test` passes |
+| 2 | Lab in the browser: 2 cars and a drone map a warehouse | lab.html | Built, headless test passes |
+| 3 | Views: flat, 2.5D, 3D, first-person tour | lab.html | Built, looked at in screenshots |
+| 4 | Room search with distance, walking time and auto-walk | lab.html | Built, tested headless |
+| 5 | Delivery routes, one robot against two, "% faster" | lab.html | Built, tested headless |
+| 6 | What-if shelf edit and click-to-place stops | lab.html | Click runs without errors. Result not checked by eye |
+| 7 | Savings estimate with editable inputs | lab.html | Built. Defaults are placeholders |
+| 8 | Drone connector: standard message, height layer, import and export | server, drone/ | Built, tests pass |
+| 9 | Landing page with the new story | index.html | Built |
+| 10 | One-page PDF report | tools/make_report.py | Works from a script. Not in the page |
+| 11 | Deployed on Vercel | vercel.json | Config written, not deployed |
+
+### Stretch (only after section 3 gates pass)
+
+- Quest 2 headset view (code exists, never tried on a headset).
+- Blender fly-through render (GLB export tested, render not).
+- Toy drone video adapter on the real Ascend ASC-2680 (tested only on a synthetic clip).
+- Phone check on a real iPhone (headless phone width only).
+- Customer conversations.
+
+### Out of scope
+
+New hardware, computer vision, true 3D reconstruction from the toy drone, accounts or logins, cloud database, payments. Do not start any of these before December 15.
+
+### Rules
+
+1. A step is done only when its test below passes. Do not start the next step before.
+2. Freeze features on December 13 evening. December 14 is test and fix only.
+3. Every number on screen is labelled simulated or placeholder.
+4. If a stretch item fails, cut it. Do not demo it.
+
+## 3. Step-by-step plan
+
+Each step has an owner, a test, and a pass condition. Log results in `docs/test-log.csv` (one row per measurement) and in the table in section 6.
+
+### Step 0. Baseline (Dec 10, 30 min)
+
+Owner: Zabdiel.
+
+- `npm install && npm test`. Pass: prints "navigation checks passed", "drone checks passed", "all server checks passed".
+- `npm start` and `npm run simulate`. Open `/dashboard.html`. Pass: both cars appear, map grows, no red errors in the browser console.
+
+### Step 1. Core simulator and dashboard (Dec 10 to 11)
+
+Owner: Zabdiel. Reviewer: Olanrewaju.
+
+Tests:
+1. Run `npm run simulate -- --once` three times with different `--seed`. Pass: every run reaches the "complete" state.
+2. Press Pause, Resume, Stop. Pass: cars obey within 1 s.
+3. Stop the simulator while the dashboard is open. Pass: both cars show as lost after 3 s.
+4. Reset map. Pass: the map clears and a new mission number appears.
+5. Replay a finished mission. Pass: both trails replay in order.
+6. Wrong values: post a reading with a missing pose. Pass: server answers with an error and keeps running.
+
+### Step 2. Lab (Dec 11)
+
+Owner: Zabdiel. Reviewer: Daniil.
+
+Tests, in a normal desktop Chrome:
+1. Open `/lab.html` and press Run. Pass: both cars map the warehouse to 100% without freezing. Note the time.
+2. Switch Flat, 2.5D, 3D, Tour. Pass: each draws, walls are visible, no black walls.
+3. Tour: move with the pad and with the arrow keys, look left and right. Pass: you cannot walk through walls, you can see walls in the dark.
+4. Find a room: search "Cold room", press Walk me there. Pass: the route shows a distance and time, auto-walk ends with "Arrived."
+5. Click mode "stops": click three floor cells, press Plan. Pass: three stops appear, one robot and two robots get a time each, "% faster" is shown.
+6. Click mode "edit": click an open floor cell, then the same cell again. Pass: a shelf appears, then disappears. The map re-scans the cell and routes re-plan.
+7. Noise slider to the maximum. Pass: the map is messier but still finishes. Kill R2. Pass: R1 finishes alone.
+8. Savings: change area and wage. Pass: results change and the page says these are placeholders.
+9. Copy map JSON. Pass: the JSON contains `stops`, `routes`, `rooms`, `savings`.
+10. Browser console. Pass: no errors during all of the above.
+
+Headless run already covers tests 4 and 10 on desktop and phone width with no errors. The rest need a human.
+
+### Step 3. Drone connector (Dec 11 to 12)
+
+Owner: Olanrewaju. Reviewer: Zabdiel.
+
+Tests:
+1. `npm test`. Pass: drone checks pass.
+2. `node simulator/fake_cars.js --drone`. Then `GET /api/drone/heights`. Pass: `measured_cells` grows over time.
+3. Wrong input: post a drone message with height 99 and a missing pose. Pass: rejected with an error.
+4. `node drone/sdk_adapter.js --file sample_flight.jsonl` with a file of 20 lines in your own SDK format. Pass: server shows the readings.
+5. Import a recorded flight with `POST /api/drone/import`, then reset the mission and import again. Pass: heights are back.
+6. Toy adapter on a real clip: ask someone to walk a phone camera in a straight 3 m line over a floor, record 10 s, run `python3 drone/toy_adapter.py clip.mp4 --altitude 1.5 --fov 70`. Pass: the end point is within 30 percent of 3 m. If it fails, say "experimental" in the demo or leave it out.
+
+Not tested: the real Ascend ASC-2680 video, any real SDK drone.
+
+### Step 4. Landing page and deploy (Dec 12)
+
+Owner: Zabdiel.
+
+Tests:
+1. Open `index.html`, `lab.html`, `dashboard.html` at 1400 px and 390 px wide. Pass: no sideways scroll, nothing overlaps, nav links work. The headless check already shows no sideways scroll.
+2. Scroll the hero. The hero video file `assets/scan.mp4` is not in the repo and the fallback link is an external file. Pass: the page works with the video missing, or add the file.
+3. Deploy `public/` to Vercel. Pass: `/` and `/lab.html` load from the Vercel URL on a phone. `/dashboard.html` is expected to show "no server" there. Say so in the demo or run the dashboard from a laptop.
+4. Print or share the URL with two friends. Pass: both open it without help.
+
+### Step 5. Report and Blender (Dec 12, only if steps 1 to 4 pass)
+
+Owner: Olanrewaju.
+
+1. `python3 tools/make_report.py docs/sample_map.json out.pdf`. Pass: one page, readable, labelled simulated.
+2. `blender -b -P tools/blender_build.py -- docs/sample_map.json --glb out.glb`. Pass: file opens in Blender with walls and floor.
+3. Render with `--render fly.mp4 --frames 240`. Pass: a video that shows the route. Not yet tested. If it fails, skip it.
+
+### Step 6. Headset and phone (Dec 13, optional)
+
+Owner: Zabdiel with the Quest 2.
+
+1. Quest browser, open the Vercel URL, press the VR button. Pass: you enter the warehouse, left stick moves, right stick turns, you do not feel sick in 2 minutes.
+2. iPhone Safari: open the Lab, switch to Tour, use the pad. Pass: smooth enough to use. Check the pad buttons are not covered.
+
+If the headset fails, remove the VR button text from the demo script. Do not demo it.
+
+### Step 7. Freeze and rehearse (Dec 13 evening to Dec 14)
+
+Owner: all.
+
+1. Freeze: no new features after Dec 13 evening.
+2. Run the full demo script 10 times. Pass: at least 8 of 10 go through without a stop or restart. Write down every failure.
+3. Fix only what failed. After each fix, run 3 more full runs.
+4. Record a backup video of one clean run (screen recording). Pass: it plays on a different laptop.
+5. Prepare a fallback: the Vercel URL on a phone hotspot, plus the video.
+6. Test on the demo laptop and the room Wi-Fi, not just at home.
+
+### Step 8. Demo day (Dec 15)
+
+1. Arrive early. Open the Lab, press Run once, check sound and projector.
+2. Say first: "This is a simulation. The cars burned, so we built the software around them."
+3. Show: dashboard, Lab, tour, room search, route comparison, savings (placeholders), drone layer.
+4. If something breaks, switch to the backup video. Do not debug on stage.
+
+## 4. Demo script (about 5 minutes)
+
+1. 20 s. The problem: indoor maps are old or expensive. Robots need them.
+2. 60 s. Lab: press Run, two cars and the drone map the floor. Point at the height colours.
+3. 45 s. 3D, then the tour. Search "Cold room" and walk there.
+4. 60 s. Delivery: place three stops, show one robot against two and the percentage.
+5. 45 s. Savings: enter the audience's own numbers. Say these are placeholders.
+6. 30 s. Any robot, any drone: show the telemetry message and the drone endpoint.
+7. 30 s. What is real and what is not (copy from the landing page).
+
+## 5. Open risks and what we have not proved
+
+- Nobody has told us they want camera-free mapping. The research found buyers who want cheap, fresh indoor maps, not buyers who care about cameras. Ask at least three people (robot fleet operators or store managers) before claiming demand.
+- Market size figures from research are not verified.
+- Savings results depend entirely on placeholder inputs. Replace them with a real customer's numbers or keep the "placeholder" label.
+- Heights from the toy drone cannot be measured from video alone. The height layer is real only for an SDK drone with a range sensor.
+- Quest 2, a real iPhone, the Blender render and the real Ascend drone are untested.
+- The dashboard needs a Node 22.13 or newer server. It will not run on Vercel.
+- Hero video asset is missing from the repo.
+
+## 6. Results log
+
+| Step | Date | Run by | Result | Notes |
+|---|---|---|---|---|
+| 0 Baseline | | | | |
+| 1 Core | | | | |
+| 2 Lab | | | | |
+| 3 Drone | | | | |
+| 4 Landing and deploy | | | | |
+| 5 Report and Blender | | | | |
+| 6 Headset and phone | | | | |
+| 7 Ten full runs | | | x / 10 | target 8 |
+| 8 Demo day | | | | |
+
+## 7. If time runs out, cut in this order
+
+1. Blender render
+2. Quest 2 headset
+3. Toy drone adapter
+4. PDF report
+5. Savings card (keep only if inputs are real)
+
+Never cut: simulator and dashboard, Lab Run, 3D tour, routes, the "this is a simulation" statement.

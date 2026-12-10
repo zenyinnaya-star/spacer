@@ -13,6 +13,7 @@ const { WebSocketServer } = require("ws");
 const { Mapper } = require("./mapper");
 const dbm = require("./db");
 const nav = require("./nav");
+const { DroneLayer } = require("./drone");
 
 const CFG = {
 	port: +process.env.PORT || 3000,
@@ -27,6 +28,7 @@ const CFG = {
 
 const db = dbm.open(CFG.dbPath);
 const mapper = new Mapper(CFG);
+const drone = new DroneLayer(CFG);
 let mission = null; // { id, startedMs, state: running|paused|stopped, expected, history: [] }
 const robots = new Map(); // car_id -> state
 const events = []; // newest first, current mission
@@ -42,6 +44,7 @@ const round = (v, d = 3) => Math.round(v * 10 ** d) / 10 ** d;
 function newMission(expected = null) {
 	if (mission) db.q.endMission.run(new Date().toISOString(), mission.id);
 	mapper.reset();
+	drone.reset();
 	robots.clear();
 	events.length = 0;
 	pendingEvents = [];
@@ -249,7 +252,7 @@ function robotMsg(r, withTrail) {
 
 function snapshot() {
 	const g = mapper.encode();
-	return { type: "snapshot", mission: { id: mission.id, state: mission.state, started_at: new Date(mission.startedMs).toISOString() }, grid: { width: mapper.W, height: mapper.H, cell_mm: mapper.cellMm, known: g.known, owner: g.owner }, robots: [...robots.values()].sort((a, b) => a.n - b.n).map(r => robotMsg(r, true)), events, stats: stats(), server_time: now() };
+	return { type: "snapshot", mission: { id: mission.id, state: mission.state, started_at: new Date(mission.startedMs).toISOString() }, grid: { width: mapper.W, height: mapper.H, cell_mm: mapper.cellMm, known: g.known, owner: g.owner }, robots: [...robots.values()].sort((a, b) => a.n - b.n).map(r => robotMsg(r, true)), events, stats: stats(), drone: drone.state(), server_time: now() };
 }
 
 const wss = new WebSocketServer({ noServer: true });
@@ -271,7 +274,8 @@ setInterval(() => {
 		return;
 	}
 	const cells = mapper.takeDirty();
-	if (!cells.length && !dirtyRobots && !pendingEvents.length) return;
+	if (!cells.length && !dirtyRobots && !pendingEvents.length && !drone.dirty) return;
+	drone.dirty = false;
 	const trail_new = {};
 	robots.forEach(r => {
 		if (r.trail.length > r.trailSent) {
@@ -279,7 +283,7 @@ setInterval(() => {
 			r.trailSent = r.trail.length;
 		}
 	});
-	const msg = JSON.stringify({ type: "update", mission: { id: mission.id, state: mission.state }, cells, robots: [...robots.values()].sort((a, b) => a.n - b.n).map(r => robotMsg(r, false)), trail_new, events: pendingEvents, stats: stats() });
+	const msg = JSON.stringify({ type: "update", mission: { id: mission.id, state: mission.state }, cells, robots: [...robots.values()].sort((a, b) => a.n - b.n).map(r => robotMsg(r, false)), trail_new, events: pendingEvents, stats: stats(), drone: drone.state() });
 	pendingEvents = [];
 	dirtyRobots = false;
 	wss.clients.forEach(c => c.readyState === 1 && c.send(msg));
@@ -361,6 +365,24 @@ function replay(q, res) {
 	json(res, 200, { mission: id, duration_s: end, cell_mm: meta && meta.cell_mm, cars });
 }
 
+function ingestDrone(body, store = true) {
+	const first = !drone.last;
+	const touched = drone.ingest(body);
+	if (store) db.q.addDrone.run(mission.id, round(tNow()), JSON.stringify(body));
+	if (first) logEvent(drone.last.robot_id, "drone", "Drone online", drone.last.source);
+	return { ack: true, mission_id: mission.id, touched, ...drone.state() };
+}
+/** Replay a saved flight (the array from GET /api/drone/flight) into the current mission. */
+function importFlight(b) {
+	if (!b || !Array.isArray(b.messages)) throw Object.assign(new Error("send {messages: [...]}"), { status: 400 });
+	if (b.messages.length > 20000) throw Object.assign(new Error("too many messages"), { status: 413 });
+	let ok = 0;
+	for (const m of b.messages) {
+		ingestDrone(m);
+		ok++;
+	}
+	return { imported: ok, ...drone.state() };
+}
 function route(b, res) {
 	const stops = Array.isArray(b.stops) ? b.stops : [];
 	if (!stops.length || stops.length > 12 || !stops.every(s => s && Number.isFinite(s.x) && Number.isFinite(s.y))) return json(res, 400, { error: "stops must be 1-12 points like {x, y} in metres" });
@@ -435,6 +457,11 @@ const server = http.createServer(async (req, res) => {
 		if (req.method === "GET" && p === "/api/map.json") return exportMap(url.searchParams, res);
 		if (req.method === "POST" && (p === "/api/readings" || p === "/api/heartbeat") && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });
 		if (req.method === "GET" && p === "/api/replay") return replay(url.searchParams, res);
+		if (req.method === "POST" && p === "/api/drone/telemetry" && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });
+		if (req.method === "POST" && p === "/api/drone/telemetry") return json(res, 200, ingestDrone(await readBody(req)));
+		if (req.method === "POST" && p === "/api/drone/import") return json(res, 200, importFlight(await readBody(req)));
+		if (req.method === "GET" && p === "/api/drone/heights") return json(res, 200, { cell_mm: CFG.cellMm, width: CFG.width, height: CFG.height, ...drone.state(), heights: drone.heights() });
+		if (req.method === "GET" && p === "/api/drone/flight") return json(res, 200, { mission: mission.id, messages: db.q.droneFlight.all(resolveMission(url.searchParams.get("mission")) ?? mission.id).map(r => JSON.parse(r.msg)) });
 		if (req.method === "POST" && p === "/api/route") return route(await readBody(req), res);
 		if (req.method === "POST" && p === "/api/readings") return json(res, 200, ingestReading(await readBody(req)));
 		if (req.method === "POST" && p === "/api/heartbeat") {
