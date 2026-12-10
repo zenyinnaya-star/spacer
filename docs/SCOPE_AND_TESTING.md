@@ -37,6 +37,7 @@ One sentence for the audience: "Any robot or drone sends distance readings, and 
 
 ### Stretch (only after section 3 gates pass)
 
+- DXF import and export (on the build list, not built yet). Import reads wall lines (LINE and LWPOLYLINE) from an AutoCAD-style DXF, uses the drawing units for real scale, and turns them into the Lab grid, so there is no guessing from pixels. Export writes the finished map as a DXF that an architect can open in AutoCAD, SketchUp or similar. Pass: a known 10 m x 6 m DXF imports at that size within one grid cell, and an exported DXF opens in a free viewer with the walls in the right place. Coming next, not this week: IFC, Revit (RVT), DWG, and PDF plans (convert a page to an image first).
 - Phone walk mode (on the build list, not built yet). A web page on an iPhone 11 asks for motion access, then sends heading and step estimates to the server in the standard message format, and the dashboard draws the walker's path live next to the simulated cars. Purpose: prove the real-data path runs. Limits to say out loud: indoor position drifts, an iPhone 11 has no LiDAR so it cannot see walls, and any wall taps are manual, so this is a pipeline demo, not mapping. iPhone motion sensors need HTTPS, so run `npm run start:https` and open the printed address on the phone. Pass: a 20 m walk in a loop ends within 3 m of the start, no console errors, path appears within 2 s.
 - Quest 2 headset view (code exists, never tried on a headset).
 - Blender fly-through render (GLB export tested, render not).
