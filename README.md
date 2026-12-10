@@ -77,3 +77,7 @@ Adapters:
 - The Lab then shows a short guide with "Show me" buttons and only the panels that type needs. Panels are collapsible; "Show all panels" brings back the rest.
 - Practice panel: pick a level (A empty room, B rooms and corridors, C maze, D your imported plan) and an exploration strategy, or write your own `pick(frontiers, robot)` function. It runs in your own browser tab only.
 - Floor plan import: upload a picture of a plan; it becomes a 50 cm grid layout sketch (not a drawing-grade model).
+
+## Phone walk
+
+`phone.html` turns a phone into a walking tracker. It counts steps and reads the compass, then posts its estimated position to `POST /api/phone/telemetry`. The dashboard has a Phone walk card with the path. The path drifts and a phone without LiDAR sees no walls, so this shows the real-data pipeline, not mapping. iPhone needs HTTPS: run `npm run start:https` and open the printed address. The "Demo walk (simulated)" button works on any device and is labelled as simulated.

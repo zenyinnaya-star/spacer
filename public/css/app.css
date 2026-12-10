@@ -2040,3 +2040,8 @@ html.mo .grid > :nth-child(6), html.mo .personas > :nth-child(5) { animation-del
 html.mo .grid > :nth-child(n+7), html.mo .personas > :nth-child(6) { animation-delay: .36s; }
 html.mo .rail nav a { transition: transform .2s ease, background .2s ease; }
 html.mo .rail nav a:hover { transform: translateX(3px) scale(1.06); }
+
+/* phone walk card: full width row under the map blocks */
+.phone {
+	grid-column: 1 / -1;
+}

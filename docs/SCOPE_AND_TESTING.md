@@ -38,7 +38,7 @@ One sentence for the audience: "Any robot or drone sends distance readings, and 
 ### Stretch (only after section 3 gates pass)
 
 - DXF import and export (on the build list, not built yet). Import reads wall lines (LINE and LWPOLYLINE) from an AutoCAD-style DXF, uses the drawing units for real scale, and turns them into the Lab grid, so there is no guessing from pixels. Export writes the finished map as a DXF that an architect can open in AutoCAD, SketchUp or similar. Pass: a known 10 m x 6 m DXF imports at that size within one grid cell, and an exported DXF opens in a free viewer with the walls in the right place. Coming next, not this week: IFC, Revit (RVT), DWG, and PDF plans (convert a page to an image first).
-- Phone walk mode (on the build list, not built yet). A web page on an iPhone 11 asks for motion access, then sends heading and step estimates to the server in the standard message format, and the dashboard draws the walker's path live next to the simulated cars. Purpose: prove the real-data path runs. Limits to say out loud: indoor position drifts, an iPhone 11 has no LiDAR so it cannot see walls, and any wall taps are manual, so this is a pipeline demo, not mapping. iPhone motion sensors need HTTPS, so run `npm run start:https` and open the printed address on the phone. Pass: a 20 m walk in a loop ends within 3 m of the start, no console errors, path appears within 2 s.
+- Phone walk mode (built Dec 10; automated checks pass, real iPhone not tested yet). A web page on an iPhone 11 asks for motion access, then sends heading and step estimates to the server in the standard message format, and the dashboard draws the walker's path live next to the simulated cars. Purpose: prove the real-data path runs. Limits to say out loud: indoor position drifts, an iPhone 11 has no LiDAR so it cannot see walls, and any wall taps are manual, so this is a pipeline demo, not mapping. iPhone motion sensors need HTTPS, so run `npm run start:https` and open the printed address on the phone. Pass: a 20 m walk in a loop ends within 3 m of the start, no console errors, path appears within 2 s.
 - Quest 2 headset view (code exists, never tried on a headset).
 - Blender fly-through render (GLB export tested, render not).
 - Toy drone video adapter on the real Ascend ASC-2680 (tested only on a synthetic clip).
@@ -222,3 +222,11 @@ Result: all pass after one fix. The thin-line plan JPG showed 97% open floor at 
 5. Savings card (keep only if inputs are real)
 
 Never cut: simulator and dashboard, Lab Run, 3D tour, routes, the "this is a simulation" statement.
+
+## Phone walk results (Dec 10)
+
+Automated, no real phone:
+- `server/test_phone.js` (part of `npm test`): synthetic accelerometer data gives 20 steps within 2, a square walk closes to 0 m, north maps to +y, bad input gets HTTP 400, path is capped at 4,000 points, HTTP post and read work.
+- Browser run: simulated demo walk (28 steps, 19.6 m) on the phone page, the dashboard card shows 28 steps, the path, "Phone connected" and "Simulated walk". No console errors. No sideways scroll at 390 px.
+
+Not tested: a real iPhone 11 (motion permission, compass, step accuracy on real walking), HTTPS with the self-signed certificate on the phone, drift over a long walk. Step length is a fixed 0.7 m you can change on the phone page, so real distance will be off until it is tuned. How to run it: `npm run start:https`, open the printed https address plus `/phone.html` on the phone, tap Start walking.

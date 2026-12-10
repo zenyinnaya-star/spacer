@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Spacers · Phone walk</title>
+		<link rel="icon" type="image/png" href="assets/favicon.png" />
+		<link rel="stylesheet" href="css/app.css" />
+		<style>
+			body{margin:0}
+			.pw{max-width:520px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:14px}
+			.pw h1{font-size:22px;margin:0}
+			.pw .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+			.pw .stat{border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:10px;text-align:center}
+			.pw .stat b{display:block;font-size:22px}
+			.pw .stat span{font-size:12px;color:var(--muted,#6b7280)}
+			.pw canvas{width:100%;height:260px;border:1px solid var(--line,#e5e7eb);border-radius:10px}
+			.pw .row{display:flex;gap:8px;flex-wrap:wrap}
+			.pw .row .btn{flex:1 1 140px;justify-content:center}
+			.pw .small{font-size:12px;color:var(--muted,#6b7280);line-height:1.5}
+			.pw label{font-size:13px;display:flex;gap:8px;align-items:center}
+			.pw #msg{min-height:1.4em;font-size:13px}
+		</style>
+	</head>
+	<body>
+		<main class="pw">
+			<a href="start.html" class="small">← Spacers</a>
+			<h1>Phone walk</h1>
+			<p class="small">Hold the phone flat in front of you and walk. It counts steps and reads the compass, then sends your path to the dashboard. It is a pipeline demo: your phone does not see walls, and the path drifts the longer you walk.</p>
+			<div class="stats">
+				<div class="stat"><b id="st">0</b><span>steps</span></div>
+				<div class="stat"><b id="ds">0.0</b><span>metres</span></div>
+				<div class="stat"><b id="hd">–</b><span>heading °</span></div>
+			</div>
+			<canvas id="cv" aria-label="Your walked path"></canvas>
+			<div class="row">
+				<button class="btn primary" id="go">Start walking</button>
+				<button class="btn" id="stop" disabled>Stop</button>
+			</div>
+			<label>Step length (m) <input id="sl" type="number" min="0.4" max="1.1" step="0.05" value="0.7" style="width:80px" /></label>
+			<div class="row">
+				<button class="btn" id="demo">Demo walk (simulated)</button>
+			</div>
+			<p id="msg" role="status"></p>
+			<p class="small">Needs a secure page on iPhone. Run <code>npm run start:https</code> on the computer, open the https address it prints on your phone, accept the certificate warning, then tap Start walking and allow motion access. The demo walk does not use sensors: it sends a made up 20 metre loop so you can check the pipeline from a desktop.</p>
+		</main>
+		<script src="js/walk.js"></script>
+		<script src="js/phone.js"></script>
+	</body>
+</html>
