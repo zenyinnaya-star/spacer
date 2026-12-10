@@ -74,6 +74,7 @@
 			cur += (target - cur) * 0.14;
 			if (Math.abs(target - cur) < 0.0004) cur = target;
 			paint(cur);
+			if (window.__heroPaint) window.__heroPaint(cur);
 			if (hasVideo && ready && video.duration) {
 				var t = cur * (video.duration - 0.05);
 				if (Math.abs(video.currentTime - t) > 0.02) {
