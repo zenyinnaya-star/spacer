@@ -31,6 +31,12 @@ function open(file) {
       max_range_mm INTEGER, beam_deg REAL
     );
     CREATE INDEX IF NOT EXISTS idx_readings ON readings (mission_id, car_id, t);
+    CREATE TABLE IF NOT EXISTS drone_readings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      mission_id INTEGER NOT NULL,
+      t REAL NOT NULL,
+      msg TEXT NOT NULL             -- the standard drone message, as JSON
+    );
     CREATE TABLE IF NOT EXISTS events (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       mission_id INTEGER NOT NULL,
@@ -49,6 +55,8 @@ function open(file) {
 		addReading: db.prepare("INSERT INTO readings (mission_id, t, car_ts, car_id, x, y, theta, battery, status, angles, distances, max_range_mm, beam_deg) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)"),
 		addEvent: db.prepare("INSERT INTO events (mission_id, t, car_id, kind, text, sub) VALUES (?,?,?,?,?,?)"),
 		events: db.prepare("SELECT t, car_id, kind, text, sub FROM events WHERE mission_id = ? ORDER BY id DESC LIMIT 30"),
+		addDrone: db.prepare("INSERT INTO drone_readings (mission_id, t, msg) VALUES (?,?,?)"),
+		droneFlight: db.prepare("SELECT t, msg FROM drone_readings WHERE mission_id = ? ORDER BY id"),
 		countReadings: db.prepare("SELECT COUNT(*) AS n FROM readings WHERE mission_id = ?")
 	};
 	return {

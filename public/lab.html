@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Spacer Lab</title>
+		<link rel="icon" type="image/png" href="assets/favicon.png" />
+		<meta name="description" content="Browser simulation of the Spacer system: two cars and a drone map a floor, then you tour it in 3D." />
+		<link rel="stylesheet" href="css/app.css" />
+		<link rel="stylesheet" href="css/lab.css" />
+	</head>
+	<body>
+		<div class="app">
+			<!-- sidebar -->
+			<aside class="rail" aria-label="Main">
+				<a class="logo" href="index.html" aria-label="Spacer home"><img src="assets/logo.png" alt="Spacer" width="48" height="48" /></a>
+				<nav>
+					<a href="index.html" aria-label="Home" title="Home">
+						<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
+					</a>
+					<a href="dashboard.html" aria-label="Live dashboard" title="Live dashboard">
+						<svg viewBox="0 0 24 24">
+							<rect x="3" y="3" width="7" height="7" rx="1.5" />
+							<rect x="14" y="3" width="7" height="7" rx="1.5" />
+							<rect x="3" y="14" width="7" height="7" rx="1.5" />
+							<rect x="14" y="14" width="7" height="7" rx="1.5" />
+						</svg>
+					</a>
+					<a class="on" aria-current="page" href="lab.html" aria-label="Lab" title="Lab (simulation, 3D tour)">
+						<svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5" /></svg>
+					</a>
+					<a href="index.html#how" aria-label="How it works" title="How it works">
+						<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2" /></svg>
+					</a>
+					<a href="index.html#system" aria-label="System" title="System">
+						<svg viewBox="0 0 24 24">
+							<path d="M4 16V12l2-5h12l2 5v4M4 16h16M4 16v2M20 16v2" />
+							<circle cx="8" cy="14" r="1" />
+							<circle cx="16" cy="14" r="1" />
+						</svg>
+					</a>
+					<a href="index.html#safety" aria-label="Safety" title="Safety">
+						<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></svg>
+					</a>
+					<a href="index.html#roadmap" aria-label="Roadmap" title="Roadmap">
+						<svg viewBox="0 0 24 24">
+							<rect x="3" y="5" width="18" height="14" rx="2" />
+							<path d="M3 9l9 6 9-6" />
+						</svg>
+					</a>
+					<a href="index.html#team" aria-label="Team" title="Team">
+						<svg viewBox="0 0 24 24">
+							<circle cx="9" cy="8" r="3.5" />
+							<path d="M2.5 20c.6-3.5 3.2-5.5 6.5-5.5s5.9 2 6.5 5.5M16 5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.5 5.2" />
+						</svg>
+					</a>
+				</nav>
+			</aside>
+
+			<div class="main">
+				<!-- top bar -->
+				<header class="bar">
+					<label class="search">
+						<svg viewBox="0 0 24 24">
+							<circle cx="11" cy="11" r="7" />
+							<path d="M20 20l-4-4" />
+						</svg>
+						<input type="search" placeholder="Search" aria-label="Search" />
+					</label>
+					<span class="kbd">&#8984; + Space</span>
+					<span class="grow"></span>
+					<button class="ibtn" id="bReset2" type="button" aria-label="Reset simulation" title="Reset simulation">
+						<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" /></svg>
+					</button>
+					<button class="ibtn dot" type="button" aria-label="Notifications">
+						<svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4" /></svg>
+					</button>
+					<div class="me">
+						<span class="av">ZM</span>
+						<span class="who">
+							<b>Zabdiel M.</b>
+							<small>@spacer_team</small>
+						</span>
+					</div>
+				</header>
+
+				<main class="grid lab-grid">
+					<section class="card stagecard" aria-label="3D floor map">
+						<canvas id="gl" aria-label="3D map view"></canvas>
+						<div class="views" role="group" aria-label="View">
+							<button data-v="flat" aria-pressed="false">Flat</button>
+							<button data-v="iso" aria-pressed="false">2.5D</button>
+							<button data-v="3d" aria-pressed="true">3D</button>
+							<button data-v="tour" aria-pressed="false">Tour</button>
+						</div>
+						<div class="labhint" id="hint">Drag to orbit, scroll to zoom.</div>
+						<div class="legend">
+							<span><i style="background: var(--r1)"></i>R1</span><span><i style="background: var(--r2)"></i>R2</span><span><i style="background: var(--drone)"></i>Drone</span>
+							<span><i style="background: var(--wallHigh)"></i>Height measured</span><span><i style="background: var(--assumed)"></i>Height assumed</span>
+						</div>
+						<div class="pad" id="pad" aria-label="Tour controls">
+							<button class="tl" data-k="lookL" aria-label="Look left">&#10226;</button>
+							<button class="fwd" data-k="fwd" aria-label="Move forward">&#9650;</button>
+							<button class="tr" data-k="lookR" aria-label="Look right">&#10227;</button>
+							<button class="lft" data-k="left" aria-label="Step left">&#9664;</button>
+							<button class="bck" data-k="back" aria-label="Move back">&#9660;</button>
+							<button class="rgt" data-k="right" aria-label="Step right">&#9654;</button>
+						</div>
+					</section>
+
+					<div class="lab-side">
+						<section class="card honest">
+							<h2>Simulation</h2>
+							<p class="note">Every sensor reading here is simulated. The cars and Raspberry Pis burned, so this lab stands in for them. The same server message format will take real robots later.</p>
+						</section>
+
+						<section class="card">
+							<h2>Mission</h2>
+							<div class="row">
+								<button class="b p" id="run" type="button">Pause</button>
+								<button class="b" id="reset" type="button">Reset</button>
+								<button class="b danger" id="kill" type="button">Kill R2</button>
+								<select id="speed" aria-label="Simulation speed"><option value="1">1x</option><option value="2" selected>2x</option><option value="4">4x</option></select>
+							</div>
+							<div class="row"><label><input type="checkbox" id="heat" /> Traffic heat map</label></div>
+							<div class="row">
+								<label for="clickMode">Click the map to</label>
+								<select id="clickMode"><option value="none">do nothing</option><option value="stops">add or remove delivery stops</option><option value="edit">add or remove a shelf</option></select>
+							</div>
+						</section>
+
+						<section class="card">
+							<h2>Sensors</h2>
+							<div class="ctl"><label for="noise">LiDAR noise</label><input type="range" id="noise" min="0" max="1" step="0.05" value="0.2" /><output id="noiseV">0.20</output></div>
+							<div class="row"><label><input type="checkbox" id="droneOn" checked /> Drone height layer</label></div>
+							<div class="row"><label for="src">Drone source</label>
+								<select id="src"><option value="sdk">Commercial (SDK pose + height)</option><option value="toy">Toy (video estimate)</option></select></div>
+							<p class="note">Cars see walls only. The drone adds height per cell, so boxes and shelves drop from the assumed 2.5 m to their real height.</p>
+						</section>
+
+						<section class="card">
+							<h2>Robots</h2>
+							<div class="bots" id="bots"></div>
+						</section>
+
+						<section class="card">
+							<h2>Scoreboard</h2>
+							<div class="lab-stats">
+								<div><b id="sCov">0%</b><span>floor mapped</span><div class="bar2"><u id="sCovBar"></u></div></div>
+								<div><b id="sTime">00:00</b><span>mission time</span></div>
+								<div><b id="sDist">0.0 m</b><span>distance, R1 + R2</span></div>
+								<div><b id="sH">0%</b><span>heights measured</span></div>
+							</div>
+						</section>
+
+						<section class="card">
+							<h2>Find a room</h2>
+							<div class="row">
+								<input type="text" id="roomIn" list="rooms" placeholder="Try Cold room" aria-label="Room name" style="flex: 1" />
+								<datalist id="rooms"><option value="Entrance"><option value="Storage"><option value="Office"><option value="Aisle B"><option value="Cold room"><option value="Loading bay"><option value="Exit"></datalist>
+							</div>
+							<div class="row"><button class="b" id="roomGo" type="button">Show route</button><button class="b p" id="roomWalk" type="button">Walk me there</button></div>
+							<pre id="roomOut">Rooms appear once the cars have mapped them.</pre>
+						</section>
+
+						<section class="card">
+							<h2>VR (Meta Quest 2)</h2>
+							<div class="row"><button class="b p" id="vrBtn" type="button" hidden>Enter VR</button></div>
+							<p class="note" id="vrNote" hidden>VR needs a headset browser on this page over https. Open this page in the Quest browser and the Enter VR button appears. Left stick moves, right stick turns. Not yet tested on a headset.</p>
+						</section>
+
+						<section class="card">
+							<h2>Savings estimate</h2>
+							<div class="lab-stats">
+								<div><b id="vYear">$0</b><span>saved per year</span></div>
+								<div><b id="vPay">-</b><span>payback</span></div>
+							</div>
+							<pre id="vOut"></pre>
+							<details open><summary>Assumptions (edit these)</summary>
+								<div class="cost">
+									<label for="cArea">Floor area, m²</label><input type="number" id="cArea" value="5000" min="50" step="100" />
+									<label for="cSites">Sites</label><input type="number" id="cSites" value="10" min="1" step="1" />
+									<label for="cRemap">Re-maps per site per year</label><input type="number" id="cRemap" value="12" min="1" step="1" />
+									<label for="cManual">Manual survey, m² per hour</label><input type="number" id="cManual" value="250" min="10" step="10" />
+									<label for="cWage">Labour cost, $ per hour</label><input type="number" id="cWage" value="35" min="10" step="1" />
+									<label for="cRuns">Delivery runs per day, per site (2 robots vs 1)</label><input type="number" id="cRuns" value="20" min="0" step="5" />
+									<label for="cRunMin">Minutes per run, one robot</label><input type="number" id="cRunMin" value="20" min="1" step="1" />
+									<label for="cCost">System cost per site, $</label><input type="number" id="cCost" value="15000" min="0" step="1000" />
+								</div>
+							</details>
+							<p class="note">Mapping speed and the time saved by two robots come from this simulation. Everything else is a placeholder to replace with a customer's real figures.</p>
+						</section>
+
+						<section class="card">
+							<h2>Delivery routes</h2>
+							<div class="row"><button class="b p" id="plan" type="button">Plan routes</button><button class="b" id="clearStops" type="button">Clear stops</button></div>
+							<pre id="routeOut">Plans after the floor is mapped.</pre>
+							<p class="note">Routes use only cells the cars have mapped. The depot is the R1 start. Time assumes 1.3 m/s.</p>
+						</section>
+
+						<section class="card">
+							<h2>Telemetry</h2>
+							<pre id="tele"></pre>
+							<p class="note">Same message shape for any source: simulator, real car or drone adapter.</p>
+						</section>
+
+						<section class="card">
+							<h2>Export</h2>
+							<div class="row"><button class="b" id="copy" type="button">Copy map JSON</button><span class="note" id="copyMsg"></span></div>
+							<details><summary>Show JSON</summary><textarea id="json" readonly aria-label="Map JSON"></textarea></details>
+							<p class="note">Feed it to tools/blender_build.py for a 3D model, or tools/make_report.py for the PDF report.</p>
+						</section>
+					</div>
+				</main>
+			</div>
+		</div>
+		<script src="js/vendor/three.min.js"></script>
+		<script src="js/lab.js"></script>
+	</body>
+</html>

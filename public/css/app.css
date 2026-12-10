@@ -1984,3 +1984,9 @@ a.btn {
 	justify-content: flex-start;
 	gap: 12px;
 }
+
+/* lists on content cards */
+.bul{margin:12px 0 16px;padding:0;list-style:none;display:grid;gap:8px}
+.bul li{color:var(--muted);line-height:1.5;padding-left:16px;position:relative}
+.bul li::before{content:"";position:absolute;left:0;top:.65em;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.bul b{color:var(--ink)}

@@ -24,6 +24,9 @@
 							<rect x="14" y="14" width="7" height="7" rx="1.5" />
 						</svg>
 					</a>
+					<a href="lab.html" aria-label="Lab" title="Lab (simulation, 3D tour)">
+						<svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5" /></svg>
+					</a>
 					<a href="index.html#how" aria-label="How it works" title="How it works">
 						<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2" /></svg>
 					</a>
@@ -85,15 +88,16 @@
 								<div class="shade"></div>
 								<div class="film-bar"><i></i></div>
 								<div class="copy">
-									<p class="eyebrow h-line">Autonomous floor mapping &middot; Demo December 15</p>
+									<p class="eyebrow h-line">Indoor maps for any building &middot; Demo December 15</p>
 									<h1>
-										<span class="h-line">Two cars.</span>
+										<span class="h-line">Any robot.</span>
 										<span class="h-line acc">No cameras.</span>
-										<span class="h-line">One floor plan.</span>
+										<span class="h-line">One live floor plan.</span>
 									</h1>
-									<p class="lede h-line">Two small autonomous cars map an indoor floor using ultrasonic sensors only, and a live dashboard draws the plan as they discover it.</p>
+									<p class="lede h-line">Robots and drones map an indoor space from distance readings, and Spacer turns them into a live floor plan, a 3D walk-through and a delivery route. Everything on the Lab page is simulated until real hardware is back.</p>
 									<div class="cta h-line">
-										<a class="btn solid" href="dashboard.html">Open dashboard</a>
+										<a class="btn solid" href="lab.html">Open the Lab</a>
+										<a class="btn ghost" href="dashboard.html">Live dashboard</a>
 										<a class="btn ghost" href="#problem">Keep scrolling</a>
 									</div>
 								</div>
@@ -103,6 +107,28 @@
 								<p class="hint">Scroll</p>
 							</div>
 						</div>
+					</section>
+					<section class="card reveal span12" id="lab">
+						<h2>Try it now: the Lab</h2>
+						<p>The Lab runs in your browser with no hardware. Two simulated cars and an optional drone map a warehouse floor you have not seen before.</p>
+						<ul class="bul">
+							<li><b>Views.</b> Flat plan, 2.5D, full 3D, and a first-person tour with a headlamp. Walk with the pad or the arrow keys.</li>
+							<li><b>Find a room.</b> Search for a room, see the distance and walking time, and let it walk you there.</li>
+							<li><b>Delivery routes.</b> Pick stops and compare one robot against two. The Lab shows how much faster the split is.</li>
+							<li><b>What if.</b> Click a cell to add or remove a shelf and watch the map and routes update.</li>
+							<li><b>Savings estimate.</b> Enter your own floor area, sites and wages. The defaults are placeholders, not measured results.</li>
+							<li><b>Export.</b> Copy the map as JSON for Blender, or make a one-page PDF report with the scripts in <code>tools/</code>.</li>
+						</ul>
+						<div class="cta"><a class="btn solid" href="lab.html">Open the Lab</a></div>
+					</section>
+					<section class="card reveal span6" id="anyrobot">
+						<h2>Any robot, any drone</h2>
+						<p>Every source sends the same telemetry message: a pose, a battery level and a distance reading. Cars use <code>/ws</code> or the car API. Drones post to <code>/api/drone/telemetry</code>.</p>
+						<p>A drone adds the height of what is below it. Cars see walls only, so the map assumes 2.5 m until a drone measures it.</p>
+					</section>
+					<section class="card reveal span6" id="status">
+						<h2>What is real and what is not</h2>
+						<p>Real: the server, mapper, route planner, replay, drone endpoints and tests. Simulated: every car, drone and map you see in the Lab. Not yet tried: Quest 2 headset view, the toy-drone video adapter on a real Ascend, and a Blender fly-through render.</p>
 					</section>
 					<section class="card reveal span12 facts">
 						<h2>At a glance</h2>

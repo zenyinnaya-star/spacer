@@ -10,7 +10,7 @@
 	"scripts": {
 		"start": "node server/server.js",
 		"simulate": "node simulator/fake_cars.js",
-		"test": "node server/test_nav.js && node server/test.js"
+		"test": "node server/test_nav.js && node server/test_drone.js && node server/test.js"
 	},
 	"dependencies": {
 		"ws": "^8.18.0"
