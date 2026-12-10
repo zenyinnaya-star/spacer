@@ -686,8 +686,8 @@ var GUIDES={
   ['Watch the map build','The cars and drone are simulated. Nothing here is a real measurement.',function(){showStage();setView('3d')}],
   ['Take the tour','Move with the arrow keys or the on-screen pad.',function(){showStage();setView('tour')}],
   ['Find a room','Type a room name and let it walk you there.',function(){spot('roomIn')}],
-  ['Try your own plan','Upload a picture of a floor plan.',function(){spot('planSample')}]],
-  no:'Everything is simulated until real robots are connected.'}
+  ['Put on a headset','Open the VR panel and walk inside the building on a Meta Quest 2.',function(){spot('vrBtn')}]],
+  no:'Everything is simulated until real robots are connected. VR has not been tried on a headset yet.'}
 };
 (function(){
   var m=/for=([a-z]+)/.exec(location.hash),G=m&&GUIDES[m[1]];if(!G)return;
@@ -696,7 +696,7 @@ var GUIDES={
     d.innerHTML='<b></b><span></span>';d.firstChild.textContent=st[0];d.lastChild.textContent=st[1];
     var b=document.createElement('button');b.className='b';b.type='button';b.textContent='Show me';b.onclick=st[2];li.appendChild(d);li.appendChild(b);ol.appendChild(li)});
   el('guideHide').onclick=function(){el('guide').hidden=true};
-  var SHOW={architect:['Guide','Simulation','Mission','Import a floor plan','Find a room','VR','Export'],
+  var SHOW={architect:['Guide','Simulation','Mission','Import a floor plan','Find a room','Export'],
     business:['Guide','Simulation','Mission','Delivery routes','Savings estimate','Scoreboard','Find a room','Export'],
     student:['Guide','Simulation','Mission','Practice','Scoreboard'],
     developer:['Guide','Simulation','Mission','Sensors','Scoreboard','Telemetry','Export'],
@@ -708,7 +708,7 @@ var GUIDES={
     el('guideAll').textContent=all?'Show only my panels':'Show all panels'}
   el('guideAll').onclick=function(){all=!all;applyShow()};applyShow();
   /* progressive disclosure: guide and mission open, everything else one click away */
-  var OPEN=['Guide','Mission'];
+  var OPEN=['Guide','Mission'].concat({architect:['Import a floor plan'],business:['Delivery routes'],student:['Practice'],developer:['Telemetry'],robotics:['Practice'],personal:['VR (Meta Quest 2)']}[m[1]]||[]);
   secs.forEach(function(sec){var h=sec.querySelector('h2');if(!h||sec.id==='guide')return;
     sec.classList.add('fold');h.tabIndex=0;h.setAttribute('role','button');
     var k=keyOf(sec);if(OPEN.indexOf(k)>-1)sec.classList.add('open');h.setAttribute('aria-expanded',sec.classList.contains('open'));

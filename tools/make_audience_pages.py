@@ -8,7 +8,7 @@ tail = rest.split("</main>", 1)[1]
 P = {
  "architect": ("Architects and designers", "Start from a drawing and walk through it.",
   "Upload a floor plan picture. Spacer turns it into a map that cars explore, a 3D model you can orbit and a tour you can walk at eye level. Then move a wall or shelf and see what changes.",
-  [("Load your plan","Upload a plan picture or try the sample. Walls are found from the dark lines."),("Let the cars map it","The cars explore the plan from scratch, like a real building."),("Walk through it","Switch to the tour and look around at eye level, or on a Quest 2 headset."),("Move a wall","Edit mode adds or removes a shelf, and routes re-plan.")],
+  [("Load your plan","Upload a plan picture or try the sample. Walls are found from the dark lines."),("Let the cars map it","The cars explore the plan from scratch, like a real building."),("Walk through it","Switch to the tour and look around at eye level."),("Move a wall","Edit mode adds or removes a shelf, and routes re-plan.")],
   "Plans become a 50 cm grid, so this is a layout sketch, not a drawing-grade model. No scale step or DXF export yet."),
  "business": ("Business and warehouse owners", "See how a map turns into routes and savings.",
   "Map a warehouse, then compare one robot with two on a delivery round. Change a shelf and watch routes re-plan. The savings panel turns time saved into a yearly figure.",
@@ -27,9 +27,9 @@ P = {
   [("Pick a map","Start with A, then B, then C."),("Write your own pick()","Choose which frontier each car goes to."),("Run it and read the score","Every run is logged."),("Compare runs","Copy the run log as CSV and compare strategies.")],
   "It tests navigation logic only. It does not simulate wheels, motors or vision."),
  "personal": ("Just curious", "Watch it work, then take a walk inside.",
-  "Watch two cars and a drone map a building, take the first-person tour, search for a room and try your own floor plan.",
-  [("Watch the map build","The cars and drone are simulated."),("Take the tour","Move with the arrow keys or the on-screen pad."),("Find a room","Type a room name and let it walk you there."),("Try your own plan","Upload a picture of a floor plan.")],
-  "Everything is simulated until real robots are connected."),
+  "Watch two cars and a drone map a building, take the first-person tour, search for a room and walk inside it in VR on a Meta Quest 2.",
+  [("Watch the map build","The cars and drone are simulated."),("Take the tour","Move with the arrow keys or the on-screen pad."),("Find a room","Type a room name and let it walk you there."),("Put on a headset","Open the VR panel and walk inside the building on a Meta Quest 2.")],
+  "Everything is simulated until real robots are connected. VR has not been tried on a headset yet."),
 }
 e = html.escape
 for k, (name, tag, intro, steps, no) in P.items():
