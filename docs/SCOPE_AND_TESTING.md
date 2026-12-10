@@ -230,3 +230,9 @@ Automated, no real phone:
 - Browser run: simulated demo walk (28 steps, 19.6 m) on the phone page, the dashboard card shows 28 steps, the path, "Phone connected" and "Simulated walk". No console errors. No sideways scroll at 390 px.
 
 Not tested: a real iPhone 11 (motion permission, compass, step accuracy on real walking), HTTPS with the self-signed certificate on the phone, drift over a long walk. Step length is a fixed 0.7 m you can change on the phone page, so real distance will be off until it is tuned. How to run it: `npm run start:https`, open the printed https address plus `/phone.html` on the phone, tap Start walking.
+
+## DXF results (Dec 10)
+
+Built: Lab can import an ASCII DXF (LINE, LWPOLYLINE, POLYLINE; units from the file, or guessed if missing; wall-named layers preferred; arcs, doors, text skipped and counted) and download the current walls as `spacers-walls.dxf` (metres, layer A-WALL).
+Automated: `server/test_dxf.js` (in `npm test`) checks a 10 m x 6 m millimetre room, closed and old-style polylines, layer filter, unit guessing, binary/empty/non-DXF files rejected, and a grid to DXF to grid round trip with 0 cells different. Browser run: a 10 x 6 m DXF loaded and became map D (62% open floor), a text file that is not a DXF was refused with a clear message, the exported DXF (27 lines) re-imported as 12 x 8 m. No console errors.
+Not tested: a real DXF from AutoCAD, Revit or SketchUp (blocks, curved walls, double-line walls and 3D files are not handled), IFC, DWG, PDF. Double-line walls from real drawings may come in thick; use the sensitivity slider. The drawing is scaled to fit the 12 x 8 m simulator map, so sizes are not kept.

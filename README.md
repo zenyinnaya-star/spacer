@@ -81,3 +81,7 @@ Adapters:
 ## Phone walk
 
 `phone.html` turns a phone into a walking tracker. It counts steps and reads the compass, then posts its estimated position to `POST /api/phone/telemetry`. The dashboard has a Phone walk card with the path. The path drifts and a phone without LiDAR sees no walls, so this shows the real-data pipeline, not mapping. iPhone needs HTTPS: run `npm run start:https` and open the printed address. The "Demo walk (simulated)" button works on any device and is labelled as simulated.
+
+## DXF
+
+In the Lab, Import a floor plan also accepts an ASCII `.dxf` (straight walls). Export has Download walls as DXF. Code is in `public/js/dxf.js`, tests in `server/test_dxf.js`.
