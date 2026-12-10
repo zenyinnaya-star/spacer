@@ -234,7 +234,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			c.scale(k0, k0);
 			c.translate(-v.x * s, -v.y * s);
 		}
-		c.strokeStyle = "rgba(255,235,215,.05)";
+		c.strokeStyle = "rgba(20,40,80,.05)";
 		c.lineWidth = 1;
 		c.beginPath();
 		for (let x = 0; x <= W; x += 2) {
@@ -249,7 +249,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		for (let i = 0; i < W * H; i++) {
 			const k = known[i];
 			if (!k) continue;
-			c.fillStyle = k === 1 ? (owner[i] % 2 === 1 ? "rgba(98,224,164,.20)" : "rgba(255,143,79,.22)") : C.ink;
+			c.fillStyle = k === 1 ? (owner[i] % 2 === 1 ? "rgba(18,163,107,.20)" : "rgba(232,137,12,.22)") : C.ink;
 			c.fillRect((i % W) * s, ((i / W) | 0) * s, s + 0.5, s + 0.5);
 		}
 		if ($("bFront").checked) {
@@ -277,7 +277,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			c.globalAlpha = 1;
 		});
 		if (routePath && routePath.length) {
-			c.strokeStyle = "#fff";
+			c.strokeStyle = "#1d78d6";
 			c.lineWidth = Math.max(1.5, s * 0.18);
 			c.setLineDash([s * 0.5, s * 0.35]);
 			c.beginPath();
@@ -290,11 +290,11 @@ document.addEventListener("DOMContentLoaded", function () {
 		stops.forEach((q, j) => {
 			const x = px(q.x),
 				y = py(q.y);
-			c.fillStyle = "#fff";
+			c.fillStyle = "#1d78d6";
 			c.beginPath();
 			c.arc(x, y, s * 0.9, 0, Math.PI * 2);
 			c.fill();
-			c.fillStyle = "#120D0A";
+			c.fillStyle = "#f4f7fb";
 			c.font = "800 " + Math.round(s * 1.1) + "px Manrope,sans-serif";
 			c.textAlign = "center";
 			c.textBaseline = "middle";
@@ -369,7 +369,7 @@ document.addEventListener("DOMContentLoaded", function () {
 				c.closePath();
 				c.fill();
 			}
-			c.fillStyle = "#fff";
+			c.fillStyle = "#0e1a2b";
 			c.font = "700 " + Math.round(s * 1.05) + "px Manrope,sans-serif";
 			c.textBaseline = "bottom";
 			c.fillText(r.id, x + s * 1.1, y - s * 0.5);
@@ -377,7 +377,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		});
 		c.restore();
 		if (!online) {
-			c.fillStyle = "rgba(14,10,7,.55)";
+			c.fillStyle = "rgba(244,247,251,.65)";
 			c.fillRect(0, 0, canvas.width, canvas.height);
 		}
 	}
@@ -443,12 +443,12 @@ document.addEventListener("DOMContentLoaded", function () {
 			c.fillStyle = fill;
 			c.fill();
 		};
-		poly([P(x0, y0, 0), P(x1, y0, 0), P(x1, y1, 0), P(x0, y1, 0)], "rgba(255,235,215,.04)");
+		poly([P(x0, y0, 0), P(x1, y0, 0), P(x1, y1, 0), P(x0, y1, 0)], "rgba(20,40,80,.04)");
 		cells.forEach(([, i, k]) => {
 			const x = i % W,
 				y = (i / W) | 0;
 			if (k === 1) {
-				poly([P(x, y, 0), P(x + 1, y, 0), P(x + 1, y + 1, 0), P(x, y + 1, 0)], owner[i] % 2 === 1 ? "rgba(98,224,164,.30)" : "rgba(255,143,79,.32)");
+				poly([P(x, y, 0), P(x + 1, y, 0), P(x + 1, y + 1, 0), P(x, y + 1, 0)], owner[i] % 2 === 1 ? "rgba(18,163,107,.30)" : "rgba(232,137,12,.32)");
 				return;
 			}
 			const a = P(x, y, 0),
@@ -459,11 +459,11 @@ document.addEventListener("DOMContentLoaded", function () {
 				b2 = P(x + 1, y, WH),
 				d2 = P(x + 1, y + 1, WH),
 				e2 = P(x, y + 1, WH);
-			poly([a, b, b2, a2], "#8F8478");
-			poly([b, d, d2, b2], "#6F665C");
-			poly([e, d, d2, e2], "#A39787");
-			poly([a, e, e2, a2], "#7C7266");
-			poly([a2, b2, d2, e2], "#EADFD2");
+			poly([a, b, b2, a2], "#7a8caa");
+			poly([b, d, d2, b2], "#5a6b82");
+			poly([e, d, d2, e2], "#94a5c0");
+			poly([a, e, e2, a2], "#6b7d99");
+			poly([a2, b2, d2, e2], "#e6edf7");
 		});
 		robots.forEach(r => {
 			const gx = m2px(r.x),
@@ -479,7 +479,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			c.beginPath();
 			c.arc(p[0], p[1], u * 0.8, 0, Math.PI * 2);
 			c.fill();
-			c.fillStyle = "#120D0A";
+			c.fillStyle = "#f4f7fb";
 			c.font = "800 " + Math.max(10, Math.round(u * 0.75)) + "px Manrope,sans-serif";
 			c.textAlign = "center";
 			c.textBaseline = "middle";

@@ -25,6 +25,8 @@ One sentence for the audience: "Any robot or drone sends distance readings, and 
 | 8 | Drone connector: standard message, height layer, import and export | server, drone/ | Built, tests pass |
 | 9 | Landing page with the new story | index.html | Built |
 | 10 | One-page PDF report | tools/make_report.py | Works from a script. Not in the page |
+| 12 | Blender prop models (crate, shelf, desk, chair, plant) in 3D and tour | public/assets/models | Built, looked at in 3D and tour screenshots. Names are simulated, no recognizer |
+| 13 | Accuracy score and run log (wall match, false walls, height error) | lab.html | Built. Three runs at noise 0, 0.2, 0.6 scored 99%, 99%, 95% wall match. Simulator only |
 | 11 | Deployed on Vercel | vercel.json | Config written, not deployed |
 
 ### Stretch (only after section 3 gates pass)
@@ -76,8 +78,9 @@ Owner: Zabdiel. Reviewer: Daniil.
 Tests, in a normal desktop Chrome:
 1. Open `/lab.html` and press Run. Pass: both cars map the warehouse to 100% without freezing. Note the time.
 2. Switch Flat, 2.5D, 3D, Tour. Pass: each draws, walls are visible, no black walls.
-3. Tour: move with the pad and with the arrow keys, look left and right. Pass: you cannot walk through walls, you can see walls in the dark.
-4. Find a room: search "Cold room", press Walk me there. Pass: the route shows a distance and time, auto-walk ends with "Arrived."
+3. Props: after the map is done, shelves, crates, desk, chair and plants show as models in 3D and tour (not in Flat). Pass: none float or sit inside a wall.
+4. Tour: move with the pad and with the arrow keys, look left and right. Pass: you cannot walk through walls, you can see walls in the dark.
+5. Find a room: search "Cold room", press Walk me there. Pass: the route shows a distance and time, auto-walk ends with "Arrived."
 5. Click mode "stops": click three floor cells, press Plan. Pass: three stops appear, one robot and two robots get a time each, "% faster" is shown.
 6. Click mode "edit": click an open floor cell, then the same cell again. Pass: a shelf appears, then disappears. The map re-scans the cell and routes re-plan.
 7. Noise slider to the maximum. Pass: the map is messier but still finishes. Kill R2. Pass: R1 finishes alone.
@@ -145,6 +148,10 @@ Owner: all.
 2. Say first: "This is a simulation. The cars burned, so we built the software around them."
 3. Show: dashboard, Lab, tour, room search, route comparison, savings (placeholders), drone layer.
 4. If something breaks, switch to the backup video. Do not debug on stage.
+
+### Accuracy runs (add to Step 7)
+
+Do ten Lab runs: three at noise 0.0, four at 0.2, three at 0.6. Press Copy run log (CSV) and paste it into `docs/test-log.csv` or the results table. Pass: average wall match at 0.2 noise is 95% or better. The scores compare the map with the simulator's own floor plan. Say that out loud. The Lab grid is 50 cm per cell, so do not quote centimetre position accuracy from the Lab. The server mapper uses 50 mm cells.
 
 ## 4. Demo script (about 5 minutes)
 

@@ -62,6 +62,7 @@ Adapters:
 
 ## Tools
 
+- `tools/make_props.py` builds the Blender models (crate, shelf, desk, chair, plant) into `public/assets/models/props.glb`. The Lab loads them in the 3D view and tour. Object names come from the simulation, not from a recognizer.
 - `tools/make_report.py` makes a one-page PDF from a map exported with the Lab's "Copy map JSON".
 - `tools/blender_build.py` builds a 3D scene (GLB or .blend, optional fly-through render) from the same JSON. The GLB export is tested; the render is not.
 
@@ -69,3 +70,10 @@ Adapters:
 
 - Static pages (landing, Lab): Vercel serves `public/` using `vercel.json`. Vercel cannot run the WebSocket server, so the dashboard and the car API need a host that runs Node 22.13 or newer (a laptop, a Pi, or a small VM).
 - Scope and testing plan: `docs/SCOPE_AND_TESTING.md`.
+
+## Start page, guides and practice mode
+
+- `public/start.html` asks who you are (architect, business, student, developer, robotics, personal) and opens `lab.html#for=<type>`.
+- The Lab then shows a short guide with "Show me" buttons and only the panels that type needs. Panels are collapsible; "Show all panels" brings back the rest.
+- Practice panel: pick a level (A empty room, B rooms and corridors, C maze, D your imported plan) and an exploration strategy, or write your own `pick(frontiers, robot)` function. It runs in your own browser tab only.
+- Floor plan import: upload a picture of a plan; it becomes a 50 cm grid layout sketch (not a drawing-grade model).

@@ -9,6 +9,7 @@
 	},
 	"scripts": {
 		"start": "node server/server.js",
+		"start:https": "node tools/https_start.js",
 		"simulate": "node simulator/fake_cars.js",
 		"test": "node server/test_nav.js && node server/test_drone.js && node server/test.js"
 	},

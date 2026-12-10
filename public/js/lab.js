@@ -3,15 +3,15 @@
 'use strict';
 var MAZE=[
 "########################",
-"#......#...............#",
+"#p.....#...............#",
 "#......#...ss...ss.....#",
 "#..b...#...ss...ss.....#",
 "#......................#",
 "####.####.......########",
-"#......#.......#.......#",
-"#......#..b....#.......#",
+"#....dd#.......#.......#",
+"#....c.#..b....#.......#",
 "#..............#...bb..#",
-"#......#.......#.......#",
+"#p.....#.......#.......#",
 "#......#########.......#",
 "#......................#",
 "#..ss..........ss......#",
@@ -21,9 +21,11 @@ var MAZE=[
 var W=24,H=16,CS=0.5,N=W*H,MAXR=7,NR=48,ASSUMED=2.5;
 var truth=new Uint8Array(N),trueH=new Float32Array(N),totalFree=0;
 function countFree(){totalFree=0;for(var i=0;i<N;i++)if(!truth[i])totalFree++}
-for(var y=0;y<H;y++)for(var x=0;x<W;x++){var c=MAZE[y][x],i=y*W+x;
-  if(c==='#'){truth[i]=1;trueH[i]=2.5}else if(c==='b'){truth[i]=2;trueH[i]=0.8}else if(c==='s'){truth[i]=3;trueH[i]=1.6}}
-countFree();
+function applyLayout(rows){truth.fill(0);trueH.fill(0);
+for(var y=0;y<H;y++)for(var x=0;x<W;x++){var c=rows[y][x],i=y*W+x;
+  if(c==='#'){truth[i]=1;trueH[i]=2.5}else if(c==='b'){truth[i]=2;trueH[i]=0.8}else if(c==='s'){truth[i]=3;trueH[i]=1.6}else if(c==='d'){truth[i]=4;trueH[i]=0.76}else if(c==='c'){truth[i]=5;trueH[i]=0.9}else if(c==='p'){truth[i]=6;trueH[i]=1.0}}
+countFree()}
+applyLayout(MAZE);
 function gauss(){var u=Math.random()||1e-9,v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2831853*v)}
 function blocked(cx,cy){return cx<0||cy<0||cx>=W||cy>=H||truth[cy*W+cx]!==0}
 
@@ -72,20 +74,36 @@ function isFrontier(i){
   if(!isFree(i))return false;var x=i%W,y=(i/W)|0;
   return (x>0&&isUnk(i-1))||(x<W-1&&isUnk(i+1))||(y>0&&isUnk(i-W))||(y<H-1&&isUnk(i+W));
 }
+var strat='nearest',customFn=null,stratErr='';
+function chooseFrontier(r,cands){
+  if(!cands.length)return -1;
+  var k=0,i;
+  if(strat==='farthest'){for(i=1;i<cands.length;i++)if(cands[i].dist>cands[k].dist)k=i}
+  else if(strat==='random'){k=Math.floor(Math.random()*cands.length)}
+  else if(strat==='custom'&&customFn){
+    try{var fr=cands.map(function(f){return{x:f.x,y:f.y,dist:f.dist,penalty:f.penalty}});
+      var v=customFn(fr,{id:r.id,x:Math.floor(r.x),y:Math.floor(r.y)});
+      if(typeof v!=='number'||!isFinite(v)||v<0||v>=cands.length||Math.floor(v)!==v)throw new Error('pick() must return a whole number from 0 to '+(cands.length-1)+', got '+v);
+      k=v;stratErr=''}
+    catch(e){stratErr=String(e.message||e);for(i=1;i<cands.length;i++)if(cands[i].dist+cands[i].penalty<cands[k].dist+cands[k].penalty)k=i}}
+  else{for(i=1;i<cands.length;i++)if(cands[i].dist+cands[i].penalty<cands[k].dist+cands[k].penalty)k=i}
+  return cands[k].c;
+}
 function plan(r){
   var sx=Math.floor(r.x),sy=Math.floor(r.y),s=sy*W+sx;
   var dist=new Int16Array(N).fill(-1),prev=new Int16Array(N).fill(-1),q=[s];dist[s]=0;
   var other=[];S.robots.forEach(function(o){if(o!==r&&o.alive&&o.target)other.push(o.target)});
-  var best=-1,bc=1e9;
+  var best=-1,cands=[];
   for(var h=0;h<q.length;h++){
     var c=q[h],cx=c%W,cy=(c/W)|0,d=dist[c];
     if(c!==s&&isFrontier(c)){
       var pen=0;other.forEach(function(t){var m=Math.abs(t[0]-cx)+Math.abs(t[1]-cy);if(m<6)pen+=(6-m)*3});
-      var cost=d+pen;if(cost<bc){bc=cost;best=c}
+      cands.push({c:c,x:cx,y:cy,dist:d,penalty:pen});
     }
     var nb=[cx>0?c-1:-1,cx<W-1?c+1:-1,cy>0?c-W:-1,cy<H-1?c+W:-1];
     for(var n=0;n<4;n++){var j=nb[n];if(j<0||dist[j]>=0||!isFree(j))continue;dist[j]=d+1;prev[j]=c;q.push(j)}
   }
+  best=chooseFrontier(r,cands);
   if(best<0){r.path=[];r.target=null;r.status=S.robots.some(function(o){return o!==r&&o.alive&&o.target})?'waiting':'done';return}
   var p=[],c2=best;while(c2!==s&&c2>=0){p.push([c2%W,(c2/W)|0]);c2=prev[c2]}
   p.reverse();r.path=p;r.target=[best%W,(best/W)|0];r.status='exploring';
@@ -129,14 +147,27 @@ function simStep(dt){
 function stats(){
   var seen=0,occ=0,m=0,mt=0;
   for(var i=0;i<N;i++){if(!truth[i]&&isFree(i))seen++;if(truth[i]){mt++;if(S.meas[i])m++}}
-  return{cov:seen/totalFree,hmeas:mt?m/mt:0};
+  var tp=0,fp=0,fn=0,he=0,hn=0;
+  for(var j=0;j<N;j++){var t=truth[j]!==0,o=isOcc(j);
+    if(t&&o)tp++;else if(!t&&o)fp++;else if(t&&!o)fn++;
+    if(t&&o&&S.meas[j]){he+=Math.abs(S.hm[j]-trueH[j]);hn++}}
+  var pr=tp+fp?tp/(tp+fp):0,rc=tp+fn?tp/(tp+fn):0,f1=pr+rc?2*pr*rc/(pr+rc):0;
+  return{cov:seen/totalFree,hmeas:mt?m/mt:0,tp:tp,fp:fp,fn:fn,prec:pr,rec:rc,f1:f1,hErr:hn?he/hn:null};
 }
+var runLog=[];
+function drawRunLog(){
+  var n=runLog.length,avg=function(k){var a=runLog.filter(function(r){return r[k]!=null});return a.length?a.reduce(function(x,r){return x+r[k]},0)/a.length:0};
+  var t='Run  lvl  how        noise  walls  false  time\n';
+  runLog.slice(-8).forEach(function(r){t+=String(r.n).padEnd(5)+r.level.padEnd(5)+r.strat.padEnd(11)+r.noise.toFixed(2).padEnd(7)+(Math.round(r.f1*100)+'%').padEnd(7)+String(r.fp).padEnd(7)+Math.round(r.time)+' s\n'});
+  t+='\n'+n+' run'+(n>1?'s':'')+' logged. Average wall match '+Math.round(avg('f1')*100)+'%, height error '+Math.round(avg('hErr')*100)+' cm.\nScored against the simulator floor plan only. Not a real-world result.';
+  el('runLog').textContent=t}
+function logCSV(){return 'run,level,strategy,noise,wall_match,precision,recall,false_walls,height_err_m,time_s,coverage\n'+runLog.map(function(r){return [r.n,r.level,r.strat,r.noise,r.f1.toFixed(3),r.prec.toFixed(3),r.rec.toFixed(3),r.fp,r.hErr==null?'':r.hErr.toFixed(3),r.time.toFixed(1),r.cov.toFixed(3)].join(',')}).join('\n')}
 function exportMap(){
   var st=stats(),grid=[],hs=[];
   for(var y=0;y<H;y++){var row='',hr=[];for(var x=0;x<W;x++){var i=y*W+x;row+=isOcc(i)?'#':(isFree(i)?'.':'?');hr.push(isOcc(i)&&S.meas[i]?+Math.max(0.05,S.hm[i]).toFixed(2):null)}grid.push(row);hs.push(hr)}
   var paths={};S.robots.forEach(function(r){paths[r.id]=r.trail});
-  return{version:1,cell_size:CS,width:W,height:H,assumed_height:ASSUMED,grid:grid,heights:hs,paths:paths,stops:stops,depot:depot,rooms:ROOMS.map(function(r){return{name:r[0],x:r[1],y:r[2]}}),routes:routeExport(),savings:savingsExport(),
-    stats:{coverage:+st.cov.toFixed(3),time_s:+S.t.toFixed(1),drone_source:src}};
+  return{version:1,cell_size:CS,width:W,height:H,assumed_height:ASSUMED,grid:grid,heights:hs,paths:paths,stops:stops,depot:depot,objects:objectList(),rooms:ROOMS.map(function(r){return{name:r[0],x:r[1],y:r[2]}}),routes:routeExport(),savings:savingsExport(),
+    stats:{coverage:+st.cov.toFixed(3),wall_match:+st.f1.toFixed(3),false_walls:st.fp,missed_walls:st.fn,height_error_m:st.hErr==null?null:+st.hErr.toFixed(3),scored_against:'simulator floor plan',time_s:+S.t.toFixed(1),drone_source:src}};
 }
 
 /* ---------- three.js scene ---------- */
@@ -147,8 +178,8 @@ var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,1,0.05,100),ri
 scene.add(new THREE.AmbientLight(0xffffff,0.62));
 var sun=new THREE.DirectionalLight(0xffffff,0.75);sun.position.set(-4,10,3);scene.add(sun);
 var CX=W*CS/2,CZ=H*CS/2;
-var lamp=new THREE.PointLight(0xffe6c8,0.0,9,1.6);camera.add(lamp);
-var ceil=new THREE.Mesh(new THREE.PlaneGeometry(W*CS,H*CS),new THREE.MeshBasicMaterial({color:0x1a120d,side:THREE.DoubleSide}));
+var lamp=new THREE.PointLight(0xffffff,0.0,9,1.6);camera.add(lamp);
+var ceil=new THREE.Mesh(new THREE.PlaneGeometry(W*CS,H*CS),new THREE.MeshBasicMaterial({color:0xe8eff8,side:THREE.DoubleSide}));
 ceil.rotation.x=Math.PI/2;ceil.position.set(CX,2.6,CZ);ceil.visible=false;scene.add(ceil);
 var cvTex=document.createElement('canvas');cvTex.width=W*8;cvTex.height=H*8;var tctx=cvTex.getContext('2d');
 var tex=new THREE.CanvasTexture(cvTex);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.LinearFilter;tex.generateMipmaps=false;
@@ -157,6 +188,22 @@ floor.rotation.x=-Math.PI/2;floor.position.set(CX,0,CZ);scene.add(floor);
 var boxGeo=new THREE.BoxGeometry(1,1,1);boxGeo.translate(0,0.5,0);
 var walls=new THREE.InstancedMesh(boxGeo,new THREE.MeshLambertMaterial({color:0xffffff}),N);
 walls.instanceMatrix.setUsage(THREE.DynamicDrawUsage);walls.setColorAt(0,new THREE.Color(1,1,1));walls.count=0;walls.frustumCulled=false;scene.add(walls);
+/* ---------- Blender prop models (labels come from the simulation; a real classifier would set them) ---------- */
+var PT={2:'crate',3:'shelf',4:'desk',5:'chair',6:'plant'},protos={},propObjs={},propsReady=false;
+if(THREE.GLTFLoader){new THREE.GLTFLoader().load('assets/models/props.glb',function(g){
+  g.scene.children.forEach(function(c){protos[c.name]=c});propsReady=true;S&&(S.dirty=true)},undefined,function(){propsReady=false})}
+function syncProps(){
+  if(!propsReady)return;
+  for(var i=0;i<N;i++){var t=PT[truth[i]],cur=propObjs[i];
+    if(!t){if(cur){scene.remove(cur);delete propObjs[i]}continue}
+    if(cur&&cur.userData.t===t)continue;
+    if(cur)scene.remove(cur);
+    var o=protos[t].clone(true),x=i%W,y=(i/W)|0;
+    o.position.set((x+0.5)*CS,0,(y+0.5)*CS);o.rotation.y=(t==='chair'||t==='desk')?0:((x*7+y*13)%4)*Math.PI/2;
+    o.userData.t=t;o.visible=false;scene.add(o);propObjs[i]=o}
+}
+function propShown(i){return propsReady&&!!propObjs[i]&&view!=='flat'&&isOcc(i)}
+function objectList(){var a=[];for(var i=0;i<N;i++)if(PT[truth[i]])a.push({type:PT[truth[i]],x:+((i%W+0.5)*CS).toFixed(2),y:+(((i/W)|0)+0.5)*CS,label_source:'simulated'});return a}
 var curH=new Float32Array(N),occList=[],dummy=new THREE.Object3D();
 
 function robotMesh(){var g=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:0xffffff});
@@ -202,6 +249,7 @@ function targetH(i,mode){
   var x=i%W,y=(i/W)|0,edge=(x===0||y===0||x===W-1||y===H-1);
   if(mode==='flat')return 0.04;
   if(mode==='iso')return edge?0.5:1.0;
+  if(propShown(i))return 0.02;
   var h=S.meas[i]?Math.max(0.05,S.hm[i]):ASSUMED;
   return (edge&&mode==='3d')?Math.min(h,0.6):h;
 }
@@ -209,7 +257,7 @@ var tmpC=new THREE.Color();
 function refresh(){
   var maxHeat=1;if(heatOn)for(var i=0;i<N;i++)if(S.heat[i]>maxHeat)maxHeat=S.heat[i];
   tctx.fillStyle=rgbs(mix(T['--unk'],T['--ink'],0.12));tctx.fillRect(0,0,cvTex.width,cvTex.height);
-  occList.length=0;
+  syncProps();occList.length=0;
   for(var y=0;y<H;y++)for(var x=0;x<W;x++){var i=y*W+x,c;
     if(isOcc(i)){occList.push(i);c=T['--wallFlat']}
     else if(isFree(i)){c=T['--free'];if(heatOn)c=mix(c,T['--heat'],Math.min(1,S.heat[i]/maxHeat)*0.9)}
@@ -224,6 +272,7 @@ function refresh(){
 }
 function updWalls(dt){
   var k=Math.min(1,dt*8);
+  for(var pi in propObjs)propObjs[pi].visible=propShown(+pi);
   for(var n=0;n<occList.length;n++){var i=occList[n],tg=targetH(i,view);curH[i]+=(tg-curH[i])*k;
     var x=i%W,y=(i/W)|0;dummy.position.set((x+0.5)*CS,0,(y+0.5)*CS);dummy.scale.set(view==='tour'?CS:CS*0.97,Math.max(0.02,curH[i]),view==='tour'?CS:CS*0.97);dummy.updateMatrix();walls.setMatrixAt(n,dummy.matrix)}
   walls.instanceMatrix.needsUpdate=true;
@@ -340,7 +389,7 @@ var routeLines=[0,1].map(function(){var g=new THREE.BufferGeometry();g.setAttrib
 var stopGroup=new THREE.Group();scene.add(stopGroup);
 function letter(i){return String.fromCharCode(64+i)}
 function stopSprite(ch){var c=document.createElement('canvas');c.width=c.height=64;var x=c.getContext('2d');
-  x.fillStyle='#14212a';x.beginPath();x.arc(32,32,28,0,6.3);x.fill();x.fillStyle='#fff';x.font='700 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ch,32,34);
+  x.fillStyle='#1d78d6';x.beginPath();x.arc(32,32,28,0,6.3);x.fill();x.fillStyle='#fff';x.font='700 34px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ch,32,34);
   var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.set(0.42,0.42,1);sp.renderOrder=5;sp.material.depthTest=(view==='tour');return sp}
 function drawStops(){
   while(stopGroup.children.length){var o=stopGroup.children.pop();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose()}}
@@ -418,15 +467,31 @@ function editCell(cx,cy){
   if(busy||truth[i]===1)return;
   if(truth[i]===0){truth[i]=3;trueH[i]=1.6}else{truth[i]=0;trueH[i]=0}
   S.L[i]=0;S.meas[i]=0;S.hm[i]=0;countFree();
-  S.done=false;autoPlanned=false;route=null;clearRouteDraw();S.planT=1;
+  S.done=false;S.logged=false;autoPlanned=false;route=null;clearRouteDraw();S.planT=1;
   S.robots.forEach(function(r){if(r.alive&&r.status==='done')r.status='exploring'});
   if(droneOn)S.drone.wp.push([cx+0.5,cy+0.5]);
   el('run').disabled=false;setRun(true);S.dirty=true;
   el('routeOut').textContent='Layout changed. The cars are re-scanning the change, then routes re-plan.'}
 var ROOMS=[['Entrance',1,4],['Storage',3,2],['Office',3,7],['Aisle B',13,2],['Cold room',19,7],['Loading bay',20,12],['Exit',22,4]];
+var LV_A=['########################'].concat(Array.apply(null,Array(14)).map(function(){return '#'+new Array(23).join('.')+'#'}),['########################']);
+var LV_B=["########################","#.....#........#.......#","#.....#........#.......#","#..............#.......#","#.....#........#...b...#","#.....#........#.......#","###.####.#######.#######","#.....#........#.......#","#.....#........#.......#","#.....#..p.....#.......#","#"+new Array(23).join('.')+"#","#.....#........#.......#","#.....#........####.####","#.....#.......#........#","#.....#.......#......b.#","########################"];
+var LEVELS={
+  A:{name:'A Rectangle (easy)',map:LV_A,rooms:[['Entrance',1,4],['Middle',11,8],['Far corner',20,13],['Exit',22,4]],stops:[[3,2],[20,2],[19,7],[5,13],[20,12]]},
+  B:{name:'B Rooms and corridors (medium)',map:LV_B,rooms:[['Entrance',1,4],['West room',3,2],['Middle room',10,2],['East room',19,3],['South room',19,13],['Exit',22,4]],stops:[[3,2],[20,2],[19,7],[5,13],[19,13]]},
+  C:{name:'C Warehouse (hard)',map:MAZE,rooms:ROOMS.map(function(r){return r.slice()}),stops:[[3,2],[20,2],[19,7],[5,13],[20,12]]}
+};
+var level='C';
+function loadLevel(k){
+  var L=LEVELS[k];level=k;applyLayout(L.map);
+  ROOMS.length=0;L.rooms.forEach(function(r){ROOMS.push(r.slice())});
+  stops.length=0;L.stops.forEach(function(q){stops.push(q.slice())});
+  var dl=el('rooms');dl.innerHTML='';ROOMS.forEach(function(r){var o=document.createElement('option');o.value=r[0];dl.appendChild(o)});
+  el('roomIn').placeholder='Try '+ROOMS[ROOMS.length-1][0];
+  el('reset').click();
+}
 var guide=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(500*3),3)),new THREE.LineBasicMaterial({color:0xffffff}));guide.frustumCulled=false;guide.geometry.setDrawRange(0,0);scene.add(guide);
 var roomGroup=new THREE.Group();scene.add(roomGroup);
-function labelSprite(t){var c=document.createElement('canvas');c.width=256;c.height=64;var x=c.getContext('2d');x.fillStyle='rgba(18,13,10,.82)';x.fillRect(0,8,256,48);x.fillStyle='#f5ede4';x.font='600 28px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,128,33);
+function labelSprite(t){var c=document.createElement('canvas');c.width=256;c.height=64;var x=c.getContext('2d');x.fillStyle='rgba(255,255,255,.92)';x.fillRect(0,8,256,48);x.fillStyle='#0e1a2b';x.font='600 28px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,128,33);
   var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.set(1.0,0.25,1);sp.renderOrder=6;sp.material.depthTest=(view==='tour');return sp}
 function drawRooms(){while(roomGroup.children.length){var o=roomGroup.children.pop();o.material.map.dispose();o.material.dispose()}
   ROOMS.forEach(function(r){if(!isFree(r[2]*W+r[1]))return;var s=labelSprite(r[0]);s.position.set((r[1]+0.5)*CS,1.25,(r[2]+0.5)*CS);roomGroup.add(s)})}
@@ -471,6 +536,10 @@ function ui(){
   el('sTime').textContent=fmtT(S.t);
   el('sDist').textContent=(S.robots[0].dist+S.robots[1].dist).toFixed(1)+' m';
   el('sH').textContent=Math.round(st.hmeas*100)+'%';
+  el('sF1').textContent=S.t>1?Math.round(st.f1*100)+'%':'-';
+  el('sFP').textContent=st.fp;
+  el('sHE').textContent=st.hErr==null?'-':Math.round(st.hErr*100)+' cm';
+  if(S.done&&!S.logged){S.logged=true;runLog.push({n:runLog.length+1,level:level,strat:strat,noise:noise,f1:st.f1,prec:st.prec,rec:st.rec,fp:st.fp,hErr:st.hErr,time:S.t,cov:st.cov});drawRunLog()}
   var h='';S.robots.forEach(function(r){
     var s=!r.alive?pill('failed','bad'):(r.status==='done'?pill('done','ok'):pill(r.status,''));
     h+='<div class="bot"><i style="background:var('+r.color+')"></i><span>'+r.id+' · car · '+r.dist.toFixed(1)+' m</span>'+s+'</div>'});
@@ -506,7 +575,152 @@ el('copy').onclick=function(){
   try{navigator.clipboard.writeText(txt).then(function(){msg.textContent='Copied. Save it as map.json.'},fallback)}catch(e){fallback()}
 };
 
-
+var DEFAULT_PICK="// frontiers: [{x, y, dist, penalty}] (cells). robot: {id, x, y}.\n// Return the index of the frontier this robot should drive to.\nfunction pick(frontiers, robot) {\n  let best = 0;\n  frontiers.forEach((f, i) => {\n    if (f.dist + f.penalty < frontiers[best].dist + frontiers[best].penalty) best = i;\n  });\n  return best;\n}\n";
+el('custom').value=DEFAULT_PICK;
+function syncStratUI(){el('customBox').hidden=el('strat').value!=='custom'}
+el('strat').onchange=syncStratUI;syncStratUI();
+el('applyPractice').onclick=function(){
+  var msg=el('practiceOut');strat=el('strat').value;customFn=null;stratErr='';
+  if(strat==='custom'){try{customFn=new Function(el('custom').value+'\n;return typeof pick==="function"?pick:null')();if(!customFn)throw new Error('Define a function called pick.')}catch(e){msg.textContent='Your code did not load: '+e.message;strat='nearest';el('strat').value='nearest';syncStratUI();return}}
+  var k=el('level').value;if(k!==level)loadLevel(k);else el('reset').click();
+  msg.textContent='Started: level '+k+', '+(strat==='custom'?'your code':strat+' frontier')+'. The run is scored when it finishes.';
+};
+setInterval(function(){if(stratErr)el('practiceOut').textContent='Your pick() failed, so the cars used the nearest frontier instead: '+stratErr},1000);
+/* ---------- import a floor plan picture ---------- */
+var planSrc=null,planRows=null;
+function planFromCanvas(src){
+  var cw=W*10,ch=H*10,c=document.createElement('canvas');c.width=cw;c.height=ch;var g=c.getContext('2d',{willReadFrequently:true});
+  g.fillStyle='#fff';g.fillRect(0,0,cw,ch);
+  var sw=src.width||src.naturalWidth,sh=src.height||src.naturalHeight,k=Math.min(cw/sw,ch/sh),dw=sw*k,dh=sh*k;
+  g.drawImage(src,(cw-dw)/2,(ch-dh)/2,dw,dh);
+  var d=g.getImageData(0,0,cw,ch).data,inv=el('planInvert').checked,thr=+el('planSens').value/100,rows=[];
+  for(var y=0;y<H;y++){var r='';for(var x=0;x<W;x++){var dark=0;
+    for(var yy=0;yy<10;yy++)for(var xx=0;xx<10;xx++){var o=((y*10+yy)*cw+x*10+xx)*4,lum=(d[o]*0.3+d[o+1]*0.59+d[o+2]*0.11);if(inv?lum>85:lum<170)dark++}
+    r+=dark/100>thr?'#':'.'}rows.push(r.split(''))}
+  var i;for(i=0;i<W;i++){rows[0][i]='#';rows[H-1][i]='#'}for(i=0;i<H;i++){rows[i][0]='#';rows[i][W-1]='#'}
+  var S1=[1,4],S2=[22,14];
+  [S1,S2].forEach(function(q){for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){var X=q[0]+dx,Y=q[1]+dy;if(X>0&&Y>0&&X<W-1&&Y<H-1)rows[Y][X]='.'}});
+  function flood(){var seen=new Uint8Array(N),qq=[S1[1]*W+S1[0]];seen[qq[0]]=1;
+    for(var h=0;h<qq.length;h++){var c0=qq[h],cx=c0%W,cy=(c0/W)|0;[[1,0],[-1,0],[0,1],[0,-1]].forEach(function(dv){var nx=cx+dv[0],ny=cy+dv[1];if(nx<0||ny<0||nx>=W||ny>=H)return;var j=ny*W+nx;if(seen[j]||rows[ny][nx]!=='.')return;seen[j]=1;qq.push(j)})}
+    return seen}
+  var seen=flood(),carved=0;
+  if(!seen[S2[1]*W+S2[0]]){ /* carve the shortest straight-ish path from the cars' second start to the reachable area */
+    var prev=new Int16Array(N).fill(-2),q2=[S2[1]*W+S2[0]];prev[q2[0]]=-1;var hit=-1;
+    for(var h2=0;h2<q2.length&&hit<0;h2++){var c1=q2[h2],x1=c1%W,y1=(c1/W)|0;if(seen[c1]){hit=c1;break}
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(dv){var nx=x1+dv[0],ny=y1+dv[1];if(nx<1||ny<1||nx>=W-1||ny>=H-1)return;var j=ny*W+nx;if(prev[j]!==-2)return;prev[j]=c1;q2.push(j)})}
+    for(var cur=hit;cur>=0;cur=prev[cur]){var cx2=cur%W,cy2=(cur/W)|0;if(rows[cy2][cx2]==='#'){rows[cy2][cx2]='.';carved++}}
+    seen=flood()}
+  var open=0,sealed=0;for(var y2=0;y2<H;y2++)for(var x2=0;x2<W;x2++){if(rows[y2][x2]==='.'){if(seen[y2*W+x2])open++;else{rows[y2][x2]='#';sealed++}}}
+  return{rows:rows.map(function(r){return r.join('')}),open:open,sealed:sealed,carved:carved}
+}
+function planStops(rows){
+  var free=[];for(var y=1;y<H-1;y++)for(var x=1;x<W-1;x++)if(rows[y][x]==='.'&&rows[y-1][x]==='.'&&rows[y+1][x]==='.'&&rows[y][x-1]==='.'&&rows[y][x+1]==='.')free.push([x,y]);
+  if(free.length<6)free=[];for(var y3=1;y3<H-1;y3++)for(var x3=1;x3<W-1&&!free.length;x3++)if(rows[y3][x3]==='.')free.push([x3,y3]);
+  var picks=[free.reduce(function(b,q){return Math.hypot(q[0]-1,q[1]-4)>Math.hypot(b[0]-1,b[1]-4)?q:b},free[0])];
+  while(picks.length<5&&picks.length<free.length){var best=null,bd=-1;free.forEach(function(q){var m=1e9;picks.forEach(function(p0){m=Math.min(m,Math.hypot(q[0]-p0[0],q[1]-p0[1]))});if(m>bd){bd=m;best=q}});picks.push(best)}
+  return picks}
+function drawPlanPreview(rows){var c=el('planPrev'),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);var k=c.width/W;
+  for(var y=0;y<H;y++)for(var x=0;x<W;x++){g.fillStyle=rows[y][x]==='#'?'#2a3d5e':'#eef3f9';g.fillRect(x*k,y*k,k-0.5,k-0.5)}}
+function renderPlan(){
+  if(!planSrc){return}
+  var r=planFromCanvas(planSrc),tot=(W-2)*(H-2);planRows=r.rows;drawPlanPreview(r.rows);
+  var pct=Math.round(r.open/tot*100),msg=pct+'% of the plan is open floor.';
+  if(r.carved)msg+=' A short gap was opened so both cars can start in the same space.';
+  if(r.sealed)msg+=' '+r.sealed+' cells in closed-off rooms were filled in.';
+  if(pct<15){msg+=' Very little open floor: try the contrast option or a lower sensitivity.';el('planUse').disabled=true}
+  else if(pct>90){msg+=' Almost no walls were found: try a higher sensitivity.';el('planUse').disabled=false}
+  else el('planUse').disabled=false;
+  el('planOut').textContent=msg}
+function sampleCanvas(){var c=document.createElement('canvas');c.width=960;c.height=640;var g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,960,640);g.strokeStyle='#000';g.lineWidth=14;g.lineJoin='miter';
+  g.strokeRect(20,20,920,600);
+  function ln(a,b,c2,d){g.beginPath();g.moveTo(a,b);g.lineTo(c2,d);g.stroke()}
+  ln(300,20,300,250);ln(300,340,300,620);ln(300,300,620,300);ln(620,20,620,200);ln(620,290,620,620);ln(620,450,940,450);ln(20,330,200,330);
+  return c}
+el('planFile').onchange=function(){var f=this.files[0];if(!f)return;var im=new Image();im.onload=function(){planSrc=im;renderPlan();URL.revokeObjectURL(im.src)};im.onerror=function(){el('planOut').textContent='That file could not be read as a picture.'};im.src=URL.createObjectURL(f)};
+el('planSample').onclick=function(){planSrc=sampleCanvas();renderPlan()};
+el('planInvert').onchange=renderPlan;el('planSens').oninput=renderPlan;
+el('planUse').onclick=function(){
+  if(!planRows)return;
+  var rooms=[['Entrance',1,4]],stps=planStops(planRows);
+  if(stps.length)rooms.push(['Far point',stps[0][0],stps[0][1]]);
+  LEVELS.D={name:'D Your floor plan',map:planRows,rooms:rooms,stops:stps};
+  var sel=el('level');if(!sel.querySelector('option[value="D"]')){var o=document.createElement('option');o.value='D';o.textContent='D Your floor plan';sel.appendChild(o)}
+  sel.value='D';el('applyPractice').click();
+  el('planOut').textContent+=' Loaded as map D. The cars now explore it from scratch.'};
+/* ---------- guided path per visitor type (start.html links here as lab.html#for=NAME) ---------- */
+function spot(id){var e=el(id);if(!e)return;var c=e.closest('.card')||e;if(c.classList.contains('fold')){c.classList.add('open');var hh=c.querySelector('h2');if(hh)hh.setAttribute('aria-expanded','true')}c.hidden=false;c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('spot');setTimeout(function(){c.classList.remove('spot')},2200)}
+function showStage(){var st=document.querySelector('.stagecard');if(st)st.scrollIntoView({behavior:'smooth',block:'start'})}
+var GUIDES={
+ architect:{t:'For architects and designers',i:'Start from a drawing, then walk through it.',steps:[
+  ['Load your plan','Upload a floor plan picture, or try the sample.',function(){spot('planSample')}],
+  ['Let the cars map it','Press Use as map D. The cars explore the plan from scratch.',function(){spot('planUse')}],
+  ['Walk through it','Switch to the tour and look around at eye level.',function(){showStage();setView('tour')}],
+  ['Move a wall','Set click mode to edit, then click the map to add or remove a shelf.',function(){el('clickMode').value='edit';el('clickMode').dispatchEvent(new Event('change'));spot('clickMode')}]],
+  no:'Plans are turned into a 50 cm grid, so this is a layout sketch, not a drawing-grade model.'},
+ business:{t:'For business and warehouse owners',i:'See how a map turns into routes and savings.',steps:[
+  ['Watch a floor get mapped','Two cars and a drone map the warehouse. Switch views to see it.',function(){showStage();setView('3d')}],
+  ['Plan deliveries','Press Plan routes to compare one robot against two.',function(){spot('plan')}],
+  ['Test a layout change','Click mode edit lets you move a shelf and see routes re-plan.',function(){el('clickMode').value='edit';spot('clickMode')}],
+  ['Check the savings','Enter your own floor area, sites and wages. The defaults are placeholders.',function(){spot('vYear')}]],
+  no:'Savings use placeholder inputs until you enter your own numbers.'},
+ student:{t:'For students and teachers',i:'Learn how robots explore, on maps from easy to hard.',steps:[
+  ['Start on the easy map','Map A is an empty room. Press Start run.',function(){el('level').value='A';spot('level')}],
+  ['Change how the cars choose','Try farthest or random and compare the time.',function(){spot('strat')}],
+  ['Read the score','The scoreboard compares the map with the true plan.',function(){spot('sF1')}],
+  ['Move to a harder map','Map C is the warehouse. Compare the run log.',function(){spot('runLog')}]],
+  no:'It teaches mapping and navigation. It does not teach robot hardware or vision.'},
+ developer:{t:'For developers and data engineers',i:'See the data format and plug your own source in.',steps:[
+  ['Read the message','Every car and drone sends this standard telemetry message.',function(){spot('tele')}],
+  ['Change the noise','Raise the noise and watch the accuracy score and run log change.',function(){spot('noise')}],
+  ['Export the map','Copy the map as JSON, with heights, stops, routes and objects.',function(){spot('copy')}],
+  ['Send your own data','POST drone readings to /api/drone/telemetry on the Node server. See the README.',function(){spot('copy')}]],
+  no:'The drone and server endpoints work. The toy-drone video adapter is experimental.'},
+ robotics:{t:'For robotics teams',i:'Test your exploration logic before touching a real robot.',steps:[
+  ['Pick a map','Start with A, then B, then C.',function(){spot('level')}],
+  ['Write your own pick()','Choose My own code and decide which frontier each car goes to.',function(){var s=el('strat');s.value='custom';s.dispatchEvent(new Event('change'));spot('strat')}],
+  ['Run it and read the score','Wall match, false walls and time are logged for each run.',function(){spot('applyPractice')}],
+  ['Compare runs','Copy the run log as CSV and compare strategies.',function(){spot('runLog')}]],
+  no:'It tests navigation logic only. It does not simulate wheels, motors or vision.'},
+ personal:{t:'Just exploring',i:'Watch it work, then take a walk inside.',steps:[
+  ['Watch the map build','The cars and drone are simulated. Nothing here is a real measurement.',function(){showStage();setView('3d')}],
+  ['Take the tour','Move with the arrow keys or the on-screen pad.',function(){showStage();setView('tour')}],
+  ['Find a room','Type a room name and let it walk you there.',function(){spot('roomIn')}],
+  ['Try your own plan','Upload a picture of a floor plan.',function(){spot('planSample')}]],
+  no:'Everything is simulated until real robots are connected.'}
+};
+(function(){
+  var m=/for=([a-z]+)/.exec(location.hash),G=m&&GUIDES[m[1]];if(!G)return;
+  el('guide').hidden=false;el('guideTitle').textContent=G.t;el('guideIntro').textContent=G.i;el('guideNot').textContent='Not yet: '+G.no;
+  var ol=el('guideSteps');G.steps.forEach(function(st){var li=document.createElement('li'),d=document.createElement('div');
+    d.innerHTML='<b></b><span></span>';d.firstChild.textContent=st[0];d.lastChild.textContent=st[1];
+    var b=document.createElement('button');b.className='b';b.type='button';b.textContent='Show me';b.onclick=st[2];li.appendChild(d);li.appendChild(b);ol.appendChild(li)});
+  el('guideHide').onclick=function(){el('guide').hidden=true};
+  var SHOW={architect:['Guide','Simulation','Mission','Import a floor plan','Find a room','VR','Export'],
+    business:['Guide','Simulation','Mission','Delivery routes','Savings estimate','Scoreboard','Find a room','Export'],
+    student:['Guide','Simulation','Mission','Practice','Scoreboard'],
+    developer:['Guide','Simulation','Mission','Sensors','Scoreboard','Telemetry','Export'],
+    robotics:['Guide','Simulation','Mission','Practice','Sensors','Robots','Scoreboard'],
+    personal:['Guide','Simulation','Mission','Find a room','VR']}[m[1]];
+  var secs=[].slice.call(document.querySelectorAll('.lab-side > section.card')),all=false;
+  function keyOf(sec){var h=sec.querySelector('h2');return h?h.textContent.trim():''}
+  function applyShow(){secs.forEach(function(sec){var k=keyOf(sec),keep=all||sec.id==='guide'||SHOW.some(function(n){return k.toLowerCase().indexOf(n.toLowerCase())===0});sec.hidden=!keep});
+    el('guideAll').textContent=all?'Show only my panels':'Show all panels'}
+  el('guideAll').onclick=function(){all=!all;applyShow()};applyShow();
+  /* progressive disclosure: guide and mission open, everything else one click away */
+  var OPEN=['Guide','Mission'];
+  secs.forEach(function(sec){var h=sec.querySelector('h2');if(!h||sec.id==='guide')return;
+    sec.classList.add('fold');h.tabIndex=0;h.setAttribute('role','button');
+    var k=keyOf(sec);if(OPEN.indexOf(k)>-1)sec.classList.add('open');h.setAttribute('aria-expanded',sec.classList.contains('open'));
+    function tg(){var o=sec.classList.toggle('open');h.setAttribute('aria-expanded',o)}
+    h.onclick=tg;h.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}}});
+  var DV={personal:'3d',architect:'3d',business:'3d',student:'flat',robotics:'flat',developer:'3d'}[m[1]];window.GUIDE_VIEW=DV;
+})();
+el('copyLog').onclick=function(){
+  var txt=logCSV(),b=el('copyLog');
+  function fallback(){el('json').value=txt;el('json').closest('details').open=true;el('json').select();b.textContent='Copy from the export box'}
+  try{navigator.clipboard.writeText(txt).then(function(){b.textContent='Copied'},fallback)}catch(e){fallback()}
+};
 var vrBtn=el('vrBtn');
 if(navigator.xr&&navigator.xr.isSessionSupported){navigator.xr.isSessionSupported('immersive-vr').then(function(ok){vrBtn.hidden=!ok;if(!ok)el('vrNote').hidden=false}).catch(function(){el('vrNote').hidden=false})}else el('vrNote').hidden=false;
 vrBtn.onclick=function(){
@@ -517,7 +731,7 @@ vrBtn.onclick=function(){
     sess.addEventListener('end',function(){xr=null;renderer.xr.enabled=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);vrBtn.textContent='Enter VR';resize()})
   }).catch(function(e){renderer.xr.enabled=false;el('vrNote').hidden=false;el('vrNote').textContent='Could not start VR: '+e.message})};
 function prerun(){for(var i=0;i<260;i++)simStep(0.05)}
-reset();readTheme();drawStops();prerun();resize();setView('3d');
+reset();readTheme();drawStops();prerun();resize();setView(window.GUIDE_VIEW||'3d');
 if(window.__spacersTest)window.__spacers={S:function(){return S},simStep:simStep,exportMap:exportMap,setView:setView,refresh:refresh};
 var last=performance.now(),acc=0,uiT=0,refT=0;
 function frame(now){

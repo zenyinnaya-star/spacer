@@ -441,7 +441,9 @@ function serveStatic(req, res, pathname) {
 	});
 }
 
-const server = http.createServer(async (req, res) => {
+const TLS = process.env.TLS_CERT && process.env.TLS_KEY ? { cert: fs.readFileSync(process.env.TLS_CERT), key: fs.readFileSync(process.env.TLS_KEY) } : null;
+const makeServer = TLS ? (h) => require("https").createServer(TLS, h) : (h) => http.createServer(h);
+const server = makeServer(async (req, res) => {
 	const url = new URL(req.url, "http://x"),
 		p = url.pathname;
 	try {
@@ -499,7 +501,7 @@ server.on("upgrade", (req, socket, head) => {
 });
 
 newMission();
-server.listen(CFG.port, () => console.log(`Spacer server on http://localhost:${CFG.port}  (db: ${CFG.dbPath}, grid ${CFG.width}x${CFG.height} @ ${CFG.cellMm} mm)`));
+server.listen(CFG.port, () => console.log(`Spacer server on ${TLS ? "https" : "http"}://localhost:${CFG.port}  (db: ${CFG.dbPath}, grid ${CFG.width}x${CFG.height} @ ${CFG.cellMm} mm)`));
 const stop = () => {
 	try {
 		db.q.endMission.run(new Date().toISOString(), mission.id);
