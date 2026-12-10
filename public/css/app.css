@@ -2001,3 +2001,17 @@ a.btn {
 .persona p{margin:0;color:var(--muted);line-height:1.5}
 .persona .go{margin-top:auto;color:var(--accent);font-weight:800}
 .plain{padding-left:20px;display:grid;gap:10px;line-height:1.5}
+
+/* page transitions: light, CSS only */
+@view-transition { navigation: auto; }
+@keyframes pgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes pgOut { to { opacity: 0; } }
+::view-transition-old(root) { animation: 160ms ease-in both pgOut; }
+::view-transition-new(root) { animation: 260ms ease-out both pgIn; }
+.persona, .card { transition: transform .18s ease, box-shadow .18s ease; }
+.persona:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(14, 26, 43, .10); }
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+	.persona, .card { transition: none; }
+	.persona:hover { transform: none; }
+}
