@@ -37,6 +37,7 @@ One sentence for the audience: "Any robot or drone sends distance readings, and 
 
 ### Stretch (only after section 3 gates pass)
 
+- Phone walk mode (on the build list, not built yet). A web page on an iPhone 11 asks for motion access, then sends heading and step estimates to the server in the standard message format, and the dashboard draws the walker's path live next to the simulated cars. Purpose: prove the real-data path runs. Limits to say out loud: indoor position drifts, an iPhone 11 has no LiDAR so it cannot see walls, and any wall taps are manual, so this is a pipeline demo, not mapping. iPhone motion sensors need HTTPS, so run `npm run start:https` and open the printed address on the phone. Pass: a 20 m walk in a loop ends within 3 m of the start, no console errors, path appears within 2 s.
 - Quest 2 headset view (code exists, never tried on a headset).
 - Blender fly-through render (GLB export tested, render not).
 - Toy drone video adapter on the real Ascend ASC-2680 (tested only on a synthetic clip).
