@@ -3,15 +3,15 @@
 'use strict';
 var MAZE=[
 "########################",
-"#......#...............#",
+"#p.....#...............#",
 "#......#...ss...ss.....#",
 "#..b...#...ss...ss.....#",
 "#......................#",
 "####.####.......########",
-"#......#.......#.......#",
-"#......#..b....#.......#",
+"#....dd#.......#.......#",
+"#....c.#..b....#.......#",
 "#..............#...bb..#",
-"#......#.......#.......#",
+"#p.....#.......#.......#",
 "#......#########.......#",
 "#......................#",
 "#..ss..........ss......#",
@@ -22,7 +22,7 @@ var W=24,H=16,CS=0.5,N=W*H,MAXR=7,NR=48,ASSUMED=2.5;
 var truth=new Uint8Array(N),trueH=new Float32Array(N),totalFree=0;
 function countFree(){totalFree=0;for(var i=0;i<N;i++)if(!truth[i])totalFree++}
 for(var y=0;y<H;y++)for(var x=0;x<W;x++){var c=MAZE[y][x],i=y*W+x;
-  if(c==='#'){truth[i]=1;trueH[i]=2.5}else if(c==='b'){truth[i]=2;trueH[i]=0.8}else if(c==='s'){truth[i]=3;trueH[i]=1.6}}
+  if(c==='#'){truth[i]=1;trueH[i]=2.5}else if(c==='b'){truth[i]=2;trueH[i]=0.8}else if(c==='s'){truth[i]=3;trueH[i]=1.6}else if(c==='d'){truth[i]=4;trueH[i]=0.76}else if(c==='c'){truth[i]=5;trueH[i]=0.9}else if(c==='p'){truth[i]=6;trueH[i]=1.0}}
 countFree();
 function gauss(){var u=Math.random()||1e-9,v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2831853*v)}
 function blocked(cx,cy){return cx<0||cy<0||cx>=W||cy>=H||truth[cy*W+cx]!==0}
@@ -135,7 +135,7 @@ function exportMap(){
   var st=stats(),grid=[],hs=[];
   for(var y=0;y<H;y++){var row='',hr=[];for(var x=0;x<W;x++){var i=y*W+x;row+=isOcc(i)?'#':(isFree(i)?'.':'?');hr.push(isOcc(i)&&S.meas[i]?+Math.max(0.05,S.hm[i]).toFixed(2):null)}grid.push(row);hs.push(hr)}
   var paths={};S.robots.forEach(function(r){paths[r.id]=r.trail});
-  return{version:1,cell_size:CS,width:W,height:H,assumed_height:ASSUMED,grid:grid,heights:hs,paths:paths,stops:stops,depot:depot,rooms:ROOMS.map(function(r){return{name:r[0],x:r[1],y:r[2]}}),routes:routeExport(),savings:savingsExport(),
+  return{version:1,cell_size:CS,width:W,height:H,assumed_height:ASSUMED,grid:grid,heights:hs,paths:paths,stops:stops,depot:depot,objects:objectList(),rooms:ROOMS.map(function(r){return{name:r[0],x:r[1],y:r[2]}}),routes:routeExport(),savings:savingsExport(),
     stats:{coverage:+st.cov.toFixed(3),time_s:+S.t.toFixed(1),drone_source:src}};
 }
 
@@ -157,6 +157,22 @@ floor.rotation.x=-Math.PI/2;floor.position.set(CX,0,CZ);scene.add(floor);
 var boxGeo=new THREE.BoxGeometry(1,1,1);boxGeo.translate(0,0.5,0);
 var walls=new THREE.InstancedMesh(boxGeo,new THREE.MeshLambertMaterial({color:0xffffff}),N);
 walls.instanceMatrix.setUsage(THREE.DynamicDrawUsage);walls.setColorAt(0,new THREE.Color(1,1,1));walls.count=0;walls.frustumCulled=false;scene.add(walls);
+/* ---------- Blender prop models (labels come from the simulation; a real classifier would set them) ---------- */
+var PT={2:'crate',3:'shelf',4:'desk',5:'chair',6:'plant'},protos={},propObjs={},propsReady=false;
+if(THREE.GLTFLoader){new THREE.GLTFLoader().load('assets/models/props.glb',function(g){
+  g.scene.children.forEach(function(c){protos[c.name]=c});propsReady=true;S&&(S.dirty=true)},undefined,function(){propsReady=false})}
+function syncProps(){
+  if(!propsReady)return;
+  for(var i=0;i<N;i++){var t=PT[truth[i]],cur=propObjs[i];
+    if(!t){if(cur){scene.remove(cur);delete propObjs[i]}continue}
+    if(cur&&cur.userData.t===t)continue;
+    if(cur)scene.remove(cur);
+    var o=protos[t].clone(true),x=i%W,y=(i/W)|0;
+    o.position.set((x+0.5)*CS,0,(y+0.5)*CS);o.rotation.y=(t==='chair'||t==='desk')?0:((x*7+y*13)%4)*Math.PI/2;
+    o.userData.t=t;o.visible=false;scene.add(o);propObjs[i]=o}
+}
+function propShown(i){return propsReady&&!!propObjs[i]&&view!=='flat'&&isOcc(i)}
+function objectList(){var a=[];for(var i=0;i<N;i++)if(PT[truth[i]])a.push({type:PT[truth[i]],x:+((i%W+0.5)*CS).toFixed(2),y:+(((i/W)|0)+0.5)*CS,label_source:'simulated'});return a}
 var curH=new Float32Array(N),occList=[],dummy=new THREE.Object3D();
 
 function robotMesh(){var g=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:0xffffff});
@@ -202,6 +218,7 @@ function targetH(i,mode){
   var x=i%W,y=(i/W)|0,edge=(x===0||y===0||x===W-1||y===H-1);
   if(mode==='flat')return 0.04;
   if(mode==='iso')return edge?0.5:1.0;
+  if(propShown(i))return 0.02;
   var h=S.meas[i]?Math.max(0.05,S.hm[i]):ASSUMED;
   return (edge&&mode==='3d')?Math.min(h,0.6):h;
 }
@@ -209,7 +226,7 @@ var tmpC=new THREE.Color();
 function refresh(){
   var maxHeat=1;if(heatOn)for(var i=0;i<N;i++)if(S.heat[i]>maxHeat)maxHeat=S.heat[i];
   tctx.fillStyle=rgbs(mix(T['--unk'],T['--ink'],0.12));tctx.fillRect(0,0,cvTex.width,cvTex.height);
-  occList.length=0;
+  syncProps();occList.length=0;
   for(var y=0;y<H;y++)for(var x=0;x<W;x++){var i=y*W+x,c;
     if(isOcc(i)){occList.push(i);c=T['--wallFlat']}
     else if(isFree(i)){c=T['--free'];if(heatOn)c=mix(c,T['--heat'],Math.min(1,S.heat[i]/maxHeat)*0.9)}
@@ -224,6 +241,7 @@ function refresh(){
 }
 function updWalls(dt){
   var k=Math.min(1,dt*8);
+  for(var pi in propObjs)propObjs[pi].visible=propShown(+pi);
   for(var n=0;n<occList.length;n++){var i=occList[n],tg=targetH(i,view);curH[i]+=(tg-curH[i])*k;
     var x=i%W,y=(i/W)|0;dummy.position.set((x+0.5)*CS,0,(y+0.5)*CS);dummy.scale.set(view==='tour'?CS:CS*0.97,Math.max(0.02,curH[i]),view==='tour'?CS:CS*0.97);dummy.updateMatrix();walls.setMatrixAt(n,dummy.matrix)}
   walls.instanceMatrix.needsUpdate=true;

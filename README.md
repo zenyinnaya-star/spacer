@@ -62,6 +62,7 @@ Adapters:
 
 ## Tools
 
+- `tools/make_props.py` builds the Blender models (crate, shelf, desk, chair, plant) into `public/assets/models/props.glb`. The Lab loads them in the 3D view and tour. Object names come from the simulation, not from a recognizer.
 - `tools/make_report.py` makes a one-page PDF from a map exported with the Lab's "Copy map JSON".
 - `tools/blender_build.py` builds a 3D scene (GLB or .blend, optional fly-through render) from the same JSON. The GLB export is tested; the render is not.
 
