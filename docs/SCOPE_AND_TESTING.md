@@ -27,7 +27,13 @@ One sentence for the audience: "Any robot or drone sends distance readings, and 
 | 10 | One-page PDF report | tools/make_report.py | Works from a script. Not in the page |
 | 12 | Blender prop models (crate, shelf, desk, chair, plant) in 3D and tour | public/assets/models | Built, looked at in 3D and tour screenshots. Names are simulated, no recognizer |
 | 13 | Accuracy score and run log (wall match, false walls, height error) | lab.html | Built. Three runs at noise 0, 0.2, 0.6 scored 99%, 99%, 95% wall match. Simulator only |
-| 11 | Deployed on Vercel | vercel.json | Config written, not deployed |
+| 11 | Deployed on Vercel | vercel.json | Config written. Deploy failed (account permission), so run locally for now |
+| 14 | Start page and six audience pages (architect, business, student, developer, robotics, curious) | start.html, for-*.html | Built, load without errors headless. Not looked at on a phone |
+| 15 | Guided Lab per audience: steps with Show me buttons, only the relevant panels, collapsible panels | lab.html#for=NAME | Built, headless checks pass. Show me buttons for the later steps not clicked through by a human |
+| 16 | Practice mode: levels A, B, C, your plan as D, strategies and your own pick() | lab.html | Built. Level A and D ran. B, random and custom error paths not fully checked |
+| 17 | Floor plan import (picture to map, 50 cm grid) | lab.html | Built. Threshold changed after the last test, so retest with a photo and a clean plan |
+| 18 | Motion: scan hero drawn in code, ambient background, card entrance, page transitions | index.html and all pages | Built. One desktop screenshot only. Not seen on a phone |
+| 19 | Quest 2 connection over HTTPS or USB | docs/VR_QUEST2.md, npm run start:https | Server starts over HTTPS. Headset never tried |
 
 ### Stretch (only after section 3 gates pass)
 
@@ -88,6 +94,19 @@ Tests, in a normal desktop Chrome:
 9. Copy map JSON. Pass: the JSON contains `stops`, `routes`, `rooms`, `savings`.
 10. Browser console. Pass: no errors during all of the above.
 
+#### Step 2b. New pages and practice mode (add to Step 2)
+
+Owner: Zabdiel. Reviewer: Olanrewaju.
+
+1. Open `/start.html`. Pass: six cards, each opens its own `for-*.html` page, and each page's button opens the Lab for that path.
+2. In the Lab for each path, press every Show me button. Pass: it opens and highlights the right panel, no console errors. Check "Show all panels" and "Change who I am".
+3. Practice: pick level A, press Start run for nearest, farthest, random. Pass: each finishes and adds a line to the run log with level, strategy and scores.
+4. Practice level B and C. Pass: both load, rooms and stops change, the run finishes.
+5. Own code: choose My own code, paste a `pick(frontiers, robot)` that returns one frontier. Pass: it runs. Paste broken code. Pass: a clear error and it falls back to nearest.
+6. Floor plan import: use the sample, then a clean photo of a drawn plan, then a noisy phone photo. Pass: preview shows walls, Use as map D starts a run that finishes. Note how the noisy one looks and say so if it is poor.
+7. Motion: reload each page. Pass: no flicker, nothing covers text, scrolling stays smooth on a laptop and on a phone. Turn on reduced motion in the system settings. Pass: motion stops.
+8. Phone width (390 px): every page has no sideways scroll and the guide steps are readable.
+
 Headless run already covers tests 4 and 10 on desktop and phone width with no errors. The rest need a human.
 
 ### Step 3. Drone connector (Dec 11 to 12)
@@ -110,8 +129,8 @@ Owner: Zabdiel.
 
 Tests:
 1. Open `index.html`, `lab.html`, `dashboard.html` at 1400 px and 390 px wide. Pass: no sideways scroll, nothing overlaps, nav links work. The headless check already shows no sideways scroll.
-2. Scroll the hero. The hero video file `assets/scan.mp4` is not in the repo and the fallback link is an external file. Pass: the page works with the video missing, or add the file.
-3. Deploy `public/` to Vercel. Pass: `/` and `/lab.html` load from the Vercel URL on a phone. `/dashboard.html` is expected to show "no server" there. Say so in the demo or run the dashboard from a laptop.
+2. Scroll the hero. The hero is now a scan drawn in code, so no video file is needed. Pass: the drawing does not cover the headline at 1400 px and 390 px.
+3. Vercel deploy failed with a permission error. Import the repo in the Vercel dashboard (output folder `public`, set in vercel.json) or run everything locally. When it is up: Pass: `/` and `/lab.html` load from the Vercel URL on a phone. `/dashboard.html` is expected to show "no server" there. Say so in the demo or run the dashboard from a laptop.
 4. Print or share the URL with two friends. Pass: both open it without help.
 
 ### Step 5. Report and Blender (Dec 12, only if steps 1 to 4 pass)
@@ -126,7 +145,7 @@ Owner: Olanrewaju.
 
 Owner: Zabdiel with the Quest 2.
 
-1. Quest browser, open the Vercel URL, press the VR button. Pass: you enter the warehouse, left stick moves, right stick turns, you do not feel sick in 2 minutes.
+1. Follow `docs/VR_QUEST2.md` (HTTPS on the same Wi-Fi, or USB with `adb reverse`). In the Quest browser, press the VR button. Pass: you enter the warehouse, left stick moves, right stick turns, you do not feel sick in 2 minutes.
 2. iPhone Safari: open the Lab, switch to Tour, use the pad. Pass: smooth enough to use. Check the pad buttons are not covered.
 
 If the headset fails, remove the VR button text from the demo script. Do not demo it.
@@ -171,7 +190,7 @@ Do ten Lab runs: three at noise 0.0, four at 0.2, three at 0.6. Press Copy run l
 - Heights from the toy drone cannot be measured from video alone. The height layer is real only for an SDK drone with a range sensor.
 - Quest 2, a real iPhone, the Blender render and the real Ascend drone are untested.
 - The dashboard needs a Node 22.13 or newer server. It will not run on Vercel.
-- Hero video asset is missing from the repo.
+- Hero video asset is missing from the repo; the hero is drawn in code instead. A Higgsfield hero image was generated but could not be downloaded into the site.
 
 ## 6. Results log
 
