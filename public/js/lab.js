@@ -129,14 +129,27 @@ function simStep(dt){
 function stats(){
   var seen=0,occ=0,m=0,mt=0;
   for(var i=0;i<N;i++){if(!truth[i]&&isFree(i))seen++;if(truth[i]){mt++;if(S.meas[i])m++}}
-  return{cov:seen/totalFree,hmeas:mt?m/mt:0};
+  var tp=0,fp=0,fn=0,he=0,hn=0;
+  for(var j=0;j<N;j++){var t=truth[j]!==0,o=isOcc(j);
+    if(t&&o)tp++;else if(!t&&o)fp++;else if(t&&!o)fn++;
+    if(t&&o&&S.meas[j]){he+=Math.abs(S.hm[j]-trueH[j]);hn++}}
+  var pr=tp+fp?tp/(tp+fp):0,rc=tp+fn?tp/(tp+fn):0,f1=pr+rc?2*pr*rc/(pr+rc):0;
+  return{cov:seen/totalFree,hmeas:mt?m/mt:0,tp:tp,fp:fp,fn:fn,prec:pr,rec:rc,f1:f1,hErr:hn?he/hn:null};
 }
+var runLog=[];
+function drawRunLog(){
+  var n=runLog.length,avg=function(k){var a=runLog.filter(function(r){return r[k]!=null});return a.length?a.reduce(function(x,r){return x+r[k]},0)/a.length:0};
+  var t='Run  noise  wall match  false walls  height err  time\n';
+  runLog.slice(-8).forEach(function(r){t+=String(r.n).padEnd(5)+r.noise.toFixed(2).padEnd(7)+(Math.round(r.f1*100)+'%').padEnd(12)+String(r.fp).padEnd(13)+(r.hErr==null?'-':Math.round(r.hErr*100)+' cm').padEnd(12)+Math.round(r.time)+' s\n'});
+  t+='\n'+n+' run'+(n>1?'s':'')+' logged. Average wall match '+Math.round(avg('f1')*100)+'%, height error '+Math.round(avg('hErr')*100)+' cm.\nScored against the simulator floor plan only. Not a real-world result.';
+  el('runLog').textContent=t}
+function logCSV(){return 'run,noise,wall_match,precision,recall,false_walls,height_err_m,time_s,coverage\n'+runLog.map(function(r){return [r.n,r.noise,r.f1.toFixed(3),r.prec.toFixed(3),r.rec.toFixed(3),r.fp,r.hErr==null?'':r.hErr.toFixed(3),r.time.toFixed(1),r.cov.toFixed(3)].join(',')}).join('\n')}
 function exportMap(){
   var st=stats(),grid=[],hs=[];
   for(var y=0;y<H;y++){var row='',hr=[];for(var x=0;x<W;x++){var i=y*W+x;row+=isOcc(i)?'#':(isFree(i)?'.':'?');hr.push(isOcc(i)&&S.meas[i]?+Math.max(0.05,S.hm[i]).toFixed(2):null)}grid.push(row);hs.push(hr)}
   var paths={};S.robots.forEach(function(r){paths[r.id]=r.trail});
   return{version:1,cell_size:CS,width:W,height:H,assumed_height:ASSUMED,grid:grid,heights:hs,paths:paths,stops:stops,depot:depot,objects:objectList(),rooms:ROOMS.map(function(r){return{name:r[0],x:r[1],y:r[2]}}),routes:routeExport(),savings:savingsExport(),
-    stats:{coverage:+st.cov.toFixed(3),time_s:+S.t.toFixed(1),drone_source:src}};
+    stats:{coverage:+st.cov.toFixed(3),wall_match:+st.f1.toFixed(3),false_walls:st.fp,missed_walls:st.fn,height_error_m:st.hErr==null?null:+st.hErr.toFixed(3),scored_against:'simulator floor plan',time_s:+S.t.toFixed(1),drone_source:src}};
 }
 
 /* ---------- three.js scene ---------- */
@@ -436,7 +449,7 @@ function editCell(cx,cy){
   if(busy||truth[i]===1)return;
   if(truth[i]===0){truth[i]=3;trueH[i]=1.6}else{truth[i]=0;trueH[i]=0}
   S.L[i]=0;S.meas[i]=0;S.hm[i]=0;countFree();
-  S.done=false;autoPlanned=false;route=null;clearRouteDraw();S.planT=1;
+  S.done=false;S.logged=false;autoPlanned=false;route=null;clearRouteDraw();S.planT=1;
   S.robots.forEach(function(r){if(r.alive&&r.status==='done')r.status='exploring'});
   if(droneOn)S.drone.wp.push([cx+0.5,cy+0.5]);
   el('run').disabled=false;setRun(true);S.dirty=true;
@@ -489,6 +502,10 @@ function ui(){
   el('sTime').textContent=fmtT(S.t);
   el('sDist').textContent=(S.robots[0].dist+S.robots[1].dist).toFixed(1)+' m';
   el('sH').textContent=Math.round(st.hmeas*100)+'%';
+  el('sF1').textContent=S.t>1?Math.round(st.f1*100)+'%':'-';
+  el('sFP').textContent=st.fp;
+  el('sHE').textContent=st.hErr==null?'-':Math.round(st.hErr*100)+' cm';
+  if(S.done&&!S.logged){S.logged=true;runLog.push({n:runLog.length+1,noise:noise,f1:st.f1,prec:st.prec,rec:st.rec,fp:st.fp,hErr:st.hErr,time:S.t,cov:st.cov});drawRunLog()}
   var h='';S.robots.forEach(function(r){
     var s=!r.alive?pill('failed','bad'):(r.status==='done'?pill('done','ok'):pill(r.status,''));
     h+='<div class="bot"><i style="background:var('+r.color+')"></i><span>'+r.id+' · car · '+r.dist.toFixed(1)+' m</span>'+s+'</div>'});
@@ -524,7 +541,11 @@ el('copy').onclick=function(){
   try{navigator.clipboard.writeText(txt).then(function(){msg.textContent='Copied. Save it as map.json.'},fallback)}catch(e){fallback()}
 };
 
-
+el('copyLog').onclick=function(){
+  var txt=logCSV(),b=el('copyLog');
+  function fallback(){el('json').value=txt;el('json').closest('details').open=true;el('json').select();b.textContent='Copy from the export box'}
+  try{navigator.clipboard.writeText(txt).then(function(){b.textContent='Copied'},fallback)}catch(e){fallback()}
+};
 var vrBtn=el('vrBtn');
 if(navigator.xr&&navigator.xr.isSessionSupported){navigator.xr.isSessionSupported('immersive-vr').then(function(ok){vrBtn.hidden=!ok;if(!ok)el('vrNote').hidden=false}).catch(function(){el('vrNote').hidden=false})}else el('vrNote').hidden=false;
 vrBtn.onclick=function(){
