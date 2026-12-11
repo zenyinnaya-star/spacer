@@ -29,6 +29,33 @@
 		$("hd").textContent = Math.round(tr.heading);
 		draw();
 	}
+	const counts = { wall: 0, obstacle: 0, door: 0 };
+	function markUi() {
+		const n = counts.wall + counts.obstacle + counts.door;
+		$("markCount").textContent = n ? "Marks: " + counts.wall + " wall, " + counts.obstacle + " obstacle, " + counts.door + " door." : "Facing a wall, a box or a doorway? Tap it. Marks: none yet.";
+		["mWall", "mObst", "mDoor"].forEach(id => ($(id).disabled = !running));
+		$("mUndo").disabled = !running || !n;
+	}
+	async function postMark(type, pose, dist) {
+		try {
+			const key = new URLSearchParams(location.search).get("key");
+			const r = await fetch("/api/phone/mark", { method: "POST", headers: Object.assign({ "content-type": "application/json" }, key ? { "x-api-key": key } : {}), body: JSON.stringify({ type, pose, distance: dist }) });
+			if (!r.ok) return msg("Mark not saved: server said " + r.status + ".");
+			counts[type]++;
+			markUi();
+			if (navigator.vibrate) navigator.vibrate(30);
+		} catch (e) { msg("Cannot reach the server."); }
+	}
+	function tap(type) { postMark(type, Object.assign({}, tr.pose(), { theta: tr.theta() }), Math.min(3, Math.max(0.2, parseFloat($("md").value) || 0.5))); }
+	async function undo() {
+		try {
+			const key = new URLSearchParams(location.search).get("key");
+			const r = await fetch("/api/phone/undo", { method: "POST", headers: key ? { "x-api-key": key } : {} });
+			const j = await r.json();
+			if (j.removed) counts[j.removed]--;
+			markUi();
+		} catch (e) { msg("Cannot reach the server."); }
+	}
 	async function send() {
 		if (sendBusy) return;
 		sendBusy = true;
@@ -52,6 +79,7 @@
 		window.removeEventListener("deviceorientation", onOri);
 		window.removeEventListener("deviceorientationabsolute", onOri);
 		$("go").disabled = false; $("demo").disabled = false; $("stop").disabled = true;
+		markUi();
 	}
 	function onMotion(e) {
 		const a = e.accelerationIncludingGravity;
@@ -81,6 +109,7 @@
 		window.addEventListener("deviceorientationabsolute", onOri);
 		running = true;
 		$("go").disabled = true; $("demo").disabled = true; $("stop").disabled = false;
+		markUi();
 		msg("Walking. Keep the phone flat and steady.");
 		timer = setInterval(send, 500);
 	}
@@ -95,16 +124,27 @@
 		$("go").disabled = true; $("demo").disabled = true; $("stop").disabled = false;
 		msg("Demo walk (simulated). Nothing here comes from the phone's sensors.");
 		timer = setInterval(send, 500);
+		// taps for the demo: a wall at the end of each leg, a door in the north wall, a box in the room
+		const taps = { 7: ["wall", 0], 14: ["wall", Math.PI / 2], 21: ["wall", Math.PI], 28: ["wall", -Math.PI / 2] };
 		demoTimer = setInterval(() => {
 			if (i >= seq.length) { msg("Demo walk finished."); setTimeout(stop, 700); clearInterval(demoTimer); return; }
 			tr.setHeading(seq[i++]);
 			tr.stepOnce();
 			ui();
+			const t = taps[i];
+			if (t) postMark(t[0], Object.assign({}, tr.pose(), { theta: t[1] }), 0.5);
+			if (i === 10) postMark("obstacle", { x: 3.0, y: 1.8, theta: 0 }, 0.5);
+			if (i === 15) postMark("door", { x: 2.45, y: 4.9, theta: Math.PI / 2 }, 0.5);
 		}, 350);
+		running = true; markUi();
 	}
 	$("go").addEventListener("click", start);
 	$("demo").addEventListener("click", demo);
 	$("stop").addEventListener("click", stop);
+	$("mWall").onclick = () => tap("wall");
+	$("mObst").onclick = () => tap("obstacle");
+	$("mDoor").onclick = () => tap("door");
+	$("mUndo").onclick = undo;
 	window.addEventListener("resize", draw);
 	ui();
 })();

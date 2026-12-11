@@ -467,6 +467,9 @@ const server = makeServer(async (req, res) => {
 		if (req.method === "POST" && p === "/api/drone/telemetry") return json(res, 200, ingestDrone(await readBody(req)));
 		if (req.method === "POST" && p === "/api/phone/telemetry" && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });
 		if (req.method === "POST" && p === "/api/phone/telemetry") return json(res, 200, phone.ingest(await readBody(req)));
+		if (req.method === "POST" && (p === "/api/phone/mark" || p === "/api/phone/undo") && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });
+		if (req.method === "POST" && p === "/api/phone/mark") return json(res, 200, phone.addMark(await readBody(req)));
+		if (req.method === "POST" && p === "/api/phone/undo") return json(res, 200, phone.undoMark());
 		if (req.method === "GET" && p === "/api/addresses") {
 			const ips = [];
 			for (const list of Object.values(require("os").networkInterfaces())) for (const a of list || []) if (a.family === "IPv4" && !a.internal) ips.push(a.address);
