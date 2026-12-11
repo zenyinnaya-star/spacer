@@ -86,3 +86,9 @@ a.lnk:hover { background: #fff; border-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
 .card.titlebar:has(.h1s) { padding: clamp(22px, 3vw, 40px); }
 @media (max-width: 700px) { .hero-art { display: none; } }
+
+.why-img, .banner img { display: block; width: 100%; height: auto; border-radius: 16px; }
+.why-img { margin: 0 0 16px; max-height: 420px; object-fit: cover; }
+.why-grid + .why-img { margin: 16px 0 0; }
+.banner { padding: 10px; }
+.banner img { max-height: 460px; object-fit: cover; }
