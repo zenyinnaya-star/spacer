@@ -311,12 +311,21 @@ function stepAuto(dt){
   var st=1.8*dt;if(d<=st){me.x=tgt[0];me.z=tgt[1];autoWalk.shift();if(!autoWalk.length){autoWalk=null;el('roomOut').textContent+='\nArrived.'}}
   else{me.x+=dx/d*st;me.z+=dz/d*st}
   return true}
-var xrHold=false;
+var xrHold=false,zoneIdx=-1,btnPrev={};
+/* Zones: the play space in the headset is a fixed patch of floor, so "move" hops the whole rig to the next room */
+function jumpZone(dir){var okRooms=ROOMS.filter(function(r){return isFree(r[2]*W+r[1])});if(!okRooms.length)return;
+  zoneIdx=(zoneIdx+dir+okRooms.length*4)%okRooms.length;var r=okRooms[zoneIdx];
+  me.x=(r[1]+0.5)*CS;me.z=(r[2]+0.5)*CS;me.yaw=0;
+  var t='Zone '+(zoneIdx+1)+' of '+okRooms.length+': '+r[0];vrSay(t);var o=el('roomOut');if(o)o.textContent=t}
+document.addEventListener('keydown',function(e){if(/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;if(e.key==='n'||e.key==='N')jumpZone(1);if(e.key==='p'||e.key==='P')jumpZone(-1)});
 function stepXR(dt){
   var s=xr&&xr.inputSources;if(!s)return;
   /* hold the trigger or pinch to walk where you are looking (works with controllers and with hands) */
   if(xrHold){camera.getWorldDirection(vtmp);var hd=Math.hypot(vtmp.x,vtmp.z)||1,wx=vtmp.x/hd*1.6*dt,wz=vtmp.z/hd*1.6*dt;
     if(!wallAt(me.x+wx,me.z))me.x+=wx;if(!wallAt(me.x,me.z+wz))me.z+=wz}
+  for(var j=0;j<s.length;j++){var g2=s[j].gamepad;if(!g2)continue;
+    /* A/X (button 4) = next zone, B/Y (button 5) = previous zone, on either controller */
+    for(var b=4;b<=5;b++){var k=j+':'+b,dn=!!(g2.buttons[b]&&g2.buttons[b].pressed);if(dn&&!btnPrev[k])jumpZone(b===4?1:-1);btnPrev[k]=dn}}
   for(var i=0;i<s.length;i++){var gp=s[i].gamepad;if(!gp||gp.axes.length<4)continue;
     if(s[i].handedness==='left'){var ax=gp.axes[2],az=gp.axes[3];
       if(Math.abs(ax)>0.15||Math.abs(az)>0.15){camera.getWorldDirection(vtmp);var hy=Math.atan2(vtmp.z,vtmp.x),sp=2.0*dt,f=-az,r=ax;
@@ -781,9 +790,9 @@ vrBtn.onclick=function(){
   vrSay('Asking the headset to start VR...');
   setView('tour');renderer.xr.enabled=true;
   navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']}).then(function(sess){
-    xr=sess;renderer.xr.setReferenceSpaceType('local-floor');var t0=Date.now();Promise.resolve(renderer.xr.setSession(sess)).then(function(){vrSay('VR started. Left stick walks, right stick turns. Hold the trigger or pinch to walk where you look. Inputs found: '+(sess.inputSources?sess.inputSources.length:0))}).catch(function(e){vrSay('VR started but drawing failed: '+e.message)});vrBtn.textContent='Exit VR';
+    xr=sess;renderer.xr.setReferenceSpaceType('local-floor');var t0=Date.now();Promise.resolve(renderer.xr.setSession(sess)).then(function(){vrSay('VR started. Left stick walks, right stick turns. Hold the trigger or pinch to walk where you look. A or X jumps to the next zone, B or Y to the previous. Inputs found: '+(sess.inputSources?sess.inputSources.length:0))}).catch(function(e){vrSay('VR started but drawing failed: '+e.message)});vrBtn.textContent='Exit VR';
     sess.addEventListener('selectstart',function(){xrHold=true});sess.addEventListener('selectend',function(){xrHold=false});
-    sess.addEventListener('inputsourceschange',function(){var n=[];for(var q=0;q<sess.inputSources.length;q++){var is=sess.inputSources[q];n.push((is.hand?'hand':'controller')+' '+is.handedness+(is.gamepad?' (stick '+is.gamepad.axes.length+' axes)':''))}vrSay('VR started. Inputs: '+(n.join(', ')||'none')+'. Left stick walks, right stick turns. Hold the trigger or pinch to walk where you look.')});
+    sess.addEventListener('inputsourceschange',function(){var n=[];for(var q=0;q<sess.inputSources.length;q++){var is=sess.inputSources[q];n.push((is.hand?'hand':'controller')+' '+is.handedness+(is.gamepad?' (stick '+is.gamepad.axes.length+' axes)':''))}vrSay('VR started. Inputs: '+(n.join(', ')||'none')+'. Left stick walks, right stick turns. Hold the trigger or pinch to walk where you look. A or X jumps to the next zone, B or Y to the previous.')});
     sess.addEventListener('end',function(){xrHold=false;vrSay('VR ended after '+Math.round((Date.now()-t0)/1000)+' s.');xr=null;renderer.xr.enabled=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);vrBtn.textContent='Enter VR';resize()})
   }).catch(function(e){renderer.xr.enabled=false;vrSay('Could not start VR: '+e.message)})};
 function prerun(){for(var i=0;i<260;i++)simStep(0.05)}
