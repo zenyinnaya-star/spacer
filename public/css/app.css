@@ -1204,7 +1204,7 @@ ol {
 /* scroll film */
 .film {
 	grid-column: 1 / -1;
-	height: 260vh;
+	height: 200vh;
 	position: relative;
 }
 .film-stick {
