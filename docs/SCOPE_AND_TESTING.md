@@ -33,6 +33,7 @@ One sentence for the audience: "Any robot or drone sends distance readings, and 
 | 16 | Practice mode: levels A, B, C, your plan as D, strategies and your own pick() | lab.html | Built. Level A and D ran. B, random and custom error paths not fully checked |
 | 17 | Floor plan import (picture to map, 50 cm grid) | lab.html | Built. Threshold changed after the last test, so retest with a photo and a clean plan |
 | 18 | Motion: scan hero drawn in code, ambient background, card entrance, page transitions | index.html and all pages | Built. One desktop screenshot only. Not seen on a phone |
+| 20 | Blender warehouse (3D and Tour, level C), car and drone models (all views), demo patrol, recorded voice line | public/models, tools/blender | Built, checked in desktop browser screenshots. Never run on a headset |
 | 19 | Quest 2 connection over HTTPS or USB | docs/VR_QUEST2.md, npm run start:https | Server starts over HTTPS. Headset never tried |
 
 ### Stretch (only after section 3 gates pass)
@@ -248,3 +249,12 @@ Still not tried: DWG, files with blocks or curved walls, double-line walls, Revi
 On the phone page, Wall, Obstacle and Door buttons drop a mark 0.5 m (adjustable) ahead in the compass direction. `public/js/space.js` links wall taps into walls (corners found where two wall lines meet), cuts doors as gaps, places obstacles, paints a 0.5 m floor band along the walked path, and `walked.html` shows it flat, 2.5D and 3D with assumed heights (walls 2.5 m, obstacles 0.8 m). Everything on the page is labelled an estimate.
 Automated: `server/test_space.js` (in `npm test`) builds a 4 x 4 m room from four wall taps and checks all corners and side middles are wall, door gap opens, obstacle placed, lone tap becomes a short wall, empty input, mark validation, undo, cap of 500 marks, reset. `test_phone.js` checks the mark and undo endpoints. Browser run with the simulated demo walk (4 wall taps, 1 obstacle, 1 door): flat, 2.5D and 3D views all draw a closed room with the door gap and the obstacle, no console errors.
 Not tested: real taps on a real iPhone, compass drift over a real walk (walls will be rough), a large or curved room, LiDAR (a web page cannot switch it on; Pro phones would need a scan app and an import that is not built).
+
+## Blender scene results (Dec 10)
+
+Everything here is simulated. Nothing was checked on a real Quest.
+
+- Models: 29,770 triangles in total over seven `.glb` files, the largest 751 kB, baked textures 1024 px, no real-time shadows. The browser drew about 26,000 triangles in 3D and 22,000 in Tour.
+- Frame rate: 60 fps in Tour on a laptop (Quadro T2000), which is the screen's limit. This says nothing about the Quest 2 or its 72 fps target.
+- `npm test` passes. Browser checks: no console errors or outside requests; patrol stayed on open floor over 25 s; both doors can be walked through; with two model files blocked, the old look returns with a message.
+- Not checked: the voice clip by ear, controller input in a headset, comfort, scale and brightness in VR.

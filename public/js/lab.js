@@ -227,6 +227,87 @@ var pathLines=[0,1].map(function(){var g=new THREE.BufferGeometry();g.setAttribu
 var rings=[0,1].map(function(){var m=new THREE.Mesh(new THREE.RingGeometry(0.12,0.17,20),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
   m.rotation.x=-Math.PI/2;m.position.y=0.03;scene.add(m);return m});
 
+/* ---------- Blender models (public/models, built by tools/blender). Everything shown is simulated. ---------- */
+var ORIGINAL=truth.slice(),layoutOK=true;   /* the warehouse model matches level C as shipped */
+var WH={},whCount=0,carParts=[null,null],droneParts=null,modelFails=[];
+function whOn(){return whCount===4&&layoutOK&&(view==='3d'||view==='tour')}
+function checkLayout(){layoutOK=level==='C';for(var i=0;layoutOK&&i<N;i++)if(truth[i]!==ORIGINAL[i])layoutOK=false;
+  if(!layoutOK&&me&&(me.x<0.5||me.x>11.5)){me.x=1.25;me.z=2.25}}   /* never strand a visitor on a door apron */
+function modelFail(name){modelFails.push(name);var n=document.getElementById('modelNote');n.hidden=false;
+  n.textContent='Could not load '+modelFails.join(', ')+'. Showing the simple look for '+(modelFails.length>1?'those':'that')+'.'}
+function loadModel(name,done){
+  if(!THREE.GLTFLoader){modelFail(name);return}
+  new THREE.GLTFLoader().load('models/'+name+'.glb',function(g){done(g.scene)},undefined,function(){modelFail(name)})}
+/* the renderer works in screen colours, so baked pictures pass through and vertex colours are converted once */
+function toScreen(v){return v<=0.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-0.055}
+['floor','walls','props','upper'].forEach(function(part){loadModel('warehouse_'+part,function(root){
+  root.traverse(function(o){if(!o.isMesh)return;var map=o.material.map;
+    if(map){map.encoding=THREE.LinearEncoding;map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())}
+    o.material=new THREE.MeshBasicMaterial({map:map,side:THREE.DoubleSide,fog:false});o.matrixAutoUpdate=false;o.updateMatrix()});
+  root.visible=false;scene.add(root);WH[part]=root;whCount++;S.dirty=true})});
+function vehicle(root){
+  var paint=new THREE.MeshLambertMaterial({vertexColors:true}),glow=new THREE.MeshBasicMaterial({vertexColors:true}),p={root:root,mats:[paint,glow],wheels:[],spin:[]};
+  root.traverse(function(o){
+    if(/^Wheel_/.test(o.name))p.wheels.push(o);
+    if(/^(LidarHead|Rotor_)/.test(o.name))p.spin.push(o);
+    if(!o.isMesh)return;
+    var src=o.geometry.attributes.color,col=new Float32Array(src.count*3);
+    for(var i=0;i<src.count;i++){col[i*3]=toScreen(src.getX(i));col[i*3+1]=toScreen(src.getY(i));col[i*3+2]=toScreen(src.getZ(i))}
+    o.geometry.setAttribute('color',new THREE.BufferAttribute(col,3));
+    o.material=o.material.name==='veh_glow'?glow:paint});
+  return p}
+function useModel(group,parts,keep){group.children.forEach(function(c){if(c!==keep)c.visible=false});group.add(parts.root)}
+['car_r1','car_r2'].forEach(function(name,n){loadModel(name,function(root){carParts[n]=vehicle(root);useModel(rMesh[n],carParts[n])})});
+loadModel('drone',function(root){droneParts=vehicle(root);droneParts.root.position.y=-0.1;useModel(dMesh,droneParts,dBeam)});
+
+/* ---------- demo patrol: in the tour and in VR nothing sits still. For show only, never mapping data. ---------- */
+var ghost=[null,null,null],idleT=[0,0],lastSim=[[0,0],[0,0]],shownAt=[[0,0],[0,0]],patrolTags=[];
+function cellPath(from,to){
+  if(from===to)return[];
+  var prev=new Int16Array(N).fill(-2),q=[from];prev[from]=-1;
+  for(var h=0;h<q.length&&prev[to]===-2;h++){var c=q[h],x=c%W,y=(c/W)|0;
+    [x>0?c-1:-1,x<W-1?c+1:-1,y>0?c-W:-1,y<H-1?c+W:-1].forEach(function(j){if(j<0||prev[j]!==-2||truth[j])return;prev[j]=c;q.push(j)})}
+  if(prev[to]===-2)return[];
+  var out=[];for(var k=to;k!==from;k=prev[k])out.push([k%W+0.5,((k/W)|0)+0.5]);
+  return out.reverse()}
+function patrolStops(){return ROOMS.filter(function(r){return !truth[r[2]*W+r[1]]}).map(function(r){return r[2]*W+r[1]})}
+function nearestOpen(x,y){var best=-1,bd=1e9;for(var i=0;i<N;i++){if(truth[i])continue;var d=Math.hypot(i%W+0.5-x,((i/W)|0)+0.5-y);if(d<bd){bd=d;best=i}}return best}
+function newGhost(from,dir,skip){
+  var c=nearestOpen(from.x,from.y),list=patrolStops(),best=0,bd=1e9;
+  list.forEach(function(s,i){var d=Math.hypot(s%W-c%W,((s/W)|0)-((c/W)|0));if(d<bd){bd=d;best=i}});
+  /* start from where the sim object is; the first path begins at its cell centre if it was between cells */
+  var x=truth[Math.floor(from.y)*W+Math.floor(from.x)]?c%W+0.5:from.x,y=truth[Math.floor(from.y)*W+Math.floor(from.x)]?((c/W)|0)+0.5:from.y;
+  return{x:x,y:y,heading:from.heading||0,dir:dir,wp:best+(skip||0),path:[],t:0,mx:x,my:y}}
+function drive(g,dt,speed,target){
+  g.t+=dt;if(g.t>=2){if(Math.hypot(g.x-g.mx,g.y-g.my)<0.05){g.path=[];g.wp+=g.dir}g.t=0;g.mx=g.x;g.my=g.y}   /* stuck for 2 s: next waypoint */
+  if(!g.path.length){
+    var list=patrolStops();if(!list.length)return;
+    var here=Math.floor(g.y)*W+Math.floor(g.x),goal=target;
+    if(goal==null){g.wp=((g.wp%list.length)+list.length)%list.length;if(list[g.wp]===here)g.wp=(g.wp+g.dir+list.length)%list.length;goal=list[g.wp]}
+    g.path=cellPath(here,goal);if(!g.path.length){if(target==null)g.wp+=g.dir;return}
+    g.path.unshift([here%W+0.5,((here/W)|0)+0.5])}
+  var p=g.path[0],dx=p[0]-g.x,dy=p[1]-g.y,d=Math.hypot(dx,dy);
+  var turn=d>0.01?Math.atan2(Math.sin(Math.atan2(dy,dx)-g.heading),Math.cos(Math.atan2(dy,dx)-g.heading)):0;
+  g.heading+=Math.max(-7*dt,Math.min(7*dt,turn));
+  var step=speed*dt*Math.max(0.3,Math.cos(turn));
+  if(d<=step){g.x=p[0];g.y=p[1];g.path.shift()}else{g.x+=dx/d*step;g.y+=dy/d*step}}
+function stepPatrol(dt){
+  var tour=view==='tour',live=S.running&&!S.done;
+  S.robots.forEach(function(r,n){
+    idleT[n]=Math.hypot(r.x-lastSim[n][0],r.y-lastSim[n][1])>0.001?0:idleT[n]+dt;lastSim[n]=[r.x,r.y];
+    if(tour&&r.alive&&(!live||idleT[n]>2)){if(!ghost[n])ghost[n]=newGhost(r,n?-1:1);drive(ghost[n],dt,1.5)}else ghost[n]=null});
+  /* indoors the drone keeps to the corridors: it trails the sweep while a run is active, then loops */
+  if(!tour){ghost[2]=null;return}
+  var d=S.drone;if(!ghost[2])ghost[2]=newGhost(d,1,3);
+  var g=ghost[2],sweeping=live&&droneOn&&d.wp.length>0;
+  g.demo=!sweeping;
+  drive(g,dt,sweeping?3.4:2.0,sweeping?nearestOpen(d.x,d.y):null)}
+function patrolTag(i){
+  if(!patrolTags[i]){var c=document.createElement('canvas');c.width=384;c.height=48;var x=c.getContext('2d');
+    x.fillStyle='rgba(14,26,43,.85)';x.fillRect(0,0,384,48);x.fillStyle='#ffd76a';x.font='600 21px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('DEMO PATROL · not mapping data',192,25);
+    var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));sp.scale.set(0.64,0.08,1);scene.add(sp);patrolTags[i]=sp}
+  return patrolTags[i]}
+
 /* theme tokens -> three colors */
 var T={};
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
@@ -260,7 +341,7 @@ var tmpC=new THREE.Color();
 function refresh(){
   var maxHeat=1;if(heatOn)for(var i=0;i<N;i++)if(S.heat[i]>maxHeat)maxHeat=S.heat[i];
   tctx.fillStyle=rgbs(mix(T['--unk'],T['--ink'],0.12));tctx.fillRect(0,0,cvTex.width,cvTex.height);
-  syncProps();occList.length=0;
+  checkLayout();syncProps();occList.length=0;
   for(var y=0;y<H;y++)for(var x=0;x<W;x++){var i=y*W+x,c;
     if(isOcc(i)){occList.push(i);c=T['--wallFlat']}
     else if(isFree(i)){c=T['--free'];if(heatOn)c=mix(c,T['--heat'],Math.min(1,S.heat[i]/maxHeat)*0.9)}
@@ -275,7 +356,11 @@ function refresh(){
 }
 function updWalls(dt){
   var k=Math.min(1,dt*8);
-  for(var pi in propObjs)propObjs[pi].visible=propShown(+pi);
+  var wh=whOn(),tour=view==='tour';
+  for(var part in WH)WH[part].visible=wh&&(part!=='upper'||tour);
+  walls.visible=!wh;ceil.visible=tour&&!wh;if(wh)scene.fog=null;
+  floor.visible=!wh||heatOn;floor.position.y=wh?0.012:0;floor.material.transparent=wh;floor.material.opacity=wh?0.55:1;
+  for(var pi in propObjs)propObjs[pi].visible=!wh&&propShown(+pi);
   for(var n=0;n<occList.length;n++){var i=occList[n],tg=targetH(i,view);curH[i]+=(tg-curH[i])*k;
     var x=i%W,y=(i/W)|0;dummy.position.set((x+0.5)*CS,0,(y+0.5)*CS);dummy.scale.set(view==='tour'?CS:CS*0.97,Math.max(0.02,curH[i]),view==='tour'?CS:CS*0.97);dummy.updateMatrix();walls.setMatrixAt(n,dummy.matrix)}
   walls.instanceMatrix.needsUpdate=true;
@@ -299,6 +384,8 @@ function setView(v){
 }
 function wallAt(px,pz){
   var rad=0.18;
+  /* the entrance and exit doors stand open, so you can step through onto the apron */
+  if(whOn()&&pz>1.7&&pz<2.32&&((px>-1.3&&px<0.7)||(px>11.3&&px<13.3)))return false;
   for(var a=-1;a<=1;a+=2)for(var b=-1;b<=1;b+=2){if(blocked(Math.floor((px+a*rad)/CS),Math.floor((pz+b*rad)/CS)))return true}
   return false;
 }
@@ -320,21 +407,23 @@ function audioInit(){if(AC||!(window.AudioContext||window.webkitAudioContext))re
       var o=AC.createOscillator(),g=AC.createGain(),pn=AC.createStereoPanner?AC.createStereoPanner():null;
       o.type=v[0];o.frequency.value=v[1];g.gain.value=0;o.connect(g);if(pn){g.connect(pn);pn.connect(AC.destination)}else g.connect(AC.destination);o.start();
       voices.push({o:o,g:g,p:pn,base:v[1],lfo:i===2})})}catch(e){AC=null}}
-function sayMapping(){var ok=false;
-  try{if(window.speechSynthesis){var u=new SpeechSynthesisUtterance('Mapping, mapping. Excuse me.');u.rate=1.05;u.volume=1;window.speechSynthesis.speak(u);ok=true}}catch(e){}
-  if(!ok&&AC){var o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.value=0.15;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+0.25)}}
+var clip=window.Audio?new Audio('audio/mapping.mp3'):null;   /* the Quest browser has no speech, so a recorded line */
+function beep(){if(!AC||!aOn)return;var o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.value=0.15;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+0.25)}
+function sayMapping(){
+  if(!clip){beep();return}
+  try{clip.currentTime=0;var p=clip.play();if(p&&p.catch)p.catch(beep)}catch(e){beep()}}
 function startCars(){
   audioInit();if(AC&&AC.state==='suspended')AC.resume();
   reset();readTheme();S.dirty=true;speed=Math.max(speed,2);el('run').disabled=false;setRun(true);
   var t='Cars and drone started. Mapping begins.';vrSay(t);var o=el('roomOut');if(o)o.textContent=t;sayT=performance.now()+2500}
-function toggleSound(){aOn=!aOn;if(!aOn&&window.speechSynthesis)window.speechSynthesis.cancel();vrSay('Sound '+(aOn?'on':'off'))}
+function toggleSound(){aOn=!aOn;if(!aOn&&clip)clip.pause();vrSay('Sound '+(aOn?'on':'off'))}
 function vrAudio(dt){
-  var big=xr?2.5:1;rMesh.forEach(function(m){m.scale.setScalar(big)});
   if(!AC||view!=='tour')return;
   var cx=me.x,cz=me.z,yaw=me.yaw,src=[];
   if(xr){camera.getWorldPosition(vtmp);cx=vtmp.x;cz=vtmp.z;camera.getWorldDirection(vtmp);yaw=Math.atan2(vtmp.z,vtmp.x)}
-  S.robots.forEach(function(r){if(r.alive&&S.running)src.push([r.x*CS,r.y*CS,0,r.status])});
-  if(droneOn&&S.running&&S.drone.wp.length)src.push([S.drone.x*CS,S.drone.y*CS,1,'drone']);
+  /* sound follows what moves on screen: patrolling cars and drone, or the sim ones while a run is on */
+  S.robots.forEach(function(r,n){var g=ghost[n]||r;if(r.alive&&(ghost[n]||S.running))src.push([g.x*CS,g.y*CS,0,r.status])});
+  var dg=ghost[2]||S.drone;if(droneOn&&(ghost[2]||(S.running&&S.drone.wp.length)))src.push([dg.x*CS,dg.y*CS,1,'drone']);
   var near=99;
   voices.forEach(function(v,i){var sc=src[i<2?i:2];if(!sc||!aOn){v.g.gain.setTargetAtTime(0,AC.currentTime,0.1);return}
     var dx=sc[0]-cx,dz=sc[1]-cz,d=Math.hypot(dx,dz),a=Math.atan2(dz,dx)-yaw,pan=Math.sin(a);
@@ -420,16 +509,27 @@ function resize(){if(xr)return;var w=stage.clientWidth,h=stage.clientHeight;rend
 new ResizeObserver(resize).observe(stage);
 
 /* ---------- per-frame update ---------- */
-function sync(){
-  S.robots.forEach(function(r,n){var m=rMesh[n];m.position.set(r.x*CS,0,r.y*CS);m.rotation.y=-r.heading;m.visible=true;
-    m.children.forEach(function(c){c.material.opacity=1;c.material.transparent=false});
+function sync(dt){
+  var big=xr?1.6:(view==='flat'||view==='iso')?1.5:1,patrolling=false;
+  S.robots.forEach(function(r,n){var m=rMesh[n],g=ghost[n]||r,car=carParts[n];m.position.set(g.x*CS,0,g.y*CS);m.rotation.y=-g.heading;m.visible=true;m.scale.setScalar(big);
+    m.children.forEach(function(c){if(c.material){c.material.opacity=1;c.material.transparent=false}});
     if(!r.alive){m.children[0].material.color.setRGB(0.5,0.5,0.5)}
+    var went=Math.hypot(g.x-shownAt[n][0],g.y-shownAt[n][1])*CS;shownAt[n]=[g.x,g.y];
+    if(car){var shade=r.alive?1:0.4;car.mats.forEach(function(mt){mt.color.setRGB(shade,shade,shade)});
+      if(went<0.5)car.wheels.forEach(function(w){w.rotation.z-=went/(0.058*big)});
+      if(r.alive)car.spin.forEach(function(h){h.rotation.y+=dt*7})}
+    var tag=patrolTag(n);tag.visible=!!ghost[n];if(ghost[n]){patrolling=true;tag.position.set(g.x*CS,0.5*big,g.y*CS)}
     var pl=pathLines[n],pa=pl.geometry.attributes.position.array,len=0;
-    if(r.alive){pa[0]=r.x*CS;pa[1]=0.05;pa[2]=r.y*CS;len=1;for(var p=0;p<r.path.length&&len<299;p++){pa[len*3]=(r.path[p][0]+0.5)*CS;pa[len*3+1]=0.05;pa[len*3+2]=(r.path[p][1]+0.5)*CS;len++}}
+    if(r.alive&&!ghost[n]){pa[0]=r.x*CS;pa[1]=0.05;pa[2]=r.y*CS;len=1;for(var p=0;p<r.path.length&&len<299;p++){pa[len*3]=(r.path[p][0]+0.5)*CS;pa[len*3+1]=0.05;pa[len*3+2]=(r.path[p][1]+0.5)*CS;len++}}
     pl.geometry.setDrawRange(0,len);pl.geometry.attributes.position.needsUpdate=true;
-    rings[n].visible=!!(r.alive&&r.target);if(r.target)rings[n].position.set((r.target[0]+0.5)*CS,0.03,(r.target[1]+0.5)*CS);
+    rings[n].visible=!!(r.alive&&r.target&&!ghost[n]);if(r.target)rings[n].position.set((r.target[0]+0.5)*CS,0.03,(r.target[1]+0.5)*CS);
   });
-  dMesh.visible=droneOn;var d=S.drone;dMesh.position.set(d.x*CS,d.alt,d.y*CS);dBeam.scale.y=d.alt;
+  dMesh.visible=droneOn;var d=ghost[2]||S.drone,alt=view==='tour'?1.9+0.05*Math.sin(performance.now()/400):whOn()?1.9:S.drone.alt;
+  dMesh.position.set(d.x*CS,alt,d.y*CS);dMesh.rotation.y=ghost[2]?-ghost[2].heading:0;var ds=view==='flat'||view==='iso'?1.4:1;dMesh.scale.setScalar(ds);dBeam.scale.y=alt/ds;
+  if(droneParts)droneParts.spin.forEach(function(h,i){h.rotation.y+=dt*(i%2?-38:38)});
+  var dTag=patrolTag(2);dTag.visible=droneOn&&!!(ghost[2]&&ghost[2].demo);if(dTag.visible)dTag.position.set(d.x*CS,alt+0.22,d.y*CS);
+  document.getElementById('patrolNote').hidden=!(patrolling||dTag.visible);
+  roomGroup.children.forEach(function(o){o.visible=view!=='tour'||Math.hypot(o.position.x-me.x,o.position.z-me.z)>1.8});   /* no giant label in your face */
   var pos=rayGeo.attributes.position.array,o=0;
   S.robots.forEach(function(r){for(var k=0;k<NR;k++){
     if(!r.alive){pos[o++]=0;pos[o++]=0;pos[o++]=0;pos[o++]=0;pos[o++]=0;pos[o++]=0;continue}
@@ -840,13 +940,15 @@ vrBtn.onclick=function(){audioInit();if(AC&&AC.state==='suspended')AC.resume();
   }).catch(function(e){renderer.xr.enabled=false;vrSay('Could not start VR: '+e.message)})};
 function prerun(){for(var i=0;i<260;i++)simStep(0.05)}
 reset();readTheme();drawStops();prerun();resize();setView(window.GUIDE_VIEW||'3d');
-if(window.__spacersTest)window.__spacers={S:function(){return S},simStep:simStep,exportMap:exportMap,setView:setView,refresh:refresh};
+if(window.__spacersTest)window.__spacers={S:function(){return S},simStep:simStep,exportMap:exportMap,setView:setView,refresh:refresh,me:me,
+  scene3d:function(){return{warehouse:whOn(),parts:whCount,cars:carParts.filter(Boolean).length,drone:!!droneParts,failed:modelFails.slice(),
+    triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,ghost:ghost.map(function(g){return g&&{x:g.x,y:g.y,open:!truth[Math.floor(g.y)*W+Math.floor(g.x)]}})}}};
 var last=performance.now(),acc=0,uiT=0,refT=0;
 function frame(now){
   var dt=Math.min(0.1,(now-last)/1000);last=now;
   if(S.running&&!S.done){acc+=dt*speed;while(acc>=0.05){simStep(0.05);acc-=0.05}}
   refT+=dt;if(S.dirty&&refT>0.15){refT=0;refresh()}
-  updWalls(dt);sync();placeCamera(dt);vrAudio(dt);
+  stepPatrol(dt);updWalls(dt);sync(dt);placeCamera(dt);vrAudio(dt);
   uiT+=dt;if(uiT>0.25){uiT=0;ui();el('tele').textContent=teleText()}
   renderer.render(scene,camera);}
 refresh();ui();el('tele').textContent=teleText();renderer.setAnimationLoop(frame);
