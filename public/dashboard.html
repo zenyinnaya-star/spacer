@@ -236,6 +236,19 @@
 						</p>
 					</section>
 
+					<!-- phone walk -->
+					<section class="card phone" id="phone-card" aria-label="Phone walk">
+						<div class="head">
+							<div>
+								<h2>Phone walk</h2>
+								<p class="big sm"><span id="phoneSteps">0</span> <em class="up">steps · <span id="phoneDist">0.0 m</span></em></p>
+							</div>
+							<span class="pillbtn" id="phoneState">Waiting for a phone</span>
+						</div>
+						<canvas id="phoneCanvas" style="width:100%;height:220px;display:block" role="img" aria-label="Path walked with a phone"></canvas>
+						<p class="note" style="margin:8px 0 0;font-size:12px;color:var(--muted)">Source: <span id="phoneMode">None</span>. The path is estimated from steps and compass, so it drifts. A phone without LiDAR does not see walls. <a href="phone.html">Open the phone page</a></p>
+					</section>
+
 					<!-- coverage bars -->
 					<section class="card cov" id="coverage-card" aria-label="Coverage over time">
 						<div class="head">
@@ -464,6 +477,7 @@
 				</main>
 			</div>
 		</div>
+		<script src="js/phonepanel.js"></script>
 		<script src="js/app.js"></script>
 		<script src="js/motion.js"></script>
 	</body>

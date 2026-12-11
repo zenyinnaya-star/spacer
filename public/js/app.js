@@ -112,6 +112,7 @@ document.addEventListener("DOMContentLoaded", function () {
 	}
 
 	function onMessage(msg) {
+		if (msg.phone && window.__phone) window.__phone(msg.phone);
 		if (msg.type === "snapshot") {
 			W = msg.grid.width;
 			H = msg.grid.height;

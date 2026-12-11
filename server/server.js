@@ -14,6 +14,7 @@ const { Mapper } = require("./mapper");
 const dbm = require("./db");
 const nav = require("./nav");
 const { DroneLayer } = require("./drone");
+const { PhoneTrack } = require("./phone");
 
 const CFG = {
 	port: +process.env.PORT || 3000,
@@ -29,6 +30,7 @@ const CFG = {
 const db = dbm.open(CFG.dbPath);
 const mapper = new Mapper(CFG);
 const drone = new DroneLayer(CFG);
+const phone = new PhoneTrack();
 let mission = null; // { id, startedMs, state: running|paused|stopped, expected, history: [] }
 const robots = new Map(); // car_id -> state
 const events = []; // newest first, current mission
@@ -45,6 +47,7 @@ function newMission(expected = null) {
 	if (mission) db.q.endMission.run(new Date().toISOString(), mission.id);
 	mapper.reset();
 	drone.reset();
+	phone.reset();
 	robots.clear();
 	events.length = 0;
 	pendingEvents = [];
@@ -252,7 +255,7 @@ function robotMsg(r, withTrail) {
 
 function snapshot() {
 	const g = mapper.encode();
-	return { type: "snapshot", mission: { id: mission.id, state: mission.state, started_at: new Date(mission.startedMs).toISOString() }, grid: { width: mapper.W, height: mapper.H, cell_mm: mapper.cellMm, known: g.known, owner: g.owner }, robots: [...robots.values()].sort((a, b) => a.n - b.n).map(r => robotMsg(r, true)), events, stats: stats(), drone: drone.state(), server_time: now() };
+	return { type: "snapshot", mission: { id: mission.id, state: mission.state, started_at: new Date(mission.startedMs).toISOString() }, grid: { width: mapper.W, height: mapper.H, cell_mm: mapper.cellMm, known: g.known, owner: g.owner }, robots: [...robots.values()].sort((a, b) => a.n - b.n).map(r => robotMsg(r, true)), events, stats: stats(), drone: drone.state(), phone: phone.state(), server_time: now() };
 }
 
 const wss = new WebSocketServer({ noServer: true });
@@ -274,8 +277,9 @@ setInterval(() => {
 		return;
 	}
 	const cells = mapper.takeDirty();
-	if (!cells.length && !dirtyRobots && !pendingEvents.length && !drone.dirty) return;
+	if (!cells.length && !dirtyRobots && !pendingEvents.length && !drone.dirty && !phone.dirty) return;
 	drone.dirty = false;
+	phone.dirty = false;
 	const trail_new = {};
 	robots.forEach(r => {
 		if (r.trail.length > r.trailSent) {
@@ -283,7 +287,7 @@ setInterval(() => {
 			r.trailSent = r.trail.length;
 		}
 	});
-	const msg = JSON.stringify({ type: "update", mission: { id: mission.id, state: mission.state }, cells, robots: [...robots.values()].sort((a, b) => a.n - b.n).map(r => robotMsg(r, false)), trail_new, events: pendingEvents, stats: stats(), drone: drone.state() });
+	const msg = JSON.stringify({ type: "update", mission: { id: mission.id, state: mission.state }, cells, robots: [...robots.values()].sort((a, b) => a.n - b.n).map(r => robotMsg(r, false)), trail_new, events: pendingEvents, stats: stats(), drone: drone.state(), phone: phone.state() });
 	pendingEvents = [];
 	dirtyRobots = false;
 	wss.clients.forEach(c => c.readyState === 1 && c.send(msg));
@@ -461,6 +465,9 @@ const server = makeServer(async (req, res) => {
 		if (req.method === "GET" && p === "/api/replay") return replay(url.searchParams, res);
 		if (req.method === "POST" && p === "/api/drone/telemetry" && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });
 		if (req.method === "POST" && p === "/api/drone/telemetry") return json(res, 200, ingestDrone(await readBody(req)));
+		if (req.method === "POST" && p === "/api/phone/telemetry" && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });
+		if (req.method === "POST" && p === "/api/phone/telemetry") return json(res, 200, phone.ingest(await readBody(req)));
+		if (req.method === "GET" && p === "/api/phone/path") return json(res, 200, phone.state());
 		if (req.method === "POST" && p === "/api/drone/import") return json(res, 200, importFlight(await readBody(req)));
 		if (req.method === "GET" && p === "/api/drone/heights") return json(res, 200, { cell_mm: CFG.cellMm, width: CFG.width, height: CFG.height, ...drone.state(), heights: drone.heights() });
 		if (req.method === "GET" && p === "/api/drone/flight") return json(res, 200, { mission: mission.id, messages: db.q.droneFlight.all(resolveMission(url.searchParams.get("mission")) ?? mission.id).map(r => JSON.parse(r.msg)) });

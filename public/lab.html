@@ -158,8 +158,9 @@
 							<h2>Import a floor plan</h2>
 							<p class="note">Upload a picture of a floor plan, a hand drawing or a blueprint with dark walls on a light background. It becomes a map the cars explore. The picture stays in your browser.</p>
 							<div class="row"><input type="file" id="planFile" accept="image/*" aria-label="Floor plan picture" /></div>
+							<div class="row"><label for="dxfFile" class="note">Or a CAD drawing (ASCII DXF, straight walls only)</label><input type="file" id="dxfFile" accept=".dxf" aria-label="DXF drawing" /></div>
 							<div class="row"><button class="b" id="planSample" type="button">Try a sample plan</button></div>
-							<label class="row" for="planSens">Wall sensitivity <input type="range" id="planSens" min="3" max="30" value="10" /></label>
+							<label class="row" for="planSens">Wall sensitivity <input type="range" id="planSens" min="2" max="30" value="4" /></label>
 							<label class="row" for="planInvert"><input type="checkbox" id="planInvert" /> Light lines on a dark background</label>
 							<canvas id="planPrev" width="240" height="160" style="width:100%;max-width:300px;border:1px solid var(--line);border-radius:12px" aria-label="Preview of the imported map"></canvas>
 							<div class="row"><button class="b p" id="planUse" type="button" disabled>Use as map D</button></div>
@@ -249,8 +250,9 @@
 						<section class="card">
 							<h2>Export</h2>
 							<div class="row"><button class="b" id="copy" type="button">Copy map JSON</button><span class="note" id="copyMsg"></span></div>
+							<div class="row"><button class="b" id="dxfDown" type="button">Download walls as DXF</button><span class="note" id="dxfMsg"></span></div>
 							<details><summary>Show JSON</summary><textarea id="json" readonly aria-label="Map JSON"></textarea></details>
-							<p class="note">Feed it to tools/blender_build.py for a 3D model, or tools/make_report.py for the PDF report.</p>
+							<p class="note">The DXF holds the wall lines in metres on layer A-WALL and opens in any CAD viewer. Feed the JSON to tools/blender_build.py for a 3D model, or tools/make_report.py for the PDF report.</p>
 						</section>
 					</div>
 				</main>
@@ -258,6 +260,7 @@
 		</div>
 		<script src="js/vendor/three.min.js"></script>
 		<script src="js/vendor/GLTFLoader.js"></script>
+		<script src="js/dxf.js"></script>
 		<script src="js/lab.js"></script>
 		<script src="js/motion.js"></script>
 	</body>

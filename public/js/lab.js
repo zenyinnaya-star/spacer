@@ -20,7 +20,10 @@ var MAZE=[
 "########################"];
 var W=24,H=16,CS=0.5,N=W*H,MAXR=7,NR=48,ASSUMED=2.5;
 var truth=new Uint8Array(N),trueH=new Float32Array(N),totalFree=0;
-function countFree(){totalFree=0;for(var i=0;i<N;i++)if(!truth[i])totalFree++}
+var exposed=new Uint8Array(N);
+function countFree(){totalFree=0;for(var i=0;i<N;i++)if(!truth[i])totalFree++;
+  /* only wall cells that touch open floor can be seen by a sensor; solid interiors are not scored */
+  for(var j=0;j<N;j++){var x=j%W,y=(j/W)|0;exposed[j]=truth[j]&&((x>0&&!truth[j-1])||(x<W-1&&!truth[j+1])||(y>0&&!truth[j-W])||(y<H-1&&!truth[j+W]))?1:0}}
 function applyLayout(rows){truth.fill(0);trueH.fill(0);
 for(var y=0;y<H;y++)for(var x=0;x<W;x++){var c=rows[y][x],i=y*W+x;
   if(c==='#'){truth[i]=1;trueH[i]=2.5}else if(c==='b'){truth[i]=2;trueH[i]=0.8}else if(c==='s'){truth[i]=3;trueH[i]=1.6}else if(c==='d'){truth[i]=4;trueH[i]=0.76}else if(c==='c'){truth[i]=5;trueH[i]=0.9}else if(c==='p'){truth[i]=6;trueH[i]=1.0}}
@@ -146,9 +149,9 @@ function simStep(dt){
 /* ---------- stats ---------- */
 function stats(){
   var seen=0,occ=0,m=0,mt=0;
-  for(var i=0;i<N;i++){if(!truth[i]&&isFree(i))seen++;if(truth[i]){mt++;if(S.meas[i])m++}}
+  for(var i=0;i<N;i++){if(!truth[i]&&isFree(i))seen++;if(exposed[i]){mt++;if(S.meas[i])m++}}
   var tp=0,fp=0,fn=0,he=0,hn=0;
-  for(var j=0;j<N;j++){var t=truth[j]!==0,o=isOcc(j);
+  for(var j=0;j<N;j++){if(truth[j]&&!exposed[j])continue;var t=truth[j]!==0,o=isOcc(j);
     if(t&&o)tp++;else if(!t&&o)fp++;else if(t&&!o)fn++;
     if(t&&o&&S.meas[j]){he+=Math.abs(S.hm[j]-trueH[j]);hn++}}
   var pr=tp+fp?tp/(tp+fp):0,rc=tp+fn?tp/(tp+fn):0,f1=pr+rc?2*pr*rc/(pr+rc):0;
@@ -587,7 +590,7 @@ el('applyPractice').onclick=function(){
 };
 setInterval(function(){if(stratErr)el('practiceOut').textContent='Your pick() failed, so the cars used the nearest frontier instead: '+stratErr},1000);
 /* ---------- import a floor plan picture ---------- */
-var planSrc=null,planRows=null;
+var planSrc=null,planRows=null,planNote='';
 function planFromCanvas(src){
   var cw=W*10,ch=H*10,c=document.createElement('canvas');c.width=cw;c.height=ch;var g=c.getContext('2d',{willReadFrequently:true});
   g.fillStyle='#fff';g.fillRect(0,0,cw,ch);
@@ -624,9 +627,9 @@ function drawPlanPreview(rows){var c=el('planPrev'),g=c.getContext('2d');g.fillS
 function renderPlan(){
   if(!planSrc){return}
   var r=planFromCanvas(planSrc),tot=(W-2)*(H-2);planRows=r.rows;drawPlanPreview(r.rows);
-  var pct=Math.round(r.open/tot*100),msg=pct+'% of the plan is open floor.';
+  var pct=Math.round(r.open/tot*100),msg=planNote+pct+'% of the plan is open floor.';
   if(r.carved)msg+=' A short gap was opened so both cars can start in the same space.';
-  if(r.sealed)msg+=' '+r.sealed+' cells in closed-off rooms were filled in.';
+  if(r.sealed)msg+=' '+r.sealed+' cells in closed-off rooms were filled in.'+(r.sealed>tot*0.2?' That is a lot: rooms with no door gap in the drawing cannot be entered. Add door gaps in the CAD file.':'');
   if(pct<15){msg+=' Very little open floor: try the contrast option or a lower sensitivity.';el('planUse').disabled=true}
   else if(pct>90){msg+=' Almost no walls were found: try a higher sensitivity.';el('planUse').disabled=false}
   else el('planUse').disabled=false;
@@ -637,8 +640,8 @@ function sampleCanvas(){var c=document.createElement('canvas');c.width=960;c.hei
   function ln(a,b,c2,d){g.beginPath();g.moveTo(a,b);g.lineTo(c2,d);g.stroke()}
   ln(300,20,300,250);ln(300,340,300,620);ln(300,300,620,300);ln(620,20,620,200);ln(620,290,620,620);ln(620,450,940,450);ln(20,330,200,330);
   return c}
-el('planFile').onchange=function(){var f=this.files[0];if(!f)return;var im=new Image();im.onload=function(){planSrc=im;renderPlan();URL.revokeObjectURL(im.src)};im.onerror=function(){el('planOut').textContent='That file could not be read as a picture.'};im.src=URL.createObjectURL(f)};
-el('planSample').onclick=function(){planSrc=sampleCanvas();renderPlan()};
+el('planFile').onchange=function(){var f=this.files[0];if(!f)return;planNote='';var im=new Image();im.onload=function(){planSrc=im;renderPlan();URL.revokeObjectURL(im.src)};im.onerror=function(){el('planOut').textContent='That file could not be read as a picture.'};im.src=URL.createObjectURL(f)};
+el('planSample').onclick=function(){planNote='';planSrc=sampleCanvas();renderPlan()};
 el('planInvert').onchange=renderPlan;el('planSens').oninput=renderPlan;
 el('planUse').onclick=function(){
   if(!planRows)return;
@@ -648,12 +651,39 @@ el('planUse').onclick=function(){
   var sel=el('level');if(!sel.querySelector('option[value="D"]')){var o=document.createElement('option');o.value='D';o.textContent='D Your floor plan';sel.appendChild(o)}
   sel.value='D';el('applyPractice').click();
   el('planOut').textContent+=' Loaded as map D. The cars now explore it from scratch.'};
+
+/* ---------- DXF import and export ---------- */
+function dxfCanvas(r){
+  var cw=960,ch=640,c=document.createElement('canvas');c.width=cw;c.height=ch;var g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,cw,ch);g.strokeStyle='#000';g.lineWidth=16;g.lineCap='butt';
+  var b=r.bounds,w=Math.max(b.w,1e-6),h=Math.max(b.h,1e-6),k=Math.min(cw/w,ch/h),ox=(cw-w*k)/2,oy=(ch-h*k)/2;
+  r.segments.forEach(function(s){g.beginPath();g.moveTo((s[0]-b.x0)*k+ox,ch-((s[1]-b.y0)*k+oy));g.lineTo((s[2]-b.x0)*k+ox,ch-((s[3]-b.y0)*k+oy));g.stroke()});
+  return c}
+el('dxfFile').onchange=function(){var f=this.files[0];if(!f)return;
+  var rd=new FileReader();
+  rd.onerror=function(){el('planOut').textContent='That file could not be read.'};
+  rd.onload=function(){
+    try{
+      var r=Dxf.parseDxf(String(rd.result));
+      if(r.bounds.w<0.5&&r.bounds.h<0.5)throw new Error('The drawing is smaller than 0.5 m. Check the units.');
+      el('planInvert').checked=false;
+      planNote='DXF: '+r.segments.length+' wall lines, '+r.bounds.w.toFixed(1)+' x '+r.bounds.h.toFixed(1)+' m ('+r.units+(r.unitsAssumed?', assumed':'')+'). '
+        +(r.wallLayers.length?'Used the wall layers only. ':'')+(r.skipped?r.skipped+' curves, doors or text were skipped. ':'')
+        +'Scaled to fit the '+(W*CS)+' x '+(H*CS)+' m simulator map. ';
+      planSrc=dxfCanvas(r);renderPlan();
+    }catch(e){planSrc=null;planRows=null;planNote='';el('planUse').disabled=true;el('planOut').textContent='DXF not loaded. '+e.message}
+  };
+  rd.readAsText(f)};
+function exportDxf(){var rows=[];for(var y=0;y<H;y++){var r='';for(var x=0;x<W;x++)r+=truth[y*W+x]===1?'#':'.';rows.push(r)}
+  return Dxf.toDxf(Dxf.gridToSegments(rows,CS),'A-WALL')}
+window.__exportDxf=exportDxf;
+el('dxfDown').onclick=function(){var t=exportDxf(),b=new Blob([t],{type:'application/dxf'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spacers-walls.dxf';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);el('dxfMsg').textContent='Saved. Walls only: shelves, desks and crates are left out.'};
 /* ---------- guided path per visitor type (start.html links here as lab.html#for=NAME) ---------- */
 function spot(id){var e=el(id);if(!e)return;var c=e.closest('.card')||e;if(c.classList.contains('fold')){c.classList.add('open');var hh=c.querySelector('h2');if(hh)hh.setAttribute('aria-expanded','true')}c.hidden=false;c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('spot');setTimeout(function(){c.classList.remove('spot')},2200)}
 function showStage(){var st=document.querySelector('.stagecard');if(st)st.scrollIntoView({behavior:'smooth',block:'start'})}
 var GUIDES={
  architect:{t:'For architects and designers',i:'Start from a drawing, then walk through it.',steps:[
-  ['Load your plan','Upload a floor plan picture, or try the sample.',function(){spot('planSample')}],
+  ['Load your plan','Upload a floor plan picture or a DXF drawing, or try the sample.',function(){spot('planSample')}],
   ['Let the cars map it','Press Use as map D. The cars explore the plan from scratch.',function(){spot('planUse')}],
   ['Walk through it','Switch to the tour and look around at eye level.',function(){showStage();setView('tour')}],
   ['Move a wall','Set click mode to edit, then click the map to add or remove a shelf.',function(){el('clickMode').value='edit';el('clickMode').dispatchEvent(new Event('change'));spot('clickMode')}]],
@@ -686,8 +716,8 @@ var GUIDES={
   ['Watch the map build','The cars and drone are simulated. Nothing here is a real measurement.',function(){showStage();setView('3d')}],
   ['Take the tour','Move with the arrow keys or the on-screen pad.',function(){showStage();setView('tour')}],
   ['Find a room','Type a room name and let it walk you there.',function(){spot('roomIn')}],
-  ['Try your own plan','Upload a picture of a floor plan.',function(){spot('planSample')}]],
-  no:'Everything is simulated until real robots are connected.'}
+  ['Put on a headset','Open the VR panel and walk inside the building on a Meta Quest 2.',function(){spot('vrBtn')}]],
+  no:'Everything is simulated until real robots are connected. VR has not been tried on a headset yet.'}
 };
 (function(){
   var m=/for=([a-z]+)/.exec(location.hash),G=m&&GUIDES[m[1]];if(!G)return;
@@ -696,7 +726,7 @@ var GUIDES={
     d.innerHTML='<b></b><span></span>';d.firstChild.textContent=st[0];d.lastChild.textContent=st[1];
     var b=document.createElement('button');b.className='b';b.type='button';b.textContent='Show me';b.onclick=st[2];li.appendChild(d);li.appendChild(b);ol.appendChild(li)});
   el('guideHide').onclick=function(){el('guide').hidden=true};
-  var SHOW={architect:['Guide','Simulation','Mission','Import a floor plan','Find a room','VR','Export'],
+  var SHOW={architect:['Guide','Simulation','Mission','Import a floor plan','Find a room','Export'],
     business:['Guide','Simulation','Mission','Delivery routes','Savings estimate','Scoreboard','Find a room','Export'],
     student:['Guide','Simulation','Mission','Practice','Scoreboard'],
     developer:['Guide','Simulation','Mission','Sensors','Scoreboard','Telemetry','Export'],
@@ -708,7 +738,7 @@ var GUIDES={
     el('guideAll').textContent=all?'Show only my panels':'Show all panels'}
   el('guideAll').onclick=function(){all=!all;applyShow()};applyShow();
   /* progressive disclosure: guide and mission open, everything else one click away */
-  var OPEN=['Guide','Mission'];
+  var OPEN=['Guide','Mission'].concat({architect:['Import a floor plan'],business:['Delivery routes'],student:['Practice'],developer:['Telemetry'],robotics:['Practice'],personal:['VR (Meta Quest 2)']}[m[1]]||[]);
   secs.forEach(function(sec){var h=sec.querySelector('h2');if(!h||sec.id==='guide')return;
     sec.classList.add('fold');h.tabIndex=0;h.setAttribute('role','button');
     var k=keyOf(sec);if(OPEN.indexOf(k)>-1)sec.classList.add('open');h.setAttribute('aria-expanded',sec.classList.contains('open'));
