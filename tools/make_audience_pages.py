@@ -29,7 +29,7 @@ P = {
  "personal": ("Just curious", "Watch it work, then take a walk inside.",
   "Watch two cars and a drone map a building, take the first-person tour, search for a room and walk inside it in VR on a Meta Quest 2.",
   [("Watch the map build","The cars and drone are simulated."),("Take the tour","Move with the arrow keys or the on-screen pad."),("Find a room","Type a room name and let it walk you there."),("Walk with your phone","Open the phone page on your phone and watch your path appear on the dashboard."),("Put on a headset","Open the VR panel and walk inside the building on a Meta Quest 2.")],
-  "Everything is simulated until real robots are connected. VR has not been tried on a headset yet."),
+  "Everything is simulated until real robots are connected. VR has only had short tests on a Meta Quest 2."),
 }
 e = html.escape
 for k, (name, tag, intro, steps, no) in P.items():
@@ -39,6 +39,7 @@ for k, (name, tag, intro, steps, no) in P.items():
 					<section class="card span12 titlebar">
 						<p class="eyebrow">For {e(name.lower())}</p>
 						<h1 class="h1s">{e(tag)}</h1>
+						<img class="motif" src="assets/art/motif-{k}.svg" alt="" width="360" height="230" />
 						<p class="lede2">{e(intro)}</p>
 						<p><a class="btn solid" href="lab.html#for={k}">Open the Lab for this path</a> <a class="btn ghost" href="start.html">Change who I am</a></p>
 					</section>

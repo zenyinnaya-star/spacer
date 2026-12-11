@@ -522,7 +522,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		$("covd").textContent = "↑ " + Math.max(0, dv).toFixed(1) + (pct ? "%" : " m²");
 		$("mtime").textContent = mmss(stats.t);
 		$("mission").textContent = String(mission.id).padStart(3, "0");
-		$("bStart").disabled = mission.state === "running";
+		$("bStart").disabled = mission.state === "running" && robots.some(r => r.connected);
 		$("bPause").disabled = mission.state !== "running";
 		$("bStop").disabled = mission.state === "stopped";
 		$("obst").textContent = stats.obstacles;
@@ -642,7 +642,7 @@ document.addEventListener("DOMContentLoaded", function () {
 		if (apiKey) h["x-api-key"] = apiKey;
 		return fetch(path, { method: "POST", headers: h, body: JSON.stringify(body || {}) }).catch(() => {});
 	};
-	$("bStart").addEventListener("click", () => api("/api/mission/command", { command: "start" }));
+	$("bStart").addEventListener("click", () => api("/api/mission/command", { command: "start", simulate: true }));
 	$("bPause").addEventListener("click", () => api("/api/mission/command", { command: "pause" }));
 	$("bStop").addEventListener("click", () => api("/api/mission/command", { command: "stop" }));
 	const newMission = () => api("/api/mission/new");

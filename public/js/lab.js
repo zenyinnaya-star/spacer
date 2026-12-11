@@ -891,7 +891,7 @@ var GUIDES={
   ['Find a room','Type a room name and let it walk you there.',function(){spot('roomIn')}],
   ['Walk with your phone','Open the phone page on your phone, tap Start walking and watch your path appear here and on the dashboard.',function(){spot('phoneUrl')}],
   ['Put on a headset','Open the VR panel and walk inside the building on a Meta Quest 2.',function(){spot('vrBtn')}]],
-  no:'Everything is simulated until real robots are connected. Phone walk tracks your path only, it does not see walls. Phone walk and VR have not been tried on real devices yet.'}
+  no:'Everything is simulated until real robots are connected. Phone walk tracks your path only, it does not see walls. Phone walk and VR have only had short tests on a real phone and a Meta Quest 2, so treat their accuracy as unproven.'}
 };
 (function(){
   var m=/for=([a-z]+)/.exec(location.hash),G=m&&GUIDES[m[1]];if(!G)return;
