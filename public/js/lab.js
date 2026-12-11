@@ -209,14 +209,41 @@ function propShown(i){return propsReady&&!!propObjs[i]&&view!=='flat'&&isOcc(i)}
 function objectList(){var a=[];for(var i=0;i<N;i++)if(PT[truth[i]])a.push({type:PT[truth[i]],x:+((i%W+0.5)*CS).toFixed(2),y:+(((i/W)|0)+0.5)*CS,label_source:'simulated'});return a}
 var curH=new Float32Array(N),occList=[],dummy=new THREE.Object3D();
 
-function robotMesh(){var g=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:0xffffff});
-  var b=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.12,0.22),m);b.position.y=0.1;g.add(b);
-  var n=new THREE.Mesh(new THREE.ConeGeometry(0.07,0.14,8),m);n.rotation.z=-Math.PI/2;n.position.set(0.2,0.1,0);g.add(n);
-  var l=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.07,12),m);l.position.y=0.2;g.add(l);return g}
+function stdMat(c,r,m){return new THREE.MeshStandardMaterial({color:c,roughness:r==null?0.6:r,metalness:m==null?0.1:m})}
+/* A small rover: rounded body, cabin, wheels with hubs, headlights and a spinning LiDAR puck on a mast. Units are metres. */
+function robotMesh(){var g=new THREE.Group(),acc=stdMat(0xffffff,0.35,0.35),dark=stdMat(0x1c2026,0.8,0.1),tire=stdMat(0x0d0f12,0.95,0),hub=stdMat(0xb9c0c8,0.3,0.8),glass=stdMat(0x203040,0.15,0.6),lamp=new THREE.MeshBasicMaterial({color:0xfff2c0}),red=new THREE.MeshBasicMaterial({color:0xff3030});
+  function add(geo,mat,x,y,z){var m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);g.add(m);return m}
+  add(new THREE.BoxGeometry(0.42,0.07,0.22),dark,0,0.07,0);                       /* chassis plate */
+  var body=add(new THREE.BoxGeometry(0.38,0.09,0.2),acc,-0.01,0.14,0);              /* lower body */
+  var nose=add(new THREE.BoxGeometry(0.1,0.06,0.19),acc,0.2,0.11,0);nose.rotation.z=-0.25;  /* sloped bonnet */
+  add(new THREE.BoxGeometry(0.2,0.07,0.17),glass,-0.04,0.2,0);                      /* cabin glass */
+  add(new THREE.BoxGeometry(0.16,0.015,0.17),acc,-0.04,0.24,0);                     /* roof */
+  [[0.14,0.1],[0.14,-0.1],[-0.14,0.1],[-0.14,-0.1]].forEach(function(w){
+    var t=add(new THREE.CylinderGeometry(0.058,0.058,0.05,20),tire,w[0],0.058,w[1]);t.rotation.x=Math.PI/2;
+    var h=add(new THREE.CylinderGeometry(0.03,0.03,0.052,12),hub,w[0],0.058,w[1]);h.rotation.x=Math.PI/2;g.userData.wheels=(g.userData.wheels||[]).concat([t,h])});
+  add(new THREE.SphereGeometry(0.018,10,8),lamp,0.245,0.125,0.07);add(new THREE.SphereGeometry(0.018,10,8),lamp,0.245,0.125,-0.07);
+  add(new THREE.BoxGeometry(0.012,0.02,0.1),red,-0.205,0.14,0);                     /* tail light bar */
+  add(new THREE.CylinderGeometry(0.012,0.012,0.09,8),dark,-0.04,0.29,0);            /* mast */
+  var lid=new THREE.Group();lid.position.set(-0.04,0.36,0);g.add(lid);
+  var puck=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.05,0.05,24),stdMat(0x14181d,0.4,0.5));lid.add(puck);
+  var lens=new THREE.Mesh(new THREE.CylinderGeometry(0.0455,0.0455,0.014,24),new THREE.MeshBasicMaterial({color:0x30e0ff}));lens.position.y=0.005;lid.add(lens);
+  var win=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.02,0.012),new THREE.MeshBasicMaterial({color:0xff4040}));win.position.set(0.048,0.005,0);lid.add(win); /* spinning mark */
+  var cap=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.045,0.018,24),stdMat(0x2a3038,0.5,0.4));cap.position.y=0.034;lid.add(cap);
+  g.userData.acc=acc;g.userData.lid=lid;return g}
 var rMesh=[robotMesh(),robotMesh()];rMesh.forEach(function(m){scene.add(m)});
-var dMesh=new THREE.Group(),dMat=new THREE.MeshLambertMaterial({color:0xffffff});
-dMesh.add(new THREE.Mesh(new THREE.BoxGeometry(0.28,0.07,0.28),dMat));
-[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(function(p){var r=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,0.015,16),dMat);r.position.set(p[0]*0.2,0.04,p[1]*0.2);dMesh.add(r)});
+/* A quadcopter: body shell, four arms with motors and spinning rotors, camera dome and landing legs. */
+var dMesh=new THREE.Group(),dMat=stdMat(0xffffff,0.35,0.3),dDark=stdMat(0x1a1d22,0.7,0.2),dRot=new THREE.MeshBasicMaterial({color:0x9aa7b4,transparent:true,opacity:0.35,side:THREE.DoubleSide});
+dMesh.userData.rotors=[];
+(function(){function add(geo,mat,x,y,z){var m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);dMesh.add(m);return m}
+  add(new THREE.BoxGeometry(0.16,0.045,0.1),dMat,0,0,0);add(new THREE.BoxGeometry(0.1,0.03,0.07),dDark,0,0.035,0);
+  var cam=add(new THREE.SphereGeometry(0.03,14,10),dDark,0.07,-0.04,0);cam.add(new THREE.Mesh(new THREE.SphereGeometry(0.012,8,6),new THREE.MeshBasicMaterial({color:0x30e0ff})));cam.children[0].position.set(0.022,0,0);
+  [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(function(p){
+    var arm=add(new THREE.BoxGeometry(0.2,0.012,0.016),dDark,p[0]*0.09,0.005,p[1]*0.09);arm.rotation.y=-Math.atan2(p[1],p[0]);
+    add(new THREE.CylinderGeometry(0.02,0.02,0.03,12),dDark,p[0]*0.17,0.02,p[1]*0.17);
+    var r=add(new THREE.CircleGeometry(0.11,24),dRot,p[0]*0.17,0.04,p[1]*0.17);r.rotation.x=-Math.PI/2;dMesh.userData.rotors.push(r);
+    var bl=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.004,0.014),dDark);r.add(bl);bl.rotation.x=Math.PI/2;bl.position.z=0.0;
+    var led=add(new THREE.SphereGeometry(0.009,8,6),new THREE.MeshBasicMaterial({color:p[0]>0?0x40ff80:0xff4040}),p[0]*0.2,0.0,p[1]*0.2)});
+  [[0.05,0.04],[0.05,-0.04],[-0.05,0.04],[-0.05,-0.04]].forEach(function(p){add(new THREE.CylinderGeometry(0.004,0.004,0.06,6),dDark,p[0],-0.045,p[1])})})();
 scene.add(dMesh);
 var dBeam=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,-1,0)]),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.6}));dMesh.add(dBeam);
 var rayGeo=new THREE.BufferGeometry();rayGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(2*NR*2*3),3));
@@ -237,8 +264,7 @@ function readTheme(){
   ['--stage','--free','--unk','--heat','--r1','--r2','--drone','--wallLow','--wallHigh','--wallFlat','--assumed','--ink'].forEach(function(k){T[k]=hex2rgb(css(k))});
   var s=T['--stage'];renderer.setClearColor(new THREE.Color(s[0]/255,s[1]/255,s[2]/255),1);
   function col(m,k){var c=T[k];m.color.setRGB(c[0]/255,c[1]/255,c[2]/255)}
-  col(rMesh[0].children[0].material,'--r1');rMesh[0].children.forEach(function(c){c.material=rMesh[0].children[0].material});
-  col(rMesh[1].children[0].material,'--r2');rMesh[1].children.forEach(function(c){c.material=rMesh[1].children[0].material});
+  col(rMesh[0].userData.acc,'--r1');col(rMesh[1].userData.acc,'--r2');
   col(dMat,'--drone');col(dBeam.material,'--drone');col(rayMat,'--ink');
   col(routeLines[0].material,'--r1');col(routeLines[1].material,'--r2');col(pathLines[0].material,'--r1');col(pathLines[1].material,'--r2');col(rings[0].material,'--r1');col(rings[1].material,'--r2');
   var f=T['--free'];scene.fog=null;S&&(S.dirty=true);
@@ -328,7 +354,10 @@ function startCars(){
   reset();readTheme();S.dirty=true;speed=Math.max(speed,2);el('run').disabled=false;setRun(true);
   var t='Cars and drone started. Mapping begins.';vrSay(t);var o=el('roomOut');if(o)o.textContent=t;sayT=performance.now()+2500}
 function toggleSound(){aOn=!aOn;if(!aOn&&window.speechSynthesis)window.speechSynthesis.cancel();vrSay('Sound '+(aOn?'on':'off'))}
-function vrAudio(dt){
+function animModels(dt){var tt=performance.now()/1000;
+  rMesh.forEach(function(m,n){if(m.userData.lid)m.userData.lid.rotation.y=tt*(S.running?14:2)+n;(m.userData.wheels||[]).forEach(function(w){w.rotation.y+=0})});
+  dMesh.userData.rotors.forEach(function(r,i){r.rotation.z=tt*(S.running?60:5)*(i%2?1:-1)})}
+function vrAudio(dt){animModels(dt);
   var big=xr?2.5:1;rMesh.forEach(function(m){m.scale.setScalar(big)});
   if(!AC||view!=='tour')return;
   var cx=me.x,cz=me.z,yaw=me.yaw,src=[];
@@ -422,8 +451,7 @@ new ResizeObserver(resize).observe(stage);
 /* ---------- per-frame update ---------- */
 function sync(){
   S.robots.forEach(function(r,n){var m=rMesh[n];m.position.set(r.x*CS,0,r.y*CS);m.rotation.y=-r.heading;m.visible=true;
-    m.children.forEach(function(c){c.material.opacity=1;c.material.transparent=false});
-    if(!r.alive){m.children[0].material.color.setRGB(0.5,0.5,0.5)}
+    if(!r.alive){m.userData.acc.color.setRGB(0.5,0.5,0.5)}
     var pl=pathLines[n],pa=pl.geometry.attributes.position.array,len=0;
     if(r.alive){pa[0]=r.x*CS;pa[1]=0.05;pa[2]=r.y*CS;len=1;for(var p=0;p<r.path.length&&len<299;p++){pa[len*3]=(r.path[p][0]+0.5)*CS;pa[len*3+1]=0.05;pa[len*3+2]=(r.path[p][1]+0.5)*CS;len++}}
     pl.geometry.setDrawRange(0,len);pl.geometry.attributes.position.needsUpdate=true;
