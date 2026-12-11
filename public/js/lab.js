@@ -311,6 +311,40 @@ function stepAuto(dt){
   var st=1.8*dt;if(d<=st){me.x=tgt[0];me.z=tgt[1];autoWalk.shift();if(!autoWalk.length){autoWalk=null;el('roomOut').textContent+='\nArrived.'}}
   else{me.x+=dx/d*st;me.z+=dz/d*st}
   return true}
+
+/* ---------- Cars and drone in the tour: start them, hear them (all simulated) ---------- */
+var AC=null,aOn=true,voices=[],sayT=0,carsT=0;
+function audioInit(){if(AC||!(window.AudioContext||window.webkitAudioContext))return;
+  try{AC=new (window.AudioContext||window.webkitAudioContext)();
+    [['sawtooth',110],['sawtooth',124],['square',210]].forEach(function(v,i){
+      var o=AC.createOscillator(),g=AC.createGain(),pn=AC.createStereoPanner?AC.createStereoPanner():null;
+      o.type=v[0];o.frequency.value=v[1];g.gain.value=0;o.connect(g);if(pn){g.connect(pn);pn.connect(AC.destination)}else g.connect(AC.destination);o.start();
+      voices.push({o:o,g:g,p:pn,base:v[1],lfo:i===2})})}catch(e){AC=null}}
+function sayMapping(){var ok=false;
+  try{if(window.speechSynthesis){var u=new SpeechSynthesisUtterance('Mapping, mapping. Excuse me.');u.rate=1.05;u.volume=1;window.speechSynthesis.speak(u);ok=true}}catch(e){}
+  if(!ok&&AC){var o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;g.gain.value=0.15;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+0.25)}}
+function startCars(){
+  audioInit();if(AC&&AC.state==='suspended')AC.resume();
+  reset();readTheme();S.dirty=true;speed=Math.max(speed,2);el('run').disabled=false;setRun(true);
+  var t='Cars and drone started. Mapping begins.';vrSay(t);var o=el('roomOut');if(o)o.textContent=t;sayT=performance.now()+2500}
+function toggleSound(){aOn=!aOn;if(!aOn&&window.speechSynthesis)window.speechSynthesis.cancel();vrSay('Sound '+(aOn?'on':'off'))}
+function vrAudio(dt){
+  var big=xr?2.5:1;rMesh.forEach(function(m){m.scale.setScalar(big)});
+  if(!AC||view!=='tour')return;
+  var cx=me.x,cz=me.z,yaw=me.yaw,src=[];
+  if(xr){camera.getWorldPosition(vtmp);cx=vtmp.x;cz=vtmp.z;camera.getWorldDirection(vtmp);yaw=Math.atan2(vtmp.z,vtmp.x)}
+  S.robots.forEach(function(r){if(r.alive&&S.running)src.push([r.x*CS,r.y*CS,0,r.status])});
+  if(droneOn&&S.running&&S.drone.wp.length)src.push([S.drone.x*CS,S.drone.y*CS,1,'drone']);
+  var near=99;
+  voices.forEach(function(v,i){var sc=src[i<2?i:2];if(!sc||!aOn){v.g.gain.setTargetAtTime(0,AC.currentTime,0.1);return}
+    var dx=sc[0]-cx,dz=sc[1]-cz,d=Math.hypot(dx,dz),a=Math.atan2(dz,dx)-yaw,pan=Math.sin(a);
+    if(i<2&&d<near)near=d;
+    var vol=Math.min(0.12,0.22/(1+d*d*0.35));v.g.gain.setTargetAtTime(vol,AC.currentTime,0.1);
+    if(v.p)v.p.pan.setTargetAtTime(-pan,AC.currentTime,0.1);
+    v.o.frequency.setTargetAtTime(v.base+(sc[2]?20*Math.sin(performance.now()/90):8*Math.sin(performance.now()/300+i)),AC.currentTime,0.05)});
+  if(aOn&&near<2.6&&performance.now()>sayT){sayMapping();sayT=performance.now()+7000}
+}
+document.addEventListener('keydown',function(e){if(/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||''))return;if(e.key==='c'||e.key==='C')startCars();if(e.key==='m'||e.key==='M')toggleSound()});
 var xrHold=false,zoneIdx=-1,btnPrev={};
 /* Zones: the play space in the headset is a fixed patch of floor, so "move" hops the whole rig to the next room */
 function jumpZone(dir){var okRooms=ROOMS.filter(function(r){return isFree(r[2]*W+r[1])});if(!okRooms.length)return;
@@ -325,7 +359,16 @@ function stepXR(dt){
     if(!wallAt(me.x+wx,me.z))me.x+=wx;if(!wallAt(me.x,me.z+wz))me.z+=wz}
   for(var j=0;j<s.length;j++){var g2=s[j].gamepad;if(!g2)continue;
     /* A/X (button 4) = next zone, B/Y (button 5) = previous zone, on either controller */
-    for(var b=4;b<=5;b++){var k=j+':'+b,dn=!!(g2.buttons[b]&&g2.buttons[b].pressed);if(dn&&!btnPrev[k])jumpZone(b===4?1:-1);btnPrev[k]=dn}}
+    for(var b=4;b<=5;b++){var k=j+':'+b,dn=!!(g2.buttons[b]&&g2.buttons[b].pressed);if(dn&&!btnPrev[k])jumpZone(b===4?1:-1);btnPrev[k]=dn}
+    for(var b2=1;b2<=3;b2+=2){var k2=j+':'+b2,dn2=!!(g2.buttons[b2]&&g2.buttons[b2].pressed);if(dn2&&!btnPrev[k2]){if(b2===1)startCars();else toggleSound()}btnPrev[k2]=dn2}}
+  var nPads=0;for(var q=0;q<s.length;q++)if(s[q].gamepad)nPads++;
+  if(nPads===1){ /* one controller: stick forward/back walks, stick left/right turns in steps */
+    for(var u=0;u<s.length;u++){var g1=s[u].gamepad;if(!g1)continue;
+      var sx=g1.axes.length>=4?g1.axes[2]:g1.axes[0],sz=g1.axes.length>=4?g1.axes[3]:g1.axes[1];
+      if(Math.abs(sz)>0.15){camera.getWorldDirection(vtmp);var h1=Math.atan2(vtmp.z,vtmp.x),sp1=2.0*dt*-sz,mx=Math.cos(h1)*sp1,mz=Math.sin(h1)*sp1;
+        if(!wallAt(me.x+mx,me.z))me.x+=mx;if(!wallAt(me.x,me.z+mz))me.z+=mz}
+      if(Math.abs(sx)>0.7&&!me.snap){me.yaw+=(sx>0?1:-1)*0.52;me.snap=true}else if(Math.abs(sx)<0.3)me.snap=false}
+    return}
   for(var i=0;i<s.length;i++){var gp=s[i].gamepad;if(!gp||gp.axes.length<4)continue;
     if(s[i].handedness==='left'){var ax=gp.axes[2],az=gp.axes[3];
       if(Math.abs(ax)>0.15||Math.abs(az)>0.15){camera.getWorldDirection(vtmp);var hy=Math.atan2(vtmp.z,vtmp.x),sp=2.0*dt,f=-az,r=ax;
@@ -785,14 +828,14 @@ el('copyLog').onclick=function(){
 var vrBtn=el('vrBtn');
 if(navigator.xr&&navigator.xr.isSessionSupported){navigator.xr.isSessionSupported('immersive-vr').then(function(ok){vrBtn.hidden=!ok;if(!ok)el('vrNote').hidden=false}).catch(function(){el('vrNote').hidden=false})}else el('vrNote').hidden=false;
 function vrSay(t){var n=el('vrNote');n.hidden=false;n.textContent=t}
-vrBtn.onclick=function(){
+vrBtn.onclick=function(){audioInit();if(AC&&AC.state==='suspended')AC.resume();
   if(xr){xr.end();return}
   vrSay('Asking the headset to start VR...');
   setView('tour');renderer.xr.enabled=true;
   navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']}).then(function(sess){
-    xr=sess;renderer.xr.setReferenceSpaceType('local-floor');var t0=Date.now();Promise.resolve(renderer.xr.setSession(sess)).then(function(){vrSay('VR started. Left stick walks, right stick turns. Hold the trigger or pinch to walk where you look. A or X jumps to the next zone, B or Y to the previous. Inputs found: '+(sess.inputSources?sess.inputSources.length:0))}).catch(function(e){vrSay('VR started but drawing failed: '+e.message)});vrBtn.textContent='Exit VR';
+    xr=sess;renderer.xr.setReferenceSpaceType('local-floor');var t0=Date.now();Promise.resolve(renderer.xr.setSession(sess)).then(function(){vrSay('VR started. With one controller: stick forward/back walks, stick sideways turns. With two: left stick walks, right turns. Hold the trigger or pinch to walk where you look. A or X jumps to the next zone, B or Y to the previous. Squeeze the side grip to start the cars and drone. Press the stick in to mute (the A/X button hops zones). Inputs found: '+(sess.inputSources?sess.inputSources.length:0))}).catch(function(e){vrSay('VR started but drawing failed: '+e.message)});vrBtn.textContent='Exit VR';
     sess.addEventListener('selectstart',function(){xrHold=true});sess.addEventListener('selectend',function(){xrHold=false});
-    sess.addEventListener('inputsourceschange',function(){var n=[];for(var q=0;q<sess.inputSources.length;q++){var is=sess.inputSources[q];n.push((is.hand?'hand':'controller')+' '+is.handedness+(is.gamepad?' (stick '+is.gamepad.axes.length+' axes)':''))}vrSay('VR started. Inputs: '+(n.join(', ')||'none')+'. Left stick walks, right stick turns. Hold the trigger or pinch to walk where you look. A or X jumps to the next zone, B or Y to the previous.')});
+    sess.addEventListener('inputsourceschange',function(){var n=[];for(var q=0;q<sess.inputSources.length;q++){var is=sess.inputSources[q];n.push((is.hand?'hand':'controller')+' '+is.handedness+(is.gamepad?' (stick '+is.gamepad.axes.length+' axes)':''))}vrSay('VR started. Inputs: '+(n.join(', ')||'none')+'. With one controller: stick forward/back walks, stick sideways turns. With two: left stick walks, right turns. Hold the trigger or pinch to walk where you look. A or X jumps to the next zone, B or Y to the previous. Squeeze the side grip to start the cars and drone. Press the stick in to mute (the A/X button hops zones).')});
     sess.addEventListener('end',function(){xrHold=false;vrSay('VR ended after '+Math.round((Date.now()-t0)/1000)+' s.');xr=null;renderer.xr.enabled=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);vrBtn.textContent='Enter VR';resize()})
   }).catch(function(e){renderer.xr.enabled=false;vrSay('Could not start VR: '+e.message)})};
 function prerun(){for(var i=0;i<260;i++)simStep(0.05)}
@@ -803,7 +846,7 @@ function frame(now){
   var dt=Math.min(0.1,(now-last)/1000);last=now;
   if(S.running&&!S.done){acc+=dt*speed;while(acc>=0.05){simStep(0.05);acc-=0.05}}
   refT+=dt;if(S.dirty&&refT>0.15){refT=0;refresh()}
-  updWalls(dt);sync();placeCamera(dt);
+  updWalls(dt);sync();placeCamera(dt);vrAudio(dt);
   uiT+=dt;if(uiT>0.25){uiT=0;ui();el('tele').textContent=teleText()}
   renderer.render(scene,camera);}
 refresh();ui();el('tele').textContent=teleText();renderer.setAnimationLoop(frame);
