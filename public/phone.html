@@ -37,12 +37,21 @@
 				<button class="btn primary" id="go">Start walking</button>
 				<button class="btn" id="stop" disabled>Stop</button>
 			</div>
+			<div class="row" id="marks" aria-label="Mark what you are facing">
+				<button class="btn" id="mWall" disabled>Wall</button>
+				<button class="btn" id="mObst" disabled>Obstacle</button>
+				<button class="btn" id="mDoor" disabled>Door</button>
+				<button class="btn" id="mUndo" disabled>Undo</button>
+			</div>
+			<p class="small" id="markCount">Facing a wall, a box or a doorway? Tap it. Marks: none yet.</p>
 			<label>Step length (m) <input id="sl" type="number" min="0.4" max="1.1" step="0.05" value="0.7" style="width:80px" /></label>
 			<div class="row">
 				<button class="btn" id="demo">Demo walk (simulated)</button>
 			</div>
+			<label>Distance to what you tap (m) <input id="md" type="number" min="0.2" max="3" step="0.1" value="0.5" style="width:80px" /></label>
+			<div class="row"><a class="btn" href="walked.html">See the walked space</a></div>
 			<p id="msg" role="status"></p>
-			<p class="small">Needs a secure page on iPhone. Run <code>npm run start:https</code> on the computer, open the https address it prints on your phone, accept the certificate warning, then tap Start walking and allow motion access. The demo walk does not use sensors: it sends a made up 20 metre loop so you can check the pipeline from a desktop.</p>
+			<p class="small">Needs a secure page on iPhone. Run <code>npm run start:https</code> on the computer, open the https address it prints on your phone, accept the certificate warning, then tap Start walking and allow motion access. Marks put a wall, obstacle or door that far ahead of you, in the direction the compass says you face, so they are rough. A phone with LiDAR (Pro models) could scan the room properly, but a web page cannot switch that on yet. The demo walk does not use sensors: it sends a made up 20 metre loop so you can check the pipeline from a desktop.</p>
 		</main>
 		<script src="js/walk.js"></script>
 		<script src="js/phone.js"></script>

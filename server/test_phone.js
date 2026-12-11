@@ -61,6 +61,14 @@ const call = (method, path, body) => new Promise((res, rej) => {
 		ok(r.status === 200 && r.body.ack, "POST telemetry accepted");
 		r = await call("POST", "/api/phone/telemetry", { pose: { x: "no" } });
 		ok(r.status === 400, "POST bad telemetry gives 400, got " + r.status);
+		r = await call("POST", "/api/phone/mark", { type: "wall", pose: { x: 1, y: 2, theta: 0 } });
+		ok(r.status === 200 && r.body.at[0] === 1.5, "POST mark accepted, wall 0.5 m ahead");
+		r = await call("POST", "/api/phone/mark", { type: "tree", pose: { x: 1, y: 2, theta: 0 } });
+		ok(r.status === 400, "bad mark type gives 400");
+		r = await call("GET", "/api/phone/path");
+		ok(r.body.marks.length === 1, "mark shows in state");
+		r = await call("POST", "/api/phone/undo");
+		ok(r.status === 200 && r.body.removed === "wall", "undo removes the last mark");
 		r = await call("GET", "/api/addresses");
 		ok(r.status === 200 && r.body.port === port && Array.isArray(r.body.ips) && r.body.protocol === "http", "addresses endpoint");
 		r = await call("GET", "/api/phone/path");

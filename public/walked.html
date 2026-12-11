@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Spacers · Walked space</title>
+		<link rel="icon" type="image/png" href="assets/favicon.png" />
+		<link rel="stylesheet" href="css/app.css" />
+		<style>
+			body{margin:0}
+			[hidden]{display:none!important}
+			.wk{max-width:980px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:14px}
+			.wk h1{font-size:22px;margin:0}
+			.wk .banner{border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.5;background:#fff8e6}
+			.wk .tabs{display:flex;gap:8px;flex-wrap:wrap}
+			.wk .tabs button[aria-pressed="true"]{background:#1d78d6;color:#fff;border-color:#1d78d6}
+			.wk .view{position:relative;border:1px solid var(--line,#e5e7eb);border-radius:12px;background:#f4f7fb;height:min(62vh,520px);min-height:300px;overflow:hidden}
+			.wk .view canvas{width:100%;height:100%;display:block}
+			.wk .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted,#6b7280)}
+			.wk .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+			.wk .small{font-size:12px;color:var(--muted,#6b7280);line-height:1.5}
+		</style>
+	</head>
+	<body>
+		<main class="wk">
+			<a href="phone.html" class="small">← Phone walk</a>
+			<h1>Walked space</h1>
+			<p class="banner"><b>Estimate.</b> Built from the path you walked and the Wall, Obstacle and Door taps you made. The compass drifts indoors, so walls are rough. Heights are assumed: walls 2.5 m, obstacles 0.8 m. Nothing here was measured by a sensor.</p>
+			<div class="tabs" role="group" aria-label="View">
+				<button class="btn" id="tFlat" aria-pressed="true">Flat</button>
+				<button class="btn" id="tIso" aria-pressed="false">2.5D</button>
+				<button class="btn" id="t3d" aria-pressed="false">3D</button>
+			</div>
+			<div class="view" id="view">
+				<canvas id="cFlat" aria-label="Flat map of the walked space"></canvas>
+				<canvas id="cIso" aria-label="2.5D view" hidden></canvas>
+				<div id="c3d" style="width:100%;height:100%" hidden></div>
+			</div>
+			<div class="legend"><span><i style="background:#cfe3f7"></i>Floor you walked</span><span><i style="background:#26364f"></i>Wall</span><span><i style="background:#e8890c"></i>Obstacle</span><span><i style="background:#12a36b"></i>Door</span></div>
+			<p class="small" id="info">Waiting for a walk. Start one on the phone page, or use its demo walk.</p>
+		</main>
+		<script src="js/vendor/three.min.js"></script>
+		<script src="js/space.js"></script>
+		<script src="js/walked.js"></script>
+	</body>
+</html>

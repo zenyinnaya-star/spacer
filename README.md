@@ -87,3 +87,5 @@ Adapters:
 In the Lab, Import a floor plan also accepts an ASCII `.dxf` (straight walls). Export has Download walls as DXF. Code is in `public/js/dxf.js`, tests in `server/test_dxf.js`.
 
 The Lab Phone walk card shows a QR code for the phone page using the laptop network address (`GET /api/addresses`), so scanning it with the phone camera opens the page. The QR library is `public/js/vendor/qrcode.js` (qrcode-generator 1.4.4, MIT).
+
+`walked.html` turns a phone walk plus Wall, Obstacle and Door taps into an estimated room, shown flat, 2.5D and 3D. It is an estimate: compass drift and assumed heights apply. Code: `public/js/space.js`, tests: `server/test_space.js`.
