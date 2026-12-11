@@ -69,10 +69,14 @@
 		var unitName, factor, assumed = false;
 		if (UNITS[insunits]) { unitName = UNITS[insunits][0]; factor = UNITS[insunits][1]; }
 		else {
-			var big = 0;
-			use.forEach(function (r) { big = Math.max(big, Math.abs(r.s[0]), Math.abs(r.s[1]), Math.abs(r.s[2]), Math.abs(r.s[3])); });
+			var lx0 = Infinity, lx1 = -Infinity, ly0 = Infinity, ly1 = -Infinity;
+			use.forEach(function (r) { lx0 = Math.min(lx0, r.s[0], r.s[2]); lx1 = Math.max(lx1, r.s[0], r.s[2]); ly0 = Math.min(ly0, r.s[1], r.s[3]); ly1 = Math.max(ly1, r.s[1], r.s[3]); });
+			var span = Math.max(lx1 - lx0, ly1 - ly0);
 			assumed = true;
-			if (big > 200) { unitName = "mm"; factor = 0.001; } else { unitName = "m"; factor = 1; }
+			// no units in the file: pick the unit that makes the longest side a plausible building, 3 to 60 m
+			var guess = [["m", 1], ["cm", 0.01], ["mm", 0.001]].filter(function (u) { var m = span * u[1]; return m >= 3 && m <= 60; })[0];
+			if (!guess) guess = span > 200 ? ["mm", 0.001] : ["m", 1];
+			unitName = guess[0]; factor = guess[1];
 		}
 		var segs = use.map(function (r) { return [r.s[0] * factor, r.s[1] * factor, r.s[2] * factor, r.s[3] * factor]; });
 		var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

@@ -21,6 +21,8 @@ ok(r.segments.length === 1 && r.skipped === 1 && r.wallLayers.length === 1, "wal
 // no units: small numbers are metres, big numbers are mm
 r = parseDxf(dxf(0, line("0",0,0,8,0)));
 ok(r.units === "m" && r.unitsAssumed, "unitless small = metres");
+r = parseDxf(dxf(0, line("0",0,0,1100,0).concat(line("0",1100,0,1100,820))));
+ok(r.units === "cm" && Math.abs(r.bounds.w - 11) < 1e-9, "unitless 1100 wide = centimetres (11 m), got " + r.units);
 r = parseDxf(dxf(0, line("0",0,0,8000,0)));
 ok(r.units === "mm" && Math.abs(r.bounds.w - 8) < 1e-9, "unitless big = mm");
 // bad input

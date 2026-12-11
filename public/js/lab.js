@@ -20,7 +20,10 @@ var MAZE=[
 "########################"];
 var W=24,H=16,CS=0.5,N=W*H,MAXR=7,NR=48,ASSUMED=2.5;
 var truth=new Uint8Array(N),trueH=new Float32Array(N),totalFree=0;
-function countFree(){totalFree=0;for(var i=0;i<N;i++)if(!truth[i])totalFree++}
+var exposed=new Uint8Array(N);
+function countFree(){totalFree=0;for(var i=0;i<N;i++)if(!truth[i])totalFree++;
+  /* only wall cells that touch open floor can be seen by a sensor; solid interiors are not scored */
+  for(var j=0;j<N;j++){var x=j%W,y=(j/W)|0;exposed[j]=truth[j]&&((x>0&&!truth[j-1])||(x<W-1&&!truth[j+1])||(y>0&&!truth[j-W])||(y<H-1&&!truth[j+W]))?1:0}}
 function applyLayout(rows){truth.fill(0);trueH.fill(0);
 for(var y=0;y<H;y++)for(var x=0;x<W;x++){var c=rows[y][x],i=y*W+x;
   if(c==='#'){truth[i]=1;trueH[i]=2.5}else if(c==='b'){truth[i]=2;trueH[i]=0.8}else if(c==='s'){truth[i]=3;trueH[i]=1.6}else if(c==='d'){truth[i]=4;trueH[i]=0.76}else if(c==='c'){truth[i]=5;trueH[i]=0.9}else if(c==='p'){truth[i]=6;trueH[i]=1.0}}
@@ -146,9 +149,9 @@ function simStep(dt){
 /* ---------- stats ---------- */
 function stats(){
   var seen=0,occ=0,m=0,mt=0;
-  for(var i=0;i<N;i++){if(!truth[i]&&isFree(i))seen++;if(truth[i]){mt++;if(S.meas[i])m++}}
+  for(var i=0;i<N;i++){if(!truth[i]&&isFree(i))seen++;if(exposed[i]){mt++;if(S.meas[i])m++}}
   var tp=0,fp=0,fn=0,he=0,hn=0;
-  for(var j=0;j<N;j++){var t=truth[j]!==0,o=isOcc(j);
+  for(var j=0;j<N;j++){if(truth[j]&&!exposed[j])continue;var t=truth[j]!==0,o=isOcc(j);
     if(t&&o)tp++;else if(!t&&o)fp++;else if(t&&!o)fn++;
     if(t&&o&&S.meas[j]){he+=Math.abs(S.hm[j]-trueH[j]);hn++}}
   var pr=tp+fp?tp/(tp+fp):0,rc=tp+fn?tp/(tp+fn):0,f1=pr+rc?2*pr*rc/(pr+rc):0;
@@ -626,7 +629,7 @@ function renderPlan(){
   var r=planFromCanvas(planSrc),tot=(W-2)*(H-2);planRows=r.rows;drawPlanPreview(r.rows);
   var pct=Math.round(r.open/tot*100),msg=planNote+pct+'% of the plan is open floor.';
   if(r.carved)msg+=' A short gap was opened so both cars can start in the same space.';
-  if(r.sealed)msg+=' '+r.sealed+' cells in closed-off rooms were filled in.';
+  if(r.sealed)msg+=' '+r.sealed+' cells in closed-off rooms were filled in.'+(r.sealed>tot*0.2?' That is a lot: rooms with no door gap in the drawing cannot be entered. Add door gaps in the CAD file.':'');
   if(pct<15){msg+=' Very little open floor: try the contrast option or a lower sensitivity.';el('planUse').disabled=true}
   else if(pct>90){msg+=' Almost no walls were found: try a higher sensitivity.';el('planUse').disabled=false}
   else el('planUse').disabled=false;
