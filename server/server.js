@@ -15,6 +15,7 @@ const dbm = require("./db");
 const nav = require("./nav");
 const { DroneLayer } = require("./drone");
 const { PhoneTrack } = require("./phone");
+const { spawn } = require("node:child_process");
 
 const CFG = {
 	port: +process.env.PORT || 3000,
@@ -447,6 +448,19 @@ function serveStatic(req, res, pathname) {
 
 const TLS = process.env.TLS_CERT && process.env.TLS_KEY ? { cert: fs.readFileSync(process.env.TLS_CERT), key: fs.readFileSync(process.env.TLS_KEY) } : null;
 const makeServer = TLS ? (h) => require("https").createServer(TLS, h) : (h) => http.createServer(h);
+
+// Simulated cars for the dashboard Start button: only when the page asks for them and no real car is connected.
+let simChild = null;
+function startSimCars() {
+	if (simChild && simChild.exitCode === null) return false;
+	if ([...robots.values()].some(r => r.connected)) return false;
+	const args = [path.join(__dirname, "..", "simulator", "fake_cars.js"), "--drone", "--server", `${TLS ? "https" : "http"}://127.0.0.1:${CFG.port}`];
+	simChild = spawn(process.execPath, args, { stdio: "ignore", env: { ...process.env, ...(TLS ? { NODE_TLS_REJECT_UNAUTHORIZED: "0" } : {}) } });
+	simChild.on("error", () => {});
+	return true;
+}
+process.on("exit", () => { try { if (simChild) simChild.kill(); } catch (e) {} });
+
 const server = makeServer(async (req, res) => {
 	const url = new URL(req.url, "http://x"),
 		p = url.pathname;
@@ -497,6 +511,7 @@ const server = makeServer(async (req, res) => {
 				map = { pause: "paused", resume: "running", start: "running", stop: "stopped" };
 			if (!map[b.command]) return json(res, 400, { error: "command must be start, pause, resume or stop" });
 			mission.state = map[b.command];
+			if (b.command === "start" && b.simulate === true && startSimCars()) logEvent(null, "command", "Simulated cars started", "no real car was connected");
 			logEvent(null, "command", { pause: "Mission paused", resume: "Mission resumed", start: "Mission started", stop: "Mission stopped" }[b.command], "sent to all cars");
 			dirtyRobots = true;
 			return json(res, 200, { state: mission.state });
