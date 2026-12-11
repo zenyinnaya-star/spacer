@@ -43,7 +43,7 @@
 	document.body.classList.add("has-topnav");
 	app.parentNode.insertBefore(nav, app);
 
-	/* keep the working buttons from the old bar (reset, new mission) and the profile chip; drop search, shortcut hint and bell */
+	/* keep the working buttons from the old bar (reset, new mission); drop search, shortcut hint, bell and the profile chip. There is no sign-in. */
 	var end = nav.querySelector("#tn-end");
 	if (bar) {
 		["#bNew2", "#bReset2"].forEach(function (s) {
@@ -53,7 +53,6 @@
 		var me = bar.querySelector(".me");
 		var cta = bar.querySelector(".btn");
 		if (cta) { cta.classList.add("tn-cta"); end.appendChild(cta); }
-		if (me) end.appendChild(me);
 		bar.parentNode.removeChild(bar);
 	}
 	if (path !== "lab.html" && !end.querySelector(".tn-cta")) {
