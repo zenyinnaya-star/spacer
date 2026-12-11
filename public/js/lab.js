@@ -771,13 +771,15 @@ el('copyLog').onclick=function(){
 };
 var vrBtn=el('vrBtn');
 if(navigator.xr&&navigator.xr.isSessionSupported){navigator.xr.isSessionSupported('immersive-vr').then(function(ok){vrBtn.hidden=!ok;if(!ok)el('vrNote').hidden=false}).catch(function(){el('vrNote').hidden=false})}else el('vrNote').hidden=false;
+function vrSay(t){var n=el('vrNote');n.hidden=false;n.textContent=t}
 vrBtn.onclick=function(){
   if(xr){xr.end();return}
+  vrSay('Asking the headset to start VR...');
   setView('tour');renderer.xr.enabled=true;
   navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']}).then(function(sess){
-    xr=sess;renderer.xr.setReferenceSpaceType('local-floor');renderer.xr.setSession(sess);vrBtn.textContent='Exit VR';
-    sess.addEventListener('end',function(){xr=null;renderer.xr.enabled=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);vrBtn.textContent='Enter VR';resize()})
-  }).catch(function(e){renderer.xr.enabled=false;el('vrNote').hidden=false;el('vrNote').textContent='Could not start VR: '+e.message})};
+    xr=sess;renderer.xr.setReferenceSpaceType('local-floor');var t0=Date.now();Promise.resolve(renderer.xr.setSession(sess)).then(function(){vrSay('VR started. Left stick moves, right stick turns. Inputs found: '+(sess.inputSources?sess.inputSources.length:0))}).catch(function(e){vrSay('VR started but drawing failed: '+e.message)});vrBtn.textContent='Exit VR';
+    sess.addEventListener('end',function(){vrSay('VR ended after '+Math.round((Date.now()-t0)/1000)+' s.');xr=null;renderer.xr.enabled=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);vrBtn.textContent='Enter VR';resize()})
+  }).catch(function(e){renderer.xr.enabled=false;vrSay('Could not start VR: '+e.message)})};
 function prerun(){for(var i=0;i<260;i++)simStep(0.05)}
 reset();readTheme();drawStops();prerun();resize();setView(window.GUIDE_VIEW||'3d');
 if(window.__spacersTest)window.__spacers={S:function(){return S},simStep:simStep,exportMap:exportMap,setView:setView,refresh:refresh};
