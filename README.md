@@ -85,3 +85,5 @@ Adapters:
 ## DXF
 
 In the Lab, Import a floor plan also accepts an ASCII `.dxf` (straight walls). Export has Download walls as DXF. Code is in `public/js/dxf.js`, tests in `server/test_dxf.js`.
+
+The Lab Phone walk card shows a QR code for the phone page using the laptop network address (`GET /api/addresses`), so scanning it with the phone camera opens the page. The QR library is `public/js/vendor/qrcode.js` (qrcode-generator 1.4.4, MIT).
