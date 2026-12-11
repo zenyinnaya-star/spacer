@@ -86,3 +86,10 @@
 		if (!location.hash) window.scrollTo(0, 0);
 	}
 })();
+(function () {
+	var n = document.querySelector(".topnav");
+	if (!n) return;
+	function f() { n.classList.toggle("scrolled", window.scrollY > 4); }
+	addEventListener("scroll", f, { passive: true });
+	f();
+})();

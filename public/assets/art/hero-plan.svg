@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 460" role="img" aria-label="Two cars and a drone drawing a floor plan">
+<defs>
+<pattern id="d" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.2" fill="#1d78d6" opacity=".25"/></pattern>
+<linearGradient id="fl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6eef8"/></linearGradient>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#0e1a2b" flood-opacity=".16"/></filter>
+</defs>
+<rect width="640" height="460" fill="url(#d)"/>
+<g filter="url(#sh)"><rect x="40" y="50" width="560" height="350" rx="14" fill="url(#fl)"/></g>
+<g fill="none" stroke="#2a3d5e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+<path d="M40 64a14 14 0 0 1 14-14H600v350H54a14 14 0 0 1-14-14V64"/>
+<path d="M40 200V64M40 290V386" stroke="none"/>
+<path d="M180 50V150M180 210V400"/><path d="M180 150H110M180 270H40"/><path d="M180 270H300M360 270H440M440 270V400M440 50V180M440 240V270"/>
+<path d="M300 130V200M300 130H400M300 200H360"/>
+</g>
+<g fill="#ffffff" stroke="#fff" stroke-width="10"><path d="M40 205V250M118 400H150M520 400H570" stroke="#e6eef8"/></g>
+<g font-family="Inter,system-ui,sans-serif" font-size="12" font-weight="700" fill="#5a6b82" letter-spacing=".08em"><text x="52" y="236">ENTRANCE</text><text x="500" y="388">EXIT</text><text x="200" y="100">STORAGE</text><text x="472" y="110">COLD ROOM</text></g>
+<!-- R1 -->
+<path id="p1" d="M70 232 H112 V90 H146 V330 H320 V360 H410" pathLength="100" fill="none" stroke="#12a36b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="100" stroke-dashoffset="100" opacity=".9"><animate attributeName="stroke-dashoffset" values="100;0;0;100" keyTimes="0;.8;.95;1" dur="11s" repeatCount="indefinite"/></path>
+<!-- R2 -->
+<path id="p2" d="M560 90 H500 V150 H560 V300 H480 V232 H400 V300 H330" pathLength="100" fill="none" stroke="#e8890c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="100" stroke-dashoffset="100" opacity=".9"><animate attributeName="stroke-dashoffset" values="100;0;0;100" keyTimes="0;.8;.95;1" dur="11s" repeatCount="indefinite"/></path>
+<g><circle r="30" fill="#12a36b" opacity=".16"><animate attributeName="r" values="22;38;22" dur="1.6s" repeatCount="indefinite"/></circle><rect x="-11" y="-8" width="22" height="16" rx="4" fill="#12a36b"/><circle r="3.5" cy="-1" fill="#fff"/>
+<animateMotion dur="11s" keyPoints="0;1;1;0" keyTimes="0;.8;.95;1" calcMode="linear" repeatCount="indefinite"><mpath href="#p1"/></animateMotion></g>
+<g><circle r="30" fill="#e8890c" opacity=".16"><animate attributeName="r" values="38;22;38" dur="1.6s" repeatCount="indefinite"/></circle><rect x="-11" y="-8" width="22" height="16" rx="4" fill="#e8890c"/><circle r="3.5" cy="-1" fill="#fff"/>
+<animateMotion dur="11s" keyPoints="0;1;1;0" keyTimes="0;.8;.95;1" calcMode="linear" repeatCount="indefinite"><mpath href="#p2"/></animateMotion></g>
+<!-- drone -->
+<g><ellipse cx="0" cy="22" rx="9" ry="3" fill="#0e1a2b" opacity=".12"/>
+<g stroke="#7b4be2" stroke-width="2" fill="none"><path d="M-10 -8L10 8M10 -8L-10 8"/></g><circle r="4" fill="#7b4be2"/>
+<g fill="#7b4be2" opacity=".45"><circle cx="-10" cy="-8" r="6"/><circle cx="10" cy="-8" r="6"/><circle cx="-10" cy="8" r="6"/><circle cx="10" cy="8" r="6"/></g>
+<animateMotion dur="14s" repeatCount="indefinite" path="M90 130 C 220 70 420 70 540 130 S 420 380 300 320 S 120 190 90 130"/></g>
+<g font-family="Inter,system-ui,sans-serif" font-size="11" font-weight="800"><rect x="48" y="412" width="96" height="26" rx="13" fill="#0e1a2b"/><circle cx="64" cy="425" r="4" fill="#12a36b"><animate attributeName="opacity" values="1;.2;1" dur="1.4s" repeatCount="indefinite"/></circle><text x="74" y="429" fill="#fff">LIVE MAP</text><text x="156" y="429" fill="#5a6b82" font-weight="700">simulated</text></g>
+</svg>
