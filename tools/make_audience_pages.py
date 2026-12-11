@@ -43,6 +43,9 @@ for k, (name, tag, intro, steps, no) in P.items():
 						<p class="lede2">{e(intro)}</p>
 						<p><a class="btn solid" href="lab.html#for={k}">Open the Lab for this path</a> <a class="btn ghost" href="start.html">Change who I am</a></p>
 					</section>
+					<section class="card span12 banner">
+						<img src="assets/img/audience-{k}.jpg" alt="" width="1200" height="672" loading="lazy" />
+					</section>
 					<section class="card span8">
 						<h2>What you will do</h2>
 						<ol class="plain">
