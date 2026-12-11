@@ -13,6 +13,8 @@ const { WebSocketServer } = require("ws");
 const { Mapper } = require("./mapper");
 const dbm = require("./db");
 const nav = require("./nav");
+const { checkMap } = require("./mapcheck");
+const Dxf = require("../public/js/dxf");
 const { DroneLayer } = require("./drone");
 const { PhoneTrack } = require("./phone");
 const { spawn } = require("node:child_process");
@@ -357,6 +359,15 @@ function exportMap(q, res) {
 	res.end(JSON.stringify(out));
 }
 
+/** Wall cells as an ASCII DXF in metres (layer A-WALL, y up). Hearth's "Import plan" reads this as walls. */
+function exportDxf(res) {
+	const rows = Array.from({ length: mapper.H }, (_, y) => Array.from(mapper.known.slice(y * mapper.W, (y + 1) * mapper.W), v => (v === 2 ? "#" : ".")).join(""));
+	const segs = Dxf.gridToSegments(rows, mapper.cell);
+	if (!segs.length) return json(res, 409, { error: "no walls mapped yet" });
+	res.writeHead(200, { "content-type": "application/dxf", "content-disposition": `attachment; filename="spacer-mission-${String(mission.id).padStart(3, "0")}-walls.dxf"` });
+	res.end(Dxf.toDxf(segs, "A-WALL"));
+}
+
 /* ---------- replay and routing ---------- */
 function replay(q, res) {
 	const id = resolveMission(q.get("mission")),
@@ -475,6 +486,8 @@ const server = makeServer(async (req, res) => {
 		if (req.method === "GET" && p === "/api/missions") return json(res, 200, db.q.missions.all());
 		if (req.method === "GET" && p === "/api/readings") return exportReadings(url.searchParams, res);
 		if (req.method === "GET" && p === "/api/map.json") return exportMap(url.searchParams, res);
+		if (req.method === "GET" && p === "/api/map.dxf") return exportDxf(res);
+		if (req.method === "GET" && p === "/api/map/check") return json(res, 200, checkMap(mapper));
 		if (req.method === "POST" && (p === "/api/readings" || p === "/api/heartbeat") && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });
 		if (req.method === "GET" && p === "/api/replay") return replay(url.searchParams, res);
 		if (req.method === "POST" && p === "/api/drone/telemetry" && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });
