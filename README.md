@@ -63,6 +63,7 @@ Adapters:
 ## Tools
 
 - `tools/make_props.py` builds the Blender models (crate, shelf, desk, chair, plant) into `public/assets/models/props.glb`. The Lab loads them in the 3D view and tour. Object names come from the simulation, not from a recognizer.
+- `tools/blender/` builds the warehouse, the two cars and the drone in Blender (`spacer_scene.py`), bakes the lighting and exports `public/models/*.glb` (`export_models.py`); `render_previews.py` makes still pictures. The Lab shows the warehouse in the 3D view and Tour on level C only, and the car and drone models in every view. In Tour and VR, a demo patrol keeps them moving when no mapping run is active; it is decoration, not mapping data. Textures (`public/textures/`) and the voice clip (`public/audio/mapping.mp3`) were generated with Higgsfield. Not tried on a headset.
 - `tools/make_report.py` makes a one-page PDF from a map exported with the Lab's "Copy map JSON".
 - `tools/blender_build.py` builds a 3D scene (GLB or .blend, optional fly-through render) from the same JSON. The GLB export is tested; the render is not.
 

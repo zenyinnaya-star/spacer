@@ -405,7 +405,7 @@ function route(b, res) {
 }
 
 /* ---------- http ---------- */
-const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".mp4": "video/mp4", ".ico": "image/x-icon" };
+const MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".mp4": "video/mp4", ".mp3": "audio/mpeg", ".jpg": "image/jpeg", ".glb": "model/gltf-binary", ".ico": "image/x-icon" };
 const json = (res, code, obj) => {
 	res.writeHead(code, { "content-type": "application/json" });
 	res.end(JSON.stringify(obj));

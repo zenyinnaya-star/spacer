@@ -84,3 +84,8 @@ a.b { display: inline-flex; align-items: center; text-decoration: none; }
 .lab-side .card.fold:not(.open) > :not(h2) { display: none !important; }
 .lab-side .card.fold:not(.open) { padding-block: 12px; gap: 0; }
 .lab-side .card.fold > h2:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+
+/* demo patrol and model messages over the 3D stage */
+.labnotes { position: absolute; left: 12px; right: 12px; top: 58px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; pointer-events: none; }
+.labnotes p { margin: 0; padding: 6px 10px; border-radius: 8px; background: rgba(14, 26, 43, 0.85); color: #ffd76a; font-size: 13px; }
+.labnotes p[hidden] { display: none; }
