@@ -133,6 +133,9 @@
 								<label for="clickMode">Click the map to</label>
 								<select id="clickMode"><option value="none">do nothing</option><option value="stops">add or remove delivery stops</option><option value="edit">add or remove a shelf</option></select>
 							</div>
+							<div class="row"><button class="b" id="undoEdit" type="button" disabled>Undo shelf change</button><button class="b" id="redoEdit" type="button" disabled>Redo</button></div>
+							<div class="row"><button class="b" id="checkMap" type="button">Check the map</button></div>
+							<pre id="checkOut">Checks what the cars have mapped: cut-off areas, tight corners, open edges.</pre>
 						</section>
 
 						<section class="card">
@@ -270,6 +273,7 @@
 		<script src="js/vendor/GLTFLoader.js"></script>
 		<script src="js/vendor/qrcode.js"></script>
 		<script src="js/dxf.js"></script>
+		<script src="js/mapcheck.js"></script>
 		<script src="js/lab.js"></script>
 		<script src="js/motion.js"></script>
 		<script src="js/nav.js"></script>

@@ -36,7 +36,7 @@ function blocked(cx,cy){return cx<0||cy<0||cx>=W||cy>=H||truth[cy*W+cx]!==0}
 var S,noise=0.2,speed=2,droneOn=true,src='sdk',view='3d',heatOn=false;
 function newRobot(id,x,y,color){return{id:id,color:color,x:x,y:y,heading:0,alive:true,path:[],target:null,dist:0,status:'exploring',rays:new Float32Array(NR),hits:new Uint8Array(NR),trail:[],trailT:0}}
 function reset(){
-  route=null;autoPlanned=false;if(typeof clearRouteDraw==='function'&&routeLines)clearRouteDraw();
+  editLog=[];redoLog=[];route=null;autoPlanned=false;if(typeof clearRouteDraw==='function'&&routeLines)clearRouteDraw();
   S={t:0,running:true,done:false,L:new Float32Array(N),hm:new Float32Array(N),meas:new Uint8Array(N),heat:new Float32Array(N),
     robots:[newRobot('R1',1.5,4.5,'--r1'),newRobot('R2',22.5,14.5,'--r2')],scanT:0,planT:0,
     drone:{x:0.5,y:1.5,alt:3.4,wp:[],status:'idle'},dirty:true,teleT:0};
@@ -44,7 +44,7 @@ function reset(){
   ys.forEach(function(yy){var a=flip?23.5:0.5,b=flip?0.5:23.5;S.drone.wp.push([a,yy],[b,yy]);flip=!flip});
   S.drone.x=0.5;S.drone.y=1.5;S.drone.status='sweeping';
   S.robots.forEach(function(r){scan(r)});
-  setRun(true);updKill();
+  setRun(true);updKill();if(typeof el==='function')updUndo();
 }
 function isOcc(i){return S.L[i]>0.9}
 function isFree(i){return S.L[i]<-0.5}
@@ -620,17 +620,33 @@ function ui2(){
   el('vOut').textContent='Mapping : '+Math.round(v.manualH).toLocaleString('en-US')+' h by hand -> '+Math.round(v.robotH).toLocaleString('en-US')+' h robot ('+money(v.mapSave)+')\n'+
    'Delivery: '+Math.round(v.runH).toLocaleString('en-US')+' robot-h saved, 2 robots vs 1, at '+Math.round(v.pct*100)+'% faster ('+money(v.runSave)+')\n'+
    'System  : '+money(v.sys)+' one-off for '+nv('cSites')+' sites\n'+'Sim maps '+v.rate.toFixed(0)+' m² per minute with 2 cars';}
-function editCell(cx,cy){
-  if(cx<=0||cy<=0||cx>=W-1||cy>=H-1)return;
-  var i=cy*W+cx,busy=S.robots.some(function(r){return r.alive&&Math.floor(r.x)===cx&&Math.floor(r.y)===cy})||(cx===depot[0]&&cy===depot[1])||stops.some(function(s){return s[0]===cx&&s[1]===cy});
-  if(busy||truth[i]===1)return;
-  if(truth[i]===0){truth[i]=3;trueH[i]=1.6}else{truth[i]=0;trueH[i]=0}
+var editLog=[],redoLog=[];
+function cellBusy(cx,cy){return S.robots.some(function(r){return r.alive&&Math.floor(r.x)===cx&&Math.floor(r.y)===cy})||(cx===depot[0]&&cy===depot[1])||stops.some(function(s){return s[0]===cx&&s[1]===cy})}
+function applyEdit(cx,cy,val){
+  var i=cy*W+cx;
+  truth[i]=val;trueH[i]=val===3?1.6:0;
   S.L[i]=0;S.meas[i]=0;S.hm[i]=0;countFree();
   S.done=false;S.logged=false;autoPlanned=false;route=null;clearRouteDraw();S.planT=1;
   S.robots.forEach(function(r){if(r.alive&&r.status==='done')r.status='exploring'});
   if(droneOn)S.drone.wp.push([cx+0.5,cy+0.5]);
-  el('run').disabled=false;setRun(true);S.dirty=true;
+  el('run').disabled=false;setRun(true);S.dirty=true;updUndo()}
+function editCell(cx,cy){
+  if(cx<=0||cy<=0||cx>=W-1||cy>=H-1)return;
+  var i=cy*W+cx;
+  if(cellBusy(cx,cy)||truth[i]===1)return;
+  var from=truth[i],to=from===0?3:0;
+  editLog.push({cx:cx,cy:cy,from:from,to:to});redoLog=[];
+  applyEdit(cx,cy,to);
   el('routeOut').textContent='Layout changed. The cars are re-scanning the change, then routes re-plan.'}
+/* undo and redo of shelf edits: each step puts one cell back to what it was */
+function stepEdit(undo){
+  var from=undo?editLog:redoLog,to=undo?redoLog:editLog,e=from[from.length-1];
+  if(!e)return;
+  var val=undo?e.from:e.to;
+  if(val!==0&&cellBusy(e.cx,e.cy)){el('routeOut').textContent='A car or a stop is on that cell now, so the shelf cannot go back yet.';return}
+  from.pop();to.push(e);applyEdit(e.cx,e.cy,val);
+  el('routeOut').textContent=(undo?'Undid':'Redid')+' a shelf change. Routes re-plan.'}
+function updUndo(){el('undoEdit').disabled=!editLog.length;el('redoEdit').disabled=!redoLog.length;el('undoEdit').textContent='Undo shelf change'+(editLog.length?' ('+editLog.length+')':'')}
 var ROOMS=[['Entrance',1,4],['Storage',3,2],['Office',3,7],['Aisle B',13,2],['Cold room',19,7],['Loading bay',20,12],['Exit',22,4]];
 var LV_A=['########################'].concat(Array.apply(null,Array(14)).map(function(){return '#'+new Array(23).join('.')+'#'}),['########################']);
 var LV_B=["########################","#.....#........#.......#","#.....#........#.......#","#..............#.......#","#.....#........#...b...#","#.....#........#.......#","###.####.#######.#######","#.....#........#.......#","#.....#........#.......#","#.....#..p.....#.......#","#"+new Array(23).join('.')+"#","#.....#........#.......#","#.....#........####.####","#.....#.......#........#","#.....#.......#......b.#","########################"];
@@ -717,6 +733,16 @@ function setRun(on){S.running=on;if(!S.done){el('run').textContent=on?'Pause':'R
 function updKill(){var b=el('kill');b.disabled=!S.robots[1].alive;b.textContent=S.robots[1].alive?'Kill R2':'R2 failed'}
 el('plan').onclick=planRoutes;el('roomGo').onclick=function(){goRoom(false)};el('roomWalk').onclick=function(){goRoom(true)};el('roomIn').addEventListener('keydown',function(e){if(e.key==='Enter')goRoom(true)});el('clearStops').onclick=function(){stops=[];route=null;clearRouteDraw();drawStops();el('routeOut').textContent='Click the map to add stops.'};
 el('clickMode').onchange=function(){clickMode=this.value};
+el('undoEdit').onclick=function(){stepEdit(true)};el('redoEdit').onclick=function(){stepEdit(false)};
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key==='z'&&clickMode==='edit'){e.preventDefault();stepEdit(true)}});
+/* map check: same code as the server's /api/map/check, run on what the cars have mapped so far */
+function mappedKnown(){var k=new Uint8Array(N);for(var i=0;i<N;i++)k[i]=isOcc(i)?2:isFree(i)?1:0;return k}
+el('checkMap').onclick=function(){
+  var r=MapCheck.checkMap({W:W,H:H,cell:CS,known:mappedKnown()});
+  var t='Free space '+(r.free_cells*CS*CS).toFixed(1)+' m², '+r.reachable_pct+'% reachable from the main area.\n';
+  t+=r.warnings.length?r.warnings.map(function(w){return '- '+w}).join('\n'):'No problems found.';
+  if(r.pockets.length)t+='\nCut-off at: '+r.pockets.map(function(p){return '('+p.at.x.toFixed(1)+', '+p.at.y.toFixed(1)+') m'}).join('; ');
+  el('checkOut').textContent=t};
 el('run').onclick=function(){if(!S.done)setRun(!S.running)};
 el('bReset2').onclick=function(){el('reset').click()};
 el('reset').onclick=function(){reset();readTheme();prerun();S.dirty=true;el('run').disabled=false};
