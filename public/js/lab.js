@@ -678,6 +678,13 @@ function exportDxf(){var rows=[];for(var y=0;y<H;y++){var r='';for(var x=0;x<W;x
   return Dxf.toDxf(Dxf.gridToSegments(rows,CS),'A-WALL')}
 window.__exportDxf=exportDxf;
 el('dxfDown').onclick=function(){var t=exportDxf(),b=new Blob([t],{type:'application/dxf'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spacers-walls.dxf';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);el('dxfMsg').textContent='Saved. Walls only: shelves, desks and crates are left out.'};
+
+/* ---------- phone walk card: address and live status ---------- */
+(function(){var u=el('phoneUrl'),o=el('phoneLive');if(!u||!o)return;
+  u.textContent=location.origin+'/phone.html'+(location.protocol==='https:'?'':'  (needs https: run npm run start:https)');
+  function poll(){fetch('/api/phone/path').then(function(r){return r.json()}).then(function(p){
+    o.textContent=p.connected?'Phone connected ('+(p.mode==='simulated'?'simulated walk':'phone sensors')+'): '+p.steps+' steps, '+p.distance_m.toFixed(1)+' m.':(p.points?'Phone idle. Last walk: '+p.steps+' steps, '+p.distance_m.toFixed(1)+' m.':'No phone connected yet.')}).catch(function(){})}
+  poll();setInterval(poll,2500)})();
 /* ---------- guided path per visitor type (start.html links here as lab.html#for=NAME) ---------- */
 function spot(id){var e=el(id);if(!e)return;var c=e.closest('.card')||e;if(c.classList.contains('fold')){c.classList.add('open');var hh=c.querySelector('h2');if(hh)hh.setAttribute('aria-expanded','true')}c.hidden=false;c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('spot');setTimeout(function(){c.classList.remove('spot')},2200)}
 function showStage(){var st=document.querySelector('.stagecard');if(st)st.scrollIntoView({behavior:'smooth',block:'start'})}
@@ -716,8 +723,9 @@ var GUIDES={
   ['Watch the map build','The cars and drone are simulated. Nothing here is a real measurement.',function(){showStage();setView('3d')}],
   ['Take the tour','Move with the arrow keys or the on-screen pad.',function(){showStage();setView('tour')}],
   ['Find a room','Type a room name and let it walk you there.',function(){spot('roomIn')}],
+  ['Walk with your phone','Open the phone page on your phone, tap Start walking and watch your path appear here and on the dashboard.',function(){spot('phoneUrl')}],
   ['Put on a headset','Open the VR panel and walk inside the building on a Meta Quest 2.',function(){spot('vrBtn')}]],
-  no:'Everything is simulated until real robots are connected. VR has not been tried on a headset yet.'}
+  no:'Everything is simulated until real robots are connected. Phone walk tracks your path only, it does not see walls. Phone walk and VR have not been tried on real devices yet.'}
 };
 (function(){
   var m=/for=([a-z]+)/.exec(location.hash),G=m&&GUIDES[m[1]];if(!G)return;
@@ -731,14 +739,14 @@ var GUIDES={
     student:['Guide','Simulation','Mission','Practice','Scoreboard'],
     developer:['Guide','Simulation','Mission','Sensors','Scoreboard','Telemetry','Export'],
     robotics:['Guide','Simulation','Mission','Practice','Sensors','Robots','Scoreboard'],
-    personal:['Guide','Simulation','Mission','Find a room','VR']}[m[1]];
+    personal:['Guide','Simulation','Mission','Find a room','Phone walk','VR']}[m[1]];
   var secs=[].slice.call(document.querySelectorAll('.lab-side > section.card')),all=false;
   function keyOf(sec){var h=sec.querySelector('h2');return h?h.textContent.trim():''}
   function applyShow(){secs.forEach(function(sec){var k=keyOf(sec),keep=all||sec.id==='guide'||SHOW.some(function(n){return k.toLowerCase().indexOf(n.toLowerCase())===0});sec.hidden=!keep});
     el('guideAll').textContent=all?'Show only my panels':'Show all panels'}
   el('guideAll').onclick=function(){all=!all;applyShow()};applyShow();
   /* progressive disclosure: guide and mission open, everything else one click away */
-  var OPEN=['Guide','Mission'].concat({architect:['Import a floor plan'],business:['Delivery routes'],student:['Practice'],developer:['Telemetry'],robotics:['Practice'],personal:['VR (Meta Quest 2)']}[m[1]]||[]);
+  var OPEN=['Guide','Mission'].concat({architect:['Import a floor plan'],business:['Delivery routes'],student:['Practice'],developer:['Telemetry'],robotics:['Practice'],personal:['Phone walk']}[m[1]]||[]);
   secs.forEach(function(sec){var h=sec.querySelector('h2');if(!h||sec.id==='guide')return;
     sec.classList.add('fold');h.tabIndex=0;h.setAttribute('role','button');
     var k=keyOf(sec);if(OPEN.indexOf(k)>-1)sec.classList.add('open');h.setAttribute('aria-expanded',sec.classList.contains('open'));
