@@ -39,6 +39,7 @@ for k, (name, tag, intro, steps, no) in P.items():
 					<section class="card span12 titlebar">
 						<p class="eyebrow">For {e(name.lower())}</p>
 						<h1 class="h1s">{e(tag)}</h1>
+						<img class="motif" src="assets/art/emblem-{k}.svg" alt="" width="200" height="200" />
 						<p class="lede2">{e(intro)}</p>
 						<p><a class="btn solid" href="lab.html#for={k}">Open the Lab for this path</a> <a class="btn ghost" href="start.html">Change who I am</a></p>
 					</section>
