@@ -61,6 +61,8 @@ const call = (method, path, body) => new Promise((res, rej) => {
 		ok(r.status === 200 && r.body.ack, "POST telemetry accepted");
 		r = await call("POST", "/api/phone/telemetry", { pose: { x: "no" } });
 		ok(r.status === 400, "POST bad telemetry gives 400, got " + r.status);
+		r = await call("GET", "/api/addresses");
+		ok(r.status === 200 && r.body.port === port && Array.isArray(r.body.ips) && r.body.protocol === "http", "addresses endpoint");
 		r = await call("GET", "/api/phone/path");
 		ok(r.status === 200 && r.body.steps === 3 && r.body.connected, "GET path shows the walk");
 	} catch (e) { fails++; console.log("FAIL http", e.message); }

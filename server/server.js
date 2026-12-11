@@ -467,6 +467,11 @@ const server = makeServer(async (req, res) => {
 		if (req.method === "POST" && p === "/api/drone/telemetry") return json(res, 200, ingestDrone(await readBody(req)));
 		if (req.method === "POST" && p === "/api/phone/telemetry" && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });
 		if (req.method === "POST" && p === "/api/phone/telemetry") return json(res, 200, phone.ingest(await readBody(req)));
+		if (req.method === "GET" && p === "/api/addresses") {
+			const ips = [];
+			for (const list of Object.values(require("os").networkInterfaces())) for (const a of list || []) if (a.family === "IPv4" && !a.internal) ips.push(a.address);
+			return json(res, 200, { protocol: TLS ? "https" : "http", port: CFG.port, ips });
+		}
 		if (req.method === "GET" && p === "/api/phone/path") return json(res, 200, phone.state());
 		if (req.method === "POST" && p === "/api/drone/import") return json(res, 200, importFlight(await readBody(req)));
 		if (req.method === "GET" && p === "/api/drone/heights") return json(res, 200, { cell_mm: CFG.cellMm, width: CFG.width, height: CFG.height, ...drone.state(), heights: drone.heights() });

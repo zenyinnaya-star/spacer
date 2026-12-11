@@ -680,8 +680,18 @@ window.__exportDxf=exportDxf;
 el('dxfDown').onclick=function(){var t=exportDxf(),b=new Blob([t],{type:'application/dxf'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spacers-walls.dxf';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);el('dxfMsg').textContent='Saved. Walls only: shelves, desks and crates are left out.'};
 
 /* ---------- phone walk card: address and live status ---------- */
-(function(){var u=el('phoneUrl'),o=el('phoneLive');if(!u||!o)return;
-  u.textContent=location.origin+'/phone.html'+(location.protocol==='https:'?'':'  (needs https: run npm run start:https)');
+(function(){var u=el('phoneUrl'),o=el('phoneLive'),qc=el('phoneQr');if(!u||!o)return;
+  function drawQr(text){if(!qc||typeof qrcode==='undefined')return;var q=qrcode(0,'M');q.addData(text);q.make();var n=q.getModuleCount(),g=qc.getContext('2d'),pad=4,k=Math.floor(qc.width/(n+pad*2));
+    var off=Math.floor((qc.width-k*n)/2);g.fillStyle='#fff';g.fillRect(0,0,qc.width,qc.height);g.fillStyle='#000';
+    for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c))g.fillRect(off+c*k,off+r*k,k,k)}
+  window.__drawQr=drawQr;
+  var local=/^(localhost|127\.|\[::1\])/.test(location.hostname);
+  function show(url,note){u.textContent=url+(note||'');drawQr(url)}
+  var base=location.origin;
+  if(!local)show(base+'/phone.html',location.protocol==='https:'?'':'  (needs https: run npm run start:https)');
+  else fetch('/api/addresses').then(function(r){return r.json()}).then(function(a){
+    if(a.ips&&a.ips.length)show(a.protocol+'://'+a.ips[0]+':'+a.port+'/phone.html',(a.protocol==='https'?'':'  (needs https: run npm run start:https)')+(a.ips.length>1?'  (other addresses: '+a.ips.slice(1).join(', ')+')':''));
+    else u.textContent='No network address found. Connect the laptop to Wi-Fi.'}).catch(function(){u.textContent=base+'/phone.html'});
   function poll(){fetch('/api/phone/path').then(function(r){return r.json()}).then(function(p){
     o.textContent=p.connected?'Phone connected ('+(p.mode==='simulated'?'simulated walk':'phone sensors')+'): '+p.steps+' steps, '+p.distance_m.toFixed(1)+' m.':(p.points?'Phone idle. Last walk: '+p.steps+' steps, '+p.distance_m.toFixed(1)+' m.':'No phone connected yet.')}).catch(function(){})}
   poll();setInterval(poll,2500)})();
