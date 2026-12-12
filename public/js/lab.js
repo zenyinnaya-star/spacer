@@ -191,10 +191,15 @@ floor.rotation.x=-Math.PI/2;floor.position.set(CX,0,CZ);scene.add(floor);
 var boxGeo=new THREE.BoxGeometry(1,1,1);boxGeo.translate(0,0.5,0);
 var walls=new THREE.InstancedMesh(boxGeo,new THREE.MeshLambertMaterial({color:0xffffff}),N);
 walls.instanceMatrix.setUsage(THREE.DynamicDrawUsage);walls.setColorAt(0,new THREE.Color(1,1,1));walls.count=0;walls.frustumCulled=false;scene.add(walls);
-/* ---------- Blender prop models (labels come from the simulation; a real classifier would set them) ---------- */
+/* ---------- prop models (labels come from the simulation; a real classifier would set them) ---------- */
 var PT={2:'crate',3:'shelf',4:'desk',5:'chair',6:'plant'},protos={},propObjs={},propsReady=false;
-if(THREE.GLTFLoader){new THREE.GLTFLoader().load('assets/models/props.glb',function(g){
-  g.scene.children.forEach(function(c){protos[c.name]=c});propsReady=true;S&&(S.dirty=true)},undefined,function(){propsReady=false})}
+/* The props are a JSON scene (assets/scenes/props.json) built here in the browser: no modelling program to run or import.
+   ?props=glb loads the old Blender file instead, and it is also the fallback if the JSON cannot be read. */
+function propsFromGlb(){if(THREE.GLTFLoader){new THREE.GLTFLoader().load('assets/models/props.glb',function(g){
+  g.scene.children.forEach(function(c){protos[c.name]=c});propsReady=true;S&&(S.dirty=true)},undefined,function(){propsReady=false})}}
+if(/[?&]props=glb/.test(location.search)||!window.SceneJson||!window.fetch)propsFromGlb();
+else fetch('assets/scenes/props.json').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(doc){
+  var made=SceneJson.buildPrefabs(THREE,doc);Object.keys(made).forEach(function(k){protos[k]=made[k]});propsReady=true;S&&(S.dirty=true)}).catch(propsFromGlb);
 function syncProps(){
   if(!propsReady)return;
   for(var i=0;i<N;i++){var t=PT[truth[i]],cur=propObjs[i];

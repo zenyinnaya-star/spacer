@@ -1,4 +1,7 @@
 """
+SUPERSEDED: the Lab now builds these props from public/assets/scenes/props.json in the browser (no Blender needed).
+Kept only as the original recipe and for ?props=glb.
+
 Builds the prop models used by the Lab (crate, shelf, desk, chair, plant) and exports one GLB.
 Each prop fits a 0.5 m x 0.5 m map cell, base on the floor, real height.
 

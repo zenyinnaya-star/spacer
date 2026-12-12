@@ -1,0 +1,563 @@
+{
+ "format": "spacer-scene",
+ "version": 1,
+ "units": "metres, y up, base of each prefab on y = 0",
+ "about": "Prop models for the Lab, one map cell (0.5 m) each. Converted from tools/make_props.py. Colours are shown exactly as written: the Lab's renderer does no colour conversion, so these match the old Blender look.",
+ "materials": {
+  "wood": "#9e7347",
+  "cardboard": "#c79e66",
+  "cardboard2": "#b28a57",
+  "steel": "#8c99ad",
+  "blue": "#3373cc",
+  "white": "#ebedf2",
+  "dark": "#262b38",
+  "pot": "#bf6640",
+  "leaf": "#339952",
+  "leaf2": "#47b261",
+  "soil": "#402e1f"
+ },
+ "prefabs": {
+  "crate": {
+   "parts": [
+    {
+     "shape": "box",
+     "size": [
+      0.48,
+      0.1,
+      0.48
+     ],
+     "at": [
+      0,
+      0.05,
+      0
+     ],
+     "material": "wood"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.44,
+      0.34,
+      0.44
+     ],
+     "at": [
+      0,
+      0.27,
+      0
+     ],
+     "material": "cardboard"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.38,
+      0.3,
+      0.38
+     ],
+     "at": [
+      0,
+      0.59,
+      0
+     ],
+     "material": "cardboard2",
+     "turn": 0.15
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.45,
+      0.345,
+      0.06
+     ],
+     "at": [
+      0,
+      0.27,
+      0
+     ],
+     "material": "white"
+    }
+   ]
+  },
+  "shelf": {
+   "parts": [
+    {
+     "shape": "box",
+     "size": [
+      0.035,
+      1.6,
+      0.035
+     ],
+     "at": [
+      -0.22,
+      0.8,
+      0.21
+     ],
+     "material": "steel"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.035,
+      1.6,
+      0.035
+     ],
+     "at": [
+      -0.22,
+      0.8,
+      -0.21
+     ],
+     "material": "steel"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.035,
+      1.6,
+      0.035
+     ],
+     "at": [
+      0.22,
+      0.8,
+      0.21
+     ],
+     "material": "steel"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.035,
+      1.6,
+      0.035
+     ],
+     "at": [
+      0.22,
+      0.8,
+      -0.21
+     ],
+     "material": "steel"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.5,
+      0.03,
+      0.46
+     ],
+     "at": [
+      0,
+      0.08,
+      0
+     ],
+     "material": "blue"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.5,
+      0.03,
+      0.46
+     ],
+     "at": [
+      0,
+      0.58,
+      0
+     ],
+     "material": "blue"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.5,
+      0.03,
+      0.46
+     ],
+     "at": [
+      0,
+      1.08,
+      0
+     ],
+     "material": "blue"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.5,
+      0.03,
+      0.46
+     ],
+     "at": [
+      0,
+      1.56,
+      0
+     ],
+     "material": "blue"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.2,
+      0.22,
+      0.3
+     ],
+     "at": [
+      -0.1,
+      0.2,
+      0
+     ],
+     "material": "cardboard"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.18,
+      0.3,
+      0.26
+     ],
+     "at": [
+      0.12,
+      0.25,
+      0
+     ],
+     "material": "cardboard2"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.3,
+      0.24,
+      0.3
+     ],
+     "at": [
+      0,
+      0.72,
+      0
+     ],
+     "material": "cardboard"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.16,
+      0.2,
+      0.3
+     ],
+     "at": [
+      0.14,
+      1.2,
+      0
+     ],
+     "material": "white"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.2,
+      0.26,
+      0.24
+     ],
+     "at": [
+      -0.12,
+      1.22,
+      0
+     ],
+     "material": "cardboard2"
+    }
+   ]
+  },
+  "desk": {
+   "parts": [
+    {
+     "shape": "box",
+     "size": [
+      0.5,
+      0.04,
+      0.5
+     ],
+     "at": [
+      0,
+      0.72,
+      0
+     ],
+     "material": "wood"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.04,
+      0.7,
+      0.04
+     ],
+     "at": [
+      -0.22,
+      0.35,
+      0.22
+     ],
+     "material": "dark"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.04,
+      0.7,
+      0.04
+     ],
+     "at": [
+      -0.22,
+      0.35,
+      -0.22
+     ],
+     "material": "dark"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.04,
+      0.7,
+      0.04
+     ],
+     "at": [
+      0.22,
+      0.35,
+      0.22
+     ],
+     "material": "dark"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.04,
+      0.7,
+      0.04
+     ],
+     "at": [
+      0.22,
+      0.35,
+      -0.22
+     ],
+     "material": "dark"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.4,
+      0.14,
+      0.4
+     ],
+     "at": [
+      0,
+      0.6,
+      0
+     ],
+     "material": "steel"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.3,
+      0.2,
+      0.03
+     ],
+     "at": [
+      0,
+      0.86,
+      0.1
+     ],
+     "material": "dark"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.04,
+      0.1,
+      0.04
+     ],
+     "at": [
+      0,
+      0.78,
+      0.1
+     ],
+     "material": "dark"
+    }
+   ]
+  },
+  "chair": {
+   "parts": [
+    {
+     "shape": "box",
+     "size": [
+      0.36,
+      0.05,
+      0.36
+     ],
+     "at": [
+      0,
+      0.45,
+      0
+     ],
+     "material": "blue"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.035,
+      0.43,
+      0.035
+     ],
+     "at": [
+      -0.15,
+      0.215,
+      0.15
+     ],
+     "material": "dark"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.035,
+      0.43,
+      0.035
+     ],
+     "at": [
+      -0.15,
+      0.215,
+      -0.15
+     ],
+     "material": "dark"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.035,
+      0.43,
+      0.035
+     ],
+     "at": [
+      0.15,
+      0.215,
+      0.15
+     ],
+     "material": "dark"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.035,
+      0.43,
+      0.035
+     ],
+     "at": [
+      0.15,
+      0.215,
+      -0.15
+     ],
+     "material": "dark"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.36,
+      0.4,
+      0.04
+     ],
+     "at": [
+      0,
+      0.7,
+      0.17
+     ],
+     "material": "blue"
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.04,
+      0.12,
+      0.04
+     ],
+     "at": [
+      0,
+      0.52,
+      0.17
+     ],
+     "material": "dark"
+    }
+   ]
+  },
+  "plant": {
+   "parts": [
+    {
+     "shape": "cylinder",
+     "radius": 0.13,
+     "height": 0.26,
+     "at": [
+      0,
+      0.13,
+      0
+     ],
+     "material": "pot"
+    },
+    {
+     "shape": "cylinder",
+     "radius": 0.115,
+     "height": 0.02,
+     "at": [
+      0,
+      0.27,
+      0
+     ],
+     "material": "soil"
+    },
+    {
+     "shape": "cylinder",
+     "radius": 0.018,
+     "height": 0.55,
+     "at": [
+      0,
+      0.545,
+      0
+     ],
+     "material": "leaf"
+    },
+    {
+     "shape": "sphere",
+     "radius": 0.17,
+     "at": [
+      0,
+      0.88,
+      0
+     ],
+     "material": "leaf"
+    },
+    {
+     "shape": "sphere",
+     "radius": 0.12,
+     "at": [
+      0.1,
+      0.72,
+      -0.04
+     ],
+     "material": "leaf2"
+    },
+    {
+     "shape": "sphere",
+     "radius": 0.12,
+     "at": [
+      -0.09,
+      0.66,
+      0.05
+     ],
+     "material": "leaf2"
+    },
+    {
+     "shape": "sphere",
+     "radius": 0.1,
+     "at": [
+      0.02,
+      0.98,
+      -0.1
+     ],
+     "material": "leaf2"
+    }
+   ]
+  }
+ }
+}
