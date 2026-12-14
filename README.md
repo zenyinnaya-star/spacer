@@ -39,7 +39,7 @@ New in this version:
 
 Other endpoints: `POST /api/heartbeat`, `POST /api/mission/new`, `POST /api/mission/command {pause|resume|stop}`, `GET /api/state`, `/api/missions`, `/api/map.json`, `/api/readings?mission=&car=&from=&to=&format=csv|json` (JSON includes car paths). Live updates: WebSocket `/ws`.
 
-A car with no reading for 3 s shows as lost. Pi client: `pi/car_client.py` — ABRA kit hardware edition (2x 28BYJ-48 + ULN2003 differential drive, SG90 pans the HC-SR04, step-count odometry). Edit the config block at the top (SERVER, CAR_ID, WHEEL_D, TRACK_W, BENCH). `BENCH=True` runs a hardware self-test and exits; `BENCH=False` explores. Wiring and power: `pi/HARDWARE.md`. Stdlib only on the car (urllib + gpiod); no requests needed.
+A car with no reading for 3 s shows as lost. Pi client: `pi/car_client.py` — ABRA kit hardware edition (2x 28BYJ-48 + ULN2003 differential drive, SG90 pans the HC-SR04, step-count odometry). Set the server address and car id from the environment (`SPACER_SERVER=http://<laptop-ip>:3000 CAR_ID=R2 SPACER_BENCH=0 python3 pi/car_client.py`) or edit the config block at the top (WHEEL_D, TRACK_W and the rest). The kit has no battery gauge, so the car reports battery as n/a and the low-battery stop is off until you add one. No IMU is used. `python3 pi/dry_run.py` tests the safety logic with no hardware. `BENCH=True` runs a hardware self-test and exits; `BENCH=False` explores. Wiring and power: `pi/HARDWARE.md`. Stdlib only on the car (urllib + gpiod); no requests needed.
 
 ## Drone connector
 

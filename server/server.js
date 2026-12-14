@@ -38,6 +38,15 @@ const mapper = new Mapper(CFG);
 const drone = new DroneLayer(CFG);
 const phone = new PhoneTrack();
 const PROBLEMS_FILE = process.env.PROBLEMS_FILE || path.join(__dirname, "..", "data", "problems.jsonl");
+const ingestHits = new Map(); // "ip|bucket" -> recent request times, per-client limit on the car/sensor input routes
+function tooMany(req, bucket, max) { // true when this client sent more than max requests to this bucket in the last minute
+	const key = (req.socket.remoteAddress || "?") + "|" + bucket, now = Date.now();
+	const a = (ingestHits.get(key) || []).filter(t => now - t < 60000);
+	a.push(now); ingestHits.set(key, a);
+	if (ingestHits.size > 2000) for (const [k, v] of ingestHits) if (!v.length || now - v[v.length - 1] > 60000) ingestHits.delete(k);
+	return a.length > max;
+}
+const LIMIT_READINGS = Number(process.env.LIMIT_READINGS) || 300, LIMIT_OBSERVATIONS = Number(process.env.LIMIT_OBSERVATIONS) || 60; // per client per minute; a car sends about 40
 let aiHits = [], probHits = []; // times of recent /api/command calls, for a simple rate limit
 let mission = null; // { id, startedMs, state: running|paused|stopped, expected, history: [] }
 const robots = new Map(); // car_id -> state
@@ -522,6 +531,8 @@ const server = makeServer(async (req, res) => {
 		if (req.method === "GET" && p === "/api/map.json") return exportMap(url.searchParams, res);
 		if (req.method === "GET" && p === "/api/map.dxf") return exportDxf(res);
 		if (req.method === "GET" && p === "/api/map/check") return json(res, 200, checkMap(mapper));
+		if (req.method === "POST" && (p === "/api/readings" || p === "/api/heartbeat" || p === "/api/drone/telemetry") && tooMany(req, "readings", LIMIT_READINGS)) return json(res, 429, { error: "Too many requests. Slow down." });
+		if (req.method === "POST" && p === "/api/observations" && tooMany(req, "observations", LIMIT_OBSERVATIONS)) return json(res, 429, { error: "Too many requests. Slow down." });
 		if (req.method === "POST" && (p === "/api/readings" || p === "/api/heartbeat" || p === "/api/observations") && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });
 		if (req.method === "GET" && p === "/api/replay") return replay(url.searchParams, res);
 		if (req.method === "POST" && p === "/api/drone/telemetry" && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });

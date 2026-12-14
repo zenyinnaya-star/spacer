@@ -30,7 +30,7 @@ Each source type has a ceiling (`car`/`drone` 0.25, `vacuum` 0.4, `phone-lidar`/
 `GET /api/state`, `/api/missions`, `/api/readings?...`, `/api/map.json`, `/api/map.dxf`, `/api/map/check`, `/api/replay?...`, `/api/drone/heights`, `/api/drone/flight`. `POST /api/route` plans routes. Live: WebSocket on the same host.
 
 ## Status of this API
-Early. Not versioned beyond observation `v:1`, no OpenAPI file, no rate limit on the readings routes, one shared key. All demo data is simulated. Owner id 9 is used for observation sources, so the dashboard may colour them as "other".
+Early. Not versioned beyond observation `v:1`, no OpenAPI file, one shared key. The input routes are limited per client: 300 requests a minute on readings, heartbeat and drone telemetry, 60 on observations (change with the `LIMIT_READINGS` and `LIMIT_OBSERVATIONS` environment variables); over the limit you get HTTP 429. All demo data is simulated. Owner id 9 is used for observation sources, so the dashboard may colour them as "other".
 
 ## Test without hardware
 `npm run simulate` posts fake car readings to a running server. Replace it with your own sender; the server cannot tell the difference.

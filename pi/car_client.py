@@ -30,10 +30,12 @@ import urllib.request
 sys.setswitchinterval(0.001)  # default 5ms GIL slice can stall a stepper thread mid-move; 1ms is cheap insurance
 
 # ---------------- config: edit here ----------------
-SERVER = "http://10.0.0.207:3000"  # Mac home-LAN IP, npm start in /Users/yuki/Documents/spacer
-CAR_ID = "R1"  # R2 on the second car
-API_KEY = ""  # must match server API_KEY env if set
-BENCH = True  # True = hardware self-test then exit; False = full exploration loop
+# Each of these can be set from the environment instead of editing the file (so one file works on any network):
+#   SPACER_SERVER=http://192.168.1.50:3000  CAR_ID=R2  SPACER_API_KEY=...  SPACER_BENCH=0
+SERVER = os.environ.get("SPACER_SERVER", "http://10.0.0.207:3000")  # laptop running `npm start`; use its LAN or hotspot IP
+CAR_ID = os.environ.get("CAR_ID", "R1")  # R2 on the second car
+API_KEY = os.environ.get("SPACER_API_KEY", "")  # must match server API_KEY env if set
+BENCH = os.environ.get("SPACER_BENCH", "1") not in ("0", "false", "no")  # True = hardware self-test then exit; False = full exploration loop
 
 TRIG_PIN = 23  # BCM, HC-SR04 TRIG
 ECHO_PIN = 24  # BCM, HC-SR04 ECHO via 1k/2k divider
@@ -66,7 +68,7 @@ MAX_FAILS = 3  # consecutive POST fails before printing; actual stop is wall-tim
 LINK_LOSS_S = 5.0  # s without a successful POST -> stop motors (real cycle ~1.6s: 3 cycles; server lostMs=3000 flickers earlier, that's cosmetic)
 STOP_MM = 120  # closer than this in front -> e-stop + back away
 SLOW_MM = 300  # slow below this
-LOW_BATTERY = 15  # percent (no gauge in kit: battery_percent()=100, never fires)
+LOW_BATTERY = 15  # percent; only checked when battery_percent() returns a number (the kit has no gauge, so it returns None and the check is skipped)
 STUCK_S = 4.0  # no movement this long while driving -> reverse+turn
 STUCK_MOVE_M = 0.008  # m per cycle below which we count as not moving (slow creep 0.92cm/s x 1s drive = 0.92cm clears it; spins count via rotation)
 MAX_DISTANCE_M = 200.0  # stop after this far in one run
@@ -268,11 +270,9 @@ def get_pose():
 
 
 def battery_percent():
-	return 100  # no ADC gauge in kit; LOW_BATTERY safety never fires (documented)
-
-
-def read_imu():
-	raise NotImplementedError("no IMU in kit")
+	"""None = no gauge fitted. Do not invent a number: the dashboard shows a dash and the low-battery stop is skipped.
+	If you add an ADC (e.g. ADS1115 on a voltage divider), return a 0-100 value here and the stop starts working."""
+	return None
 
 
 # ---------------- driving (Zabdiel's follow + spin hysteresis) ----------------
@@ -345,7 +345,7 @@ def main():
 			reason = "server unreachable"
 		elif command != "go":
 			reason = "server says " + command
-		elif battery < LOW_BATTERY:
+		elif battery is not None and battery < LOW_BATTERY:
 			reason = "low battery"
 		elif driven > MAX_DISTANCE_M:
 			reason = "max distance reached"
