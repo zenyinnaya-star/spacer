@@ -1,0 +1,14 @@
+{
+  "format": "spacer-scene",
+  "version": 1,
+  "note": "One door leaf for a one-cell doorway (0.5 m cell). The hinge is at x = 0; the Lab turns it about the hinge when someone comes near.",
+  "materials": { "leaf": "#8a6a4a", "handle": "#d8d8d8", "frame": "#5c4630" },
+  "prefabs": {
+    "door": { "parts": [
+      { "shape": "box", "at": [0.23, 1.0, 0], "size": [0.46, 2.0, 0.04], "material": "leaf" },
+      { "shape": "box", "at": [0.39, 1.0, 0.04], "size": [0.08, 0.03, 0.05], "material": "handle" },
+      { "shape": "box", "at": [-0.01, 1.0, 0], "size": [0.02, 2.0, 0.07], "material": "frame" },
+      { "shape": "box", "at": [0.47, 1.0, 0], "size": [0.02, 2.0, 0.07], "material": "frame" }
+    ] }
+  }
+}

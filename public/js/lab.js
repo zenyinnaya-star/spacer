@@ -977,15 +977,85 @@ vrBtn.onclick=function(){audioInit();if(AC&&AC.state==='suspended')AC.resume();
   }).catch(function(e){renderer.xr.enabled=false;vrSay('Could not start VR: '+e.message)})};
 function prerun(){for(var i=0;i<260;i++)simStep(0.05)}
 reset();readTheme();drawStops();prerun();resize();setView(window.GUIDE_VIEW||'3d');
+
+/* ---------- taken from Hearth: wiring layer and x-ray, doors that open, counts and cost, typed commands, plain words ---------- */
+var extras={wire:false,data:false,xray:false},svcDoc=null,svcGroup=null,catDoc=null,doorProto=null,doorObjs=[],doorSig='',xrayDone=null;
+function getJSON(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()})}
+function svcSync(){if(!svcGroup)return;svcGroup.visible=level==='C'&&(extras.wire||extras.data);svcGroup.children.forEach(function(m){m.visible=m.name==='electrical'?extras.wire:extras.data});S.dirty=true}
+if(window.Services&&window.fetch)getJSON('assets/scenes/services.json').then(function(d){if(Services.validate(d).length)throw 0;svcDoc=d;svcGroup=Services.build(THREE,d);svcGroup.visible=false;scene.add(svcGroup);svcSync()}).catch(function(){el('wireOut').textContent='The wiring file could not be loaded.'});
+if(window.Counts&&window.fetch)getJSON('assets/catalogue.json').then(function(d){catDoc=d}).catch(function(){el('countOut').textContent='The price list (assets/catalogue.json) could not be loaded, so nothing can be priced.'});
+if(window.SceneJson&&window.fetch)getJSON('assets/scenes/doors.json').then(function(d){doorProto=SceneJson.buildPrefabs(THREE,d).door;doorSig=''}).catch(function(){});
+function setXray(on){extras.xray=on;el('xrayOn').checked=on;xrayDone=null;S.dirty=true}
+function applyXray(){
+  var on=extras.xray,mats=[walls.material];if(WH.walls)WH.walls.traverse(function(o){if(o.isMesh)mats.push(o.material)});
+  mats.forEach(function(m){m.transparent=on;m.opacity=on?0.22:1;m.depthWrite=!on;m.needsUpdate=true});xrayDone=on+':'+(WH.walls?1:0)}
+function wallSig(){var h=level;for(var i=0;i<N;i++)if(truth[i]===1)h+=i+',';return h}
+function buildDoors(){
+  doorObjs.forEach(function(d){scene.remove(d.g)});doorObjs=[];
+  if(!doorProto||!window.Counts)return;
+  Counts.doorways({W:W,H:H,cells:truth}).forEach(function(d){
+    var g=new THREE.Group(),cx=(d.cx+0.5)*CS,cz=(d.cy+0.5)*CS;g.add(doorProto.clone());
+    if(d.axis==='x'){g.position.set(cx-CS/2+0.02,0,cz);g.userData.base=0}else{g.position.set(cx,0,cz-CS/2+0.02);g.userData.base=-Math.PI/2}
+    g.rotation.y=g.userData.base;g.userData.open=0;scene.add(g);doorObjs.push({g:g,cx:cx,cz:cz})})}
+function extrasFrame(dt){
+  var key=extras.xray+':'+(WH.walls?1:0);if(xrayDone!==key)applyXray();
+  if(extras.xray){ceil.visible=false;if(WH.upper)WH.upper.visible=false}
+  if(svcGroup&&svcGroup.visible!==(level==='C'&&(extras.wire||extras.data)))svcSync();
+  var sg=doorProto?wallSig():'';if(sg!==doorSig){doorSig=sg;buildDoors()}
+  var who=[];rMesh.forEach(function(m){if(m.visible)who.push([m.position.x,m.position.z])});if(view==='tour')who.push([me.x,me.z]);
+  doorObjs.forEach(function(d){
+    var near=who.some(function(p){return Math.hypot(p[0]-d.cx,p[1]-d.cz)<0.85});
+    d.g.userData.open+=((near?1:0)-d.g.userData.open)*Math.min(1,dt*6);
+    d.g.rotation.y=d.g.userData.base+d.g.userData.open*1.75;d.g.visible=view!=='flat'})}
+el('wireOn').onchange=function(){extras.wire=this.checked;svcSync()};
+el('dataOn').onchange=function(){extras.data=this.checked;svcSync()};
+el('xrayOn').onchange=function(){setXray(this.checked)};
+el('checkWiring').onclick=function(){
+  var out=el('wireOut');
+  if(level!=='C'){out.textContent='The example wiring is drawn for map C only.';return}
+  if(!svcDoc){out.textContent='The wiring file is not loaded yet.';return}
+  var r=Services.check(svcDoc,{W:W,H:H,cells:truth}),t=Services.tally(svcDoc),lines=[];
+  lines.push(r.problems.length?r.problems.length+' problem'+(r.problems.length>1?'s':'')+':':'No problems found.');
+  r.problems.forEach(function(p){lines.push(' - '+p)});
+  Object.keys(r.loads).forEach(function(k){var l=r.loads[k];lines.push(k+' '+svcDoc.circuits[k].label+': '+l.watts+' W of '+l.limit+' W ('+l.pct+'%)')});
+  lines.push('Cable: '+t.metres.electrical.toFixed(0)+' m electrical, '+t.metres.data.toFixed(0)+' m network.');
+  out.textContent=lines.join('\n')};
+function countsNow(){var c=Counts.count({W:W,H:H,cell:CS,cells:truth});return{c:c,p:Counts.priced(c,svcDoc&&level==='C'?Services.tally(svcDoc):null,catDoc,el('cCont').value===''?null:nv('cCont'))}}
+el('countBtn').onclick=function(){
+  if(!catDoc){el('countOut').textContent='The price list is not loaded.';return}
+  var n=countsNow(),c=n.c;
+  el('countOut').textContent='Floor '+c.floor_m2.toFixed(1)+' m², wall '+c.wall_m.toFixed(1)+' m, aisles '+c.aisle_m.toFixed(1)+' m, doorways '+c.door+'\n'+Counts.text(n.p)+(level==='C'?'':'\n(The wiring is not counted: the example wiring is for map C only.)')};
+el('countCsv').onclick=function(){if(!catDoc)return;var t=Counts.csv(countsNow().p);navigator.clipboard&&navigator.clipboard.writeText(t).then(function(){el('countOut').textContent='Copied as CSV.'},function(){el('countOut').textContent=t})};
+el('areaUse').onclick=function(){var a=Math.round(Counts.count({W:W,H:H,cell:CS,cells:truth}).floor_m2);el('cArea').value=a;el('countOut').textContent='The savings estimate now uses '+a+' m², this map\'s floor area.'};
+function runCommand(cmd){
+  if(/Shelf$/.test(cmd.type)){
+    var r=Commands.apply({W:W,H:H,cells:truth},cmd,cellBusy);
+    if(!r.ok)return r.error;
+    r.changes.forEach(function(ch){editLog.push({cx:ch.cx,cy:ch.cy,from:ch.from,to:ch.to});applyEdit(ch.cx,ch.cy,ch.to)});redoLog=[];updUndo();
+    el('routeOut').textContent='Layout changed. The cars are re-scanning the change, then routes re-plan.';
+    return(cmd.type==='addShelf'?'Added a shelf.':cmd.type==='removeShelf'?'Removed the shelf.':'Moved the shelf (two undo steps).')}
+  if(cmd.type==='showLayer'){var id=cmd.layer==='data'?'dataOn':'wireOn';el(id).checked=cmd.on;extras[cmd.layer==='data'?'data':'wire']=cmd.on;svcSync();return(cmd.on?'Showing':'Hiding')+' the '+(cmd.layer==='data'?'network cables':'wiring')+(level==='C'?'.':'. The example wiring is only drawn on map C.')}
+  if(cmd.type==='xray'){setXray(cmd.on);return'X-ray '+(cmd.on?'on.':'off.')}
+  if(cmd.type==='goTo'||cmd.type==='routeTo'){el('roomIn').value=cmd.room;goRoom(cmd.type==='goTo');return el('roomOut').textContent}
+  return'Not a command I know.'}
+function doCommandText(){
+  var t=el('cmdIn').value,r=Commands.parse(t,{rooms:ROOMS.map(function(x){return x[0]}),cell:CS}),out=el('cmdOut');
+  if(r.error){out.textContent=r.error+'\nTry: '+r.examples.slice(0,4).join(' · ');return}
+  out.textContent=r.commands.map(runCommand).join('\n');el('cmdIn').value=''}
+el('cmdRun').onclick=doCommandText;el('cmdIn').addEventListener('keydown',function(e){if(e.key==='Enter')doCommandText()});
+el('plainOn').onchange=function(){Words.apply(this.checked)};Words.apply(true);
 if(window.__spacersTest)window.__spacers={S:function(){return S},simStep:simStep,exportMap:exportMap,setView:setView,refresh:refresh,me:me,
   scene3d:function(){return{warehouse:whOn(),parts:whCount,cars:carParts.filter(Boolean).length,drone:!!droneParts,failed:modelFails.slice(),
     triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,ghost:ghost.map(function(g){return g&&{x:g.x,y:g.y,open:!truth[Math.floor(g.y)*W+Math.floor(g.x)]}})}}};
+if(window.__spacers){window.__spacers.doors=function(){return doorObjs.map(function(d){return{x:+d.cx.toFixed(2),z:+d.cz.toFixed(2),open:+d.g.userData.open.toFixed(2),visible:d.g.visible}})};
+  window.__spacers.xray=function(){var b=[];if(WH.walls)WH.walls.traverse(function(o){if(o.isMesh)b.push(o.material.opacity)});return{walls:walls.material.opacity,baked:b,ceil:ceil.visible}};
+  window.__spacers.wiring=function(){return svcGroup?{visible:svcGroup.visible,layers:svcGroup.children.map(function(m){return m.name+':'+m.visible})}:null}}
 var last=performance.now(),acc=0,uiT=0,refT=0;
 function frame(now){
   var dt=Math.min(0.1,(now-last)/1000);last=now;
   if(S.running&&!S.done){acc+=dt*speed;while(acc>=0.05){simStep(0.05);acc-=0.05}}
   refT+=dt;if(S.dirty&&refT>0.15){refT=0;refresh()}
-  stepPatrol(dt);updWalls(dt);sync(dt);placeCamera(dt);vrAudio(dt);
+  stepPatrol(dt);updWalls(dt);extrasFrame(dt);sync(dt);placeCamera(dt);vrAudio(dt);
   uiT+=dt;if(uiT>0.25){uiT=0;ui();el('tele').textContent=teleText()}
   renderer.render(scene,camera);}
 refresh();ui();el('tele').textContent=teleText();renderer.setAnimationLoop(frame);
