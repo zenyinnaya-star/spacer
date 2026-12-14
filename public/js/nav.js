@@ -12,7 +12,7 @@
 	var FOR = [
 		["for-architect.html", "Architects", "Turn a floor plan into a walkable 3D space"],
 		["for-business.html", "Business", "Delivery routes and a savings estimate"],
-		["for-robotics.html", "Robotics", "Any robot or drone, one shared map"],
+		["for-robotics.html", "Robotics", "Coming soon", true],
 		["for-developer.html", "Developers", "The message format and the API"],
 		["for-student.html", "Students", "Practise exploration logic with a score"],
 		["for-personal.html", "Just curious", "Walk a room with your phone, tour it in VR"]
@@ -30,6 +30,7 @@
 	});
 	h += '<div class="tn-drop' + (isFor ? " on" : "") + '"><button type="button" class="tn-dbtn" aria-expanded="false" aria-haspopup="true">For you<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="tn-menu" role="menu">';
 	FOR.forEach(function (l) {
+		if (l[3]) { h += '<span class="tn-locked" role="menuitem" aria-disabled="true"><b>' + esc(l[1]) + ' <em>locked</em></b><small>' + esc(l[2]) + "</small></span>"; return; }
 		h += '<a role="menuitem" href="' + l[0] + '"' + (l[0] === path ? ' aria-current="page"' : "") + "><b>" + esc(l[1]) + "</b><small>" + esc(l[2]) + "</small></a>";
 	});
 	h += "</div></div>";

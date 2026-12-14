@@ -2045,3 +2045,10 @@ html.mo .rail nav a:hover { transform: translateX(3px) scale(1.06); }
 .phone {
 	grid-column: 1 / -1;
 }
+
+/* Locked "coming soon" items */
+.soon{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--line,#e3e8ef);color:var(--muted,#5b6778);vertical-align:middle}
+.persona.locked{opacity:.6;cursor:not-allowed}
+.persona.locked:hover{transform:none;box-shadow:none;border-color:inherit}
+.tn-locked{display:block;padding:8px 12px;opacity:.55;cursor:not-allowed}
+.tn-locked em{font-style:normal;font-size:10px;font-weight:800;text-transform:uppercase;margin-left:6px}
