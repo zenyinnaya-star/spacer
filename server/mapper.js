@@ -34,9 +34,10 @@ class Mapper {
 	 * Evidence per cell, so one noisy echo cannot draw a wall that later readings contradict.
 	 * A hit adds 2, a ray passing through subtracts 1. Score >= 2 means wall.
 	 */
-	observe(i, hit, own) {
+	observe(i, hit, own, w = 1) {
 		if (i < 0) return;
-		const sc = hit ? Math.min(8, this.score[i] + 2) : Math.max(-4, this.score[i] - 1);
+		// w is how much the source is trusted (1 = a normal car echo, up to 4). A stronger source moves the score further.
+		const sc = hit ? Math.min(8, this.score[i] + 2 * w) : Math.max(-4, this.score[i] - w);
 		this.score[i] = sc;
 		const prev = this.known[i],
 			next = sc >= 2 ? 2 : 1;

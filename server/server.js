@@ -15,6 +15,7 @@ const dbm = require("./db");
 const nav = require("./nav");
 const Ai = require("./ai");
 const Problems = require("./problems");
+const Observations = require("./observations");
 const { checkMap } = require("./mapcheck");
 const Dxf = require("../public/js/dxf");
 const { DroneLayer } = require("./drone");
@@ -521,7 +522,7 @@ const server = makeServer(async (req, res) => {
 		if (req.method === "GET" && p === "/api/map.json") return exportMap(url.searchParams, res);
 		if (req.method === "GET" && p === "/api/map.dxf") return exportDxf(res);
 		if (req.method === "GET" && p === "/api/map/check") return json(res, 200, checkMap(mapper));
-		if (req.method === "POST" && (p === "/api/readings" || p === "/api/heartbeat") && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });
+		if (req.method === "POST" && (p === "/api/readings" || p === "/api/heartbeat" || p === "/api/observations") && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });
 		if (req.method === "GET" && p === "/api/replay") return replay(url.searchParams, res);
 		if (req.method === "POST" && p === "/api/drone/telemetry" && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });
 		if (req.method === "POST" && p === "/api/drone/telemetry") return json(res, 200, ingestDrone(await readBody(req)));
@@ -540,6 +541,11 @@ const server = makeServer(async (req, res) => {
 		if (req.method === "GET" && p === "/api/drone/heights") return json(res, 200, { cell_mm: CFG.cellMm, width: CFG.width, height: CFG.height, ...drone.state(), heights: drone.heights() });
 		if (req.method === "GET" && p === "/api/drone/flight") return json(res, 200, { mission: mission.id, messages: db.q.droneFlight.all(resolveMission(url.searchParams.get("mission")) ?? mission.id).map(r => JSON.parse(r.msg)) });
 		if (req.method === "POST" && p === "/api/route") return route(await readBody(req), res);
+		if (req.method === "POST" && p === "/api/observations") { // any source, one standard message (see docs/API.md)
+			const v = Observations.validate(await readBody(req));
+			if (v.error) return json(res, 400, { error: v.error });
+			return json(res, 200, { ack: true, mission_id: mission.id, ...Observations.apply(mapper, v.ok) });
+		}
 		if (req.method === "POST" && p === "/api/readings") return json(res, 200, ingestReading(await readBody(req)));
 		if (req.method === "POST" && p === "/api/heartbeat") {
 			const b = await readBody(req);
