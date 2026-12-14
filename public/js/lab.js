@@ -370,7 +370,7 @@ function refresh(){
 var dressG=null,dressSig='',dressTried=false;
 function syncDress(){
   if(!window.Dress||!window.Dxf||!window.SceneJson)return false;
-  var sig=0,i;for(i=0;i<N;i++)if(truth[i]===1)sig=(sig*31+i+1)%1000000007;sig=sig+':'+W+'x'+H;
+  var sig=0,i;for(i=0;i<N;i++)if(truth[i]===1)sig=(sig*31+i+1)%1000000007;sig=sig+':'+W+'x'+H+':'+el('m3Wall').value;
   if(sig===dressSig)return !!dressG;
   dressSig=sig;if(dressG){scene.remove(dressG);dressG=null}
   try{var rows=[];for(var y=0;y<H;y++){var r='';for(var x=0;x<W;x++)r+=truth[y*W+x]===1?'#':'.';rows.push(r)}
@@ -378,7 +378,7 @@ function syncDress(){
     if(!res||!res.doc||SceneJson.validate(res.doc).length)return false;
     res.doc.place=res.doc.place.filter(function(p){return p.prefab!=='floor'});
     var g=SceneJson.buildScene(THREE,res.doc);g.position.set(res.frame.x0-res.frame.m,0,H*CS-res.frame.y1-res.frame.m);
-    g.visible=false;scene.add(g);dressG=g;S.dirty=true}catch(e){dressG=null}
+    if(window.Surfaces)Surfaces.apply(THREE,g,{walls:el('m3Wall').value,floor:'plain'});g.visible=false;scene.add(g);dressG=g;S.dirty=true}catch(e){dressG=null}
   return !!dressG}
 function updWalls(dt){
   var k=Math.min(1,dt*8);
@@ -890,7 +890,9 @@ function m3Show(segs,thick,label,fname){
   if(m3.scene){m3.scene.traverse(function(o){if(o.geometry)o.geometry.dispose()})}
   m3.scene=new THREE.Scene();m3.r.setClearColor(0xf2f4f8,1);
   m3.scene.add(new THREE.HemisphereLight(0xffffff,0x8892a6,0.85));var sun=new THREE.DirectionalLight(0xffffff,0.7);sun.position.set(-4,10,6);m3.scene.add(sun);
-  m3.scene.add(SceneJson.buildScene(THREE,res.doc));
+  var mg=SceneJson.buildScene(THREE,res.doc);m3.scene.add(mg);
+  if(dress&&window.Surfaces){Surfaces.apply(THREE,mg,{walls:el('m3Wall').value,floor:el('m3Floor').value});
+    m3.r.shadowMap.enabled=false;if(el('m3Shadow').checked)Surfaces.lights(THREE,m3.scene,m3.r,mg,{x0:0,z0:0,x1:res.size[0],z1:res.size[1]})}
   m3.tgt=new THREE.Vector3(res.size[0]/2,0.8,res.size[1]/2);m3.yaw=0.5;m3.pitch=0.75;m3.dist=Math.max(res.size[0],res.size[1])*1.5+2;m3.obj=SceneJson.toObj(res.doc);m3.name=fname;
   el('m3Obj').disabled=false;m3Draw();
   var st=res.stats,extra=st?' Floor about '+Math.round(st.floorM2)+' m2'+(st.closed?'':' (the outline has a gap, so the floor is a plain slab)')+', '+st.doors+' door frame'+(st.doors===1?'':'s')+', '+st.lights+' lights'+(st.shelves||st.crates?', and '+st.shelves+' example shelves and '+st.crates+' example crates that are not from your drawing.':'.'):'';
@@ -898,7 +900,7 @@ function m3Show(segs,thick,label,fname){
 function autoModel(){
   try{if(planKind==='dxf'&&lastDxf){m3Show(lastDxf.segments,0.12,'DXF',el('dxfFile').files[0]&&el('dxfFile').files[0].name.replace(/\.dxf$/i,'')||'drawing');return}
     if(planRows)m3Show(Dxf.gridToSegments(planRows,CS),CS,'Picture','floor-plan')}catch(e){el('m3Out').textContent='Could not build the 3D model: '+e.message}}
-el('m3Dress').onchange=el('m3Props').onchange=function(){if(el('m3').hidden===false)autoModel()};
+el('m3Dress').onchange=el('m3Props').onchange=el('m3Wall').onchange=el('m3Floor').onchange=el('m3Shadow').onchange=function(){if(el('m3').hidden===false)autoModel()};
 el('m3Dxf').onclick=function(){if(lastDxf)m3Show(lastDxf.segments,0.12,'DXF',el('dxfFile').files[0]&&el('dxfFile').files[0].name.replace(/\.dxf$/i,'')||'drawing')};
 el('m3Map').onclick=function(){var rows=[];for(var y=0;y<H;y++){var r='';for(var x=0;x<W;x++)r+=truth[y*W+x]===1?'#':'.';rows.push(r)}m3Show(Dxf.gridToSegments(rows,CS),CS,'Current map','spacer-map')};
 el('m3Obj').onclick=function(){if(!m3.obj)return;var b=new Blob([m3.obj],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=m3.name+'.obj';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)};

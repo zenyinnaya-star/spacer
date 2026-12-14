@@ -200,6 +200,9 @@
 							<h3>3D model, built automatically</h3>
 							<p class="note">Load a CAD drawing (DXF) or a picture above and a 3D model is built here at once. You can turn it around and download it as an OBJ file for Blender or any 3D tool. Walls are 2.4 m tall. A drawing holds lines only, so heights, windows and furniture are not in it.</p>
 							<div class="row"><label for="m3Dress"><input type="checkbox" id="m3Dress" checked /> Dress it: floor that follows the walls, trim, door frames at wall gaps, ceiling lights</label></div>
+							<div class="row"><label for="m3Wall">Walls</label> <select id="m3Wall"><option value="concrete" selected>Concrete</option><option value="brick">Brick</option><option value="plaster">Painted plaster</option><option value="panel">Wood panelling</option><option value="tile">Tile</option><option value="plain">Plain colour</option></select>
+								<label for="m3Floor">Floor</label> <select id="m3Floor"><option value="concrete_lines" selected>Concrete with painted lines</option><option value="concrete">Concrete</option><option value="wood">Wood boards</option><option value="tile">Tile</option><option value="carpet">Carpet</option><option value="plain">Plain colour</option></select></div>
+							<div class="row"><label for="m3Shadow"><input type="checkbox" id="m3Shadow" checked /> Soft shadows</label></div>
 							<div class="row"><label for="m3Props"><input type="checkbox" id="m3Props" checked /> Add example shelves and crates (invented to look like a warehouse, not read from your drawing)</label></div>
 							<div class="row"><button class="b" id="m3Dxf" type="button" disabled>Model of the loaded DXF</button><button class="b" id="m3Map" type="button">Model of the current map</button></div>
 							<canvas id="m3" width="640" height="440" hidden style="width:100%;max-width:340px;border:1px solid var(--line);border-radius:12px;touch-action:none" aria-label="3D model preview, drag to turn, scroll to zoom"></canvas>
@@ -316,6 +319,7 @@
 		<script src="js/mapcheck.js"></script>
 		<script src="js/scenejson.js"></script>
 		<script src="js/dress.js"></script>
+		<script src="js/surfaces.js"></script>
 		<script src="js/services.js"></script>
 		<script src="js/counts.js"></script>
 		<script src="js/commands.js"></script>
