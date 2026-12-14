@@ -1,0 +1,15 @@
+"use strict";
+const assert = require("assert"), fs = require("fs"), os = require("os"), path = require("path");
+const P = require("./problems");
+const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "prob-")), "p.jsonl");
+assert(P.validate(null).error); assert(P.validate({ group: "nope", answers: ["x"] }).error);
+assert(P.validate({ group: "school", answers: ["", "b"] }).error, "first answer required");
+assert(P.validate({ group: "school", answers: ["x"], website: "spam" }).error, "honeypot");
+let v = P.validate({ group: "school", role: " Teacher ", answers: ["a".repeat(5000), "b"], consent: false, contact: "me@x.ca" });
+assert(v.ok && v.ok.role === "Teacher" && v.ok.answers[0].length === 1200 && v.ok.answers.length === 3 && !("contact" in v.ok), "contact dropped without consent");
+v = P.validate({ group: "person", answers: ["a"], consent: true, contact: "me@x.ca" });
+assert(v.ok.contact === "me@x.ca");
+P.save(f, v.ok); P.save(f, v.ok);
+assert.strictEqual(P.list(f).length, 2); assert(P.list(f)[0].at);
+assert.deepStrictEqual(P.list(path.join(os.tmpdir(), "none-" + Date.now())), []);
+console.log("problems tests passed");

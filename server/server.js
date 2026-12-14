@@ -14,6 +14,7 @@ const { Mapper } = require("./mapper");
 const dbm = require("./db");
 const nav = require("./nav");
 const Ai = require("./ai");
+const Problems = require("./problems");
 const { checkMap } = require("./mapcheck");
 const Dxf = require("../public/js/dxf");
 const { DroneLayer } = require("./drone");
@@ -35,7 +36,8 @@ const db = dbm.open(CFG.dbPath);
 const mapper = new Mapper(CFG);
 const drone = new DroneLayer(CFG);
 const phone = new PhoneTrack();
-let aiHits = []; // times of recent /api/command calls, for a simple rate limit
+const PROBLEMS_FILE = process.env.PROBLEMS_FILE || path.join(__dirname, "..", "data", "problems.jsonl");
+let aiHits = [], probHits = []; // times of recent /api/command calls, for a simple rate limit
 let mission = null; // { id, startedMs, state: running|paused|stopped, expected, history: [] }
 const robots = new Map(); // car_id -> state
 const events = []; // newest first, current mission
@@ -480,8 +482,23 @@ const server = makeServer(async (req, res) => {
 	try {
 		if (!p.startsWith("/api/")) return serveStatic(req, res, p);
 		// Key check: all non-GET /api/ calls require the correct X-Api-Key header when API_KEY is set
-		if (CFG.apiKey && req.method !== "GET" && p !== "/api/command") { // /api/command only suggests commands; it changes nothing on the server
+		if (CFG.apiKey && req.method !== "GET" && p !== "/api/command" && p !== "/api/problems") { // /api/command only suggests commands; it changes nothing on the server
 			if (req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong X-Api-Key header" });
+		}
+		if (req.method === "GET" && p === "/api/problems/groups") return json(res, 200, Problems.GROUPS);
+		if (p === "/api/problems" && req.method === "POST") { // public form: small, rate-limited, stored in a local file
+			const now = Date.now(); probHits = probHits.filter(t => now - t < 60000);
+			if (probHits.length >= 10) return json(res, 429, { error: "Too many submissions. Wait a minute." });
+			probHits.push(now);
+			const v = Problems.validate(await readBody(req));
+			if (v.error) return json(res, 400, { error: v.error });
+			Problems.save(PROBLEMS_FILE, v.ok);
+			return json(res, 200, { ok: true });
+		}
+		if (p === "/api/problems" && req.method === "GET") { // reading answers: this computer only, or the API key
+			const a = req.socket.remoteAddress || "", local = a === "127.0.0.1" || a === "::1" || a === "::ffff:127.0.0.1";
+			if (!local && !(CFG.apiKey && req.headers["x-api-key"] === CFG.apiKey)) return json(res, 403, { error: "Only this computer, or the API key, can read submissions." });
+			return json(res, 200, Problems.list(PROBLEMS_FILE));
 		}
 		if (req.method === "GET" && p === "/api/command/status") { const c = Ai.config(process.env); return json(res, 200, { ai: c.on, why: c.on ? "" : c.why }); }
 		if (req.method === "POST" && p === "/api/command") {

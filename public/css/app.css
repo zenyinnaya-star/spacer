@@ -2052,3 +2052,6 @@ html.mo .rail nav a:hover { transform: translateX(3px) scale(1.06); }
 .persona.locked:hover{transform:none;box-shadow:none;border-color:inherit}
 .tn-locked{display:block;padding:8px 12px;opacity:.55;cursor:not-allowed}
 .tn-locked em{font-style:normal;font-size:10px;font-weight:800;text-transform:uppercase;margin-left:6px}
+/* Problem form */
+#pf label{display:block;margin:12px 0 4px}#pf textarea,#pf input[type=text],#pf select{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line,#d5dbe5);border-radius:10px;font:inherit}
+#pf .chk{display:flex;gap:8px;align-items:center}#pf .chk input{width:auto}.hp{position:absolute;left:-9999px;height:0;overflow:hidden}

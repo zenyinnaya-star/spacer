@@ -15,7 +15,8 @@
 		["for-robotics.html", "Robotics", "Coming soon", true],
 		["for-developer.html", "Developers", "The message format and the API"],
 		["for-student.html", "Students", "Practise exploration logic with a score"],
-		["for-personal.html", "Just curious", "Walk a room with your phone, tour it in VR"]
+		["for-personal.html", "Just curious", "Walk a room with your phone, tour it in VR"],
+		["problems.html", "Tell us your problem", "Three questions that decide what we build"]
 	];
 	var isFor = /^for-/.test(path);
 	function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
