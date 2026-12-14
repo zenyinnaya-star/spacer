@@ -365,11 +365,27 @@ function refresh(){
   if(walls.instanceColor)walls.instanceColor.needsUpdate=true;
   drawRooms();S.dirty=false;
 }
+/* Any layout that is not the shipped Blender warehouse (other maps, edited layouts, loaded plans) gets the same dressed
+   look the upload preview makes: wall trim, door frames and ceiling lights. The floor stays the Lab's own, because it carries the map colours. */
+var dressG=null,dressSig='',dressTried=false;
+function syncDress(){
+  if(!window.Dress||!window.Dxf||!window.SceneJson)return false;
+  var sig=0,i;for(i=0;i<N;i++)if(truth[i]===1)sig=(sig*31+i+1)%1000000007;sig=sig+':'+W+'x'+H;
+  if(sig===dressSig)return !!dressG;
+  dressSig=sig;if(dressG){scene.remove(dressG);dressG=null}
+  try{var rows=[];for(var y=0;y<H;y++){var r='';for(var x=0;x<W;x++)r+=truth[y*W+x]===1?'#':'.';rows.push(r)}
+    var res=Dress.dressedScene(Dxf.gridToSegments(rows,CS),{thickness:CS,height:2.5,props:false});
+    if(!res||!res.doc||SceneJson.validate(res.doc).length)return false;
+    res.doc.place=res.doc.place.filter(function(p){return p.prefab!=='floor'});
+    var g=SceneJson.buildScene(THREE,res.doc);g.position.set(res.frame.x0-res.frame.m,0,H*CS-res.frame.y1-res.frame.m);
+    g.visible=false;scene.add(g);dressG=g;S.dirty=true}catch(e){dressG=null}
+  return !!dressG}
 function updWalls(dt){
   var k=Math.min(1,dt*8);
-  var wh=whOn(),tour=view==='tour';
+  var wh=whOn(),tour=view==='tour',dr=!wh&&view!=='flat'&&syncDress();
+  if(dressG)dressG.visible=dr;
   for(var part in WH)WH[part].visible=wh&&(part!=='upper'||tour);
-  walls.visible=!wh;ceil.visible=tour&&!wh;if(wh)scene.fog=null;
+  walls.visible=!wh&&!dr;ceil.visible=tour&&!wh;if(wh)scene.fog=null;
   floor.visible=!wh||heatOn;floor.position.y=wh?0.012:0;floor.material.transparent=wh;floor.material.opacity=wh?0.55:1;
   for(var pi in propObjs)propObjs[pi].visible=!wh&&propShown(+pi);
   for(var n=0;n<occList.length;n++){var i=occList[n],tg=targetH(i,view);curH[i]+=(tg-curH[i])*k;
@@ -1097,7 +1113,7 @@ el('cmdRun').onclick=doCommandText;el('cmdIn').addEventListener('keydown',functi
 el('plainOn').onchange=function(){Words.apply(this.checked)};Words.apply(true);
 if(window.__spacersTest)window.__spacers={S:function(){return S},simStep:simStep,exportMap:exportMap,setView:setView,refresh:refresh,me:me,
   scene3d:function(){return{warehouse:whOn(),parts:whCount,cars:carParts.filter(Boolean).length,drone:!!droneParts,failed:modelFails.slice(),
-    triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,ghost:ghost.map(function(g){return g&&{x:g.x,y:g.y,open:!truth[Math.floor(g.y)*W+Math.floor(g.x)]}})}}};
+    dressed:!!(dressG&&dressG.visible),triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,ghost:ghost.map(function(g){return g&&{x:g.x,y:g.y,open:!truth[Math.floor(g.y)*W+Math.floor(g.x)]}})}}};
 if(window.__spacers){window.__spacers.m3=function(){return{ready:!!m3.r,obj:m3.obj,out:el('m3Out').textContent}};window.__spacers.edit={cell:editCell,val:function(x,y){return truth[y*W+x]},h:function(x,y){return trueH[y*W+x]},undo:stepEdit,count:function(){return editLog.length},level:function(){return level}};window.__spacers.doors=function(){return doorObjs.map(function(d){return{x:+d.cx.toFixed(2),z:+d.cz.toFixed(2),open:+d.g.userData.open.toFixed(2),visible:d.g.visible}})};
   window.__spacers.xray=function(){var b=[];if(WH.walls)WH.walls.traverse(function(o){if(o.isMesh)b.push(o.material.opacity)});return{walls:walls.material.opacity,baked:b,ceil:ceil.visible}};
   window.__spacers.wiring=function(){return svcGroup?{visible:svcGroup.visible,layers:svcGroup.children.map(function(m){return m.name+':'+m.visible})}:null}}
