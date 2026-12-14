@@ -948,7 +948,7 @@ el('dxfDown').onclick=function(){var t=exportDxf(),b=new Blob([t],{type:'applica
     o.textContent=p.connected?'Phone connected ('+(p.mode==='simulated'?'simulated walk':'phone sensors')+'): '+p.steps+' steps, '+p.distance_m.toFixed(1)+' m.':(p.points?'Phone idle. Last walk: '+p.steps+' steps, '+p.distance_m.toFixed(1)+' m.':'No phone connected yet.')}).catch(function(){})}
   poll();setInterval(poll,2500)})();
 /* ---------- guided path per visitor type (start.html links here as lab.html#for=NAME) ---------- */
-function spot(id){var e=el(id);if(!e)return;var c=e.closest('.card')||e;if(c.classList.contains('fold')){c.classList.add('open');var hh=c.querySelector('h2');if(hh)hh.setAttribute('aria-expanded','true')}c.hidden=false;c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('spot');setTimeout(function(){c.classList.remove('spot')},2200)}
+function spot(id){var e=el(id);if(!e)return;var c=e.closest('.card')||e;if(c.classList.contains('fold')){c.classList.add('open');var hh=c.querySelector('h2');if(hh)hh.setAttribute('aria-expanded','true')}if(c.dataset&&c.dataset.adv){var ab=el('advOn');if(ab&&!ab.checked){ab.checked=true;ab.dispatchEvent(new Event('change'))}}c.hidden=false;c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('spot');setTimeout(function(){c.classList.remove('spot')},2200)}
 function showStage(){var st=document.querySelector('.stagecard');if(st)st.scrollIntoView({behavior:'smooth',block:'start'})}
 var GUIDES={
  architect:{t:'For architects and designers',i:'Start from a drawing, then walk through it.',steps:[
@@ -1015,6 +1015,20 @@ var GUIDES={
     function tg(){var o=sec.classList.toggle('open');h.setAttribute('aria-expanded',o)}
     h.onclick=tg;h.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}}});
   var DV={personal:'3d',architect:'3d',business:'3d',student:'flat',robotics:'flat',developer:'3d'}[m[1]];window.GUIDE_VIEW=DV;
+})();
+
+/* Simple or advanced: with no "for me" guide chosen, show only the basics, and let the rest be one tick away. */
+(function(){
+  if(/for=([a-z]+)/.test(location.hash)&&window.GUIDE_VIEW){var r0=el('advRow');if(r0)r0.hidden=true;return}
+  var BASIC=['Simulation','Mission','Import a floor plan','Find a room','Export'],secs=[].slice.call(document.querySelectorAll('.lab-side > section.card')),box=el('advOn');
+  function keyOf(sec){var h=sec.querySelector('h2');return h?h.textContent.trim():''}
+  secs.forEach(function(sec){var h=sec.querySelector('h2');if(!h||sec.id==='guide')return;var k=keyOf(sec);
+    if(BASIC.indexOf(k)<0){sec.dataset.adv='1';sec.classList.add('fold');h.tabIndex=0;h.setAttribute('role','button');h.setAttribute('aria-expanded','false');
+      var tg=function(){var o=sec.classList.toggle('open');h.setAttribute('aria-expanded',o)};h.onclick=tg;h.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tg()}}}});
+  function apply(){var on=box.checked;secs.forEach(function(sec){if(sec.dataset.adv)sec.hidden=!on});try{localStorage.setItem('spacer.lab.adv',on?'1':'0')}catch(e){}}
+  try{box.checked=localStorage.getItem('spacer.lab.adv')==='1'}catch(e){}
+  box.onchange=apply;apply();
+  var oldSpot=window.__spotAdv;
 })();
 el('copyLog').onclick=function(){
   var txt=logCSV(),b=el('copyLog');

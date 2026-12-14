@@ -107,6 +107,7 @@
 					</section>
 
 					<div class="lab-side">
+						<div class="advrow" id="advRow"><label><input type="checkbox" id="advOn" /> Show advanced tools</label><span class="note">Wiring, costs, commands, robots, sensors and more.</span></div>
 						<section class="card guide" id="guide" hidden>
 							<h2 id="guideTitle">Guide</h2>
 							<p class="note" id="guideIntro"></p>
@@ -117,7 +118,8 @@
 
 						<section class="card honest">
 							<h2>Simulation</h2>
-							<p class="note" id="honestNote">Every sensor reading here is simulated. The cars and Raspberry Pis burned, so this lab stands in for them. Objects such as chairs and shelves are built from a JSON scene file in your browser. Their names come from the simulation; a real classifier would set them. The same server message format will take real robots later.</p>
+							<p class="note" id="honestNote">Every sensor reading here is simulated. The cars and Raspberry Pis burned, so this lab stands in for them.</p>
+							<details class="more"><summary>More about this</summary><p class="note">Objects such as chairs and shelves are built from a JSON scene file in your browser. Their names come from the simulation; a real classifier would set them. The same server message format will take real robots later.</p></details>
 							<div class="row"><label><input type="checkbox" id="plainOn" checked /> Plain words (untick for the technical wording)</label></div>
 						</section>
 
@@ -130,7 +132,8 @@
 								<select id="speed" aria-label="Simulation speed"><option value="1">1x</option><option value="2" selected>2x</option><option value="4">4x</option></select>
 							</div>
 							<div class="row"><label><input type="checkbox" id="heat" /> Traffic heat map</label></div>
-							<div class="row">
+							<details class="more"><summary>Edit the layout</summary>
+<div class="row">
 								<label for="clickMode">Click the map to</label>
 								<select id="clickMode"><option value="none">do nothing</option><option value="stops">add or remove delivery stops</option><option value="edit">change the layout</option></select>
 								<select id="editTool" aria-label="What to place"><option value="3">shelf</option><option value="1">wall</option><option value="2">crate</option><option value="4">desk</option><option value="5">chair</option><option value="6">plant</option></select>
@@ -141,6 +144,7 @@
 							<pre id="layoutOut"></pre>
 							<div class="row"><button class="b" id="checkMap" type="button">Check the map</button></div>
 							<pre id="checkOut">Checks what the cars have mapped: cut-off areas, tight corners, open edges.</pre>
+							</details>
 						</section>
 
 						<section class="card">

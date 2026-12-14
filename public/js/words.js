@@ -10,7 +10,7 @@
 		{ sel: "#strat option[value=random]", plain: "Random unexplored edge" },
 		{ sel: "#src option[value=sdk]", plain: "Store-bought drone (knows where it is)" },
 		{ sel: "#src option[value=toy]", plain: "Toy drone (guesses from its video)" },
-		{ sel: "#honestNote", plain: "Everything the sensors report here is simulated. The real cars and their small computers burned, so this lab stands in for them. Objects such as chairs and shelves are built in your browser from a simple text file. Their names come from the simulation; a real system would work them out from what it sees. The same message format will carry real robots later." },
+		{ sel: "#honestNote", plain: "Everything the sensors report here is simulated. The real cars and their small computers burned, so this lab stands in for them." },
 		{ sel: "#droneNote", plain: "The cars only see walls. The drone adds a height for each square, so boxes and shelves drop from the assumed 2.5 m to their real height." }
 	];
 

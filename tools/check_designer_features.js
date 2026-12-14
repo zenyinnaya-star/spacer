@@ -7,7 +7,7 @@ const BASE = process.env.BASE || "http://127.0.0.1:3000";
   await p.addInitScript(() => { window.__spacersTest = true; });
   const ok = (c, m) => console.log(c ? "ok  " : "FAIL", m);
   await p.goto("" + BASE + "/designer.html"); await p.waitForTimeout(1500);
-  await p.click("#tpls button:has-text('Two-bedroom home')"); await p.waitForTimeout(400);
+  await p.click("#tpls button:has-text('Two-bedroom home')"); await p.waitForTimeout(400); await p.evaluate(() => { window.__designer.adv(true); document.querySelectorAll("details.sec").forEach(d => d.open = true); });
   // sun
   const a = await p.evaluate(() => [window.__designer.sunAngles(51, 11, 12), window.__designer.sunAngles(51, 5, 12), window.__designer.sunAngles(51, 5, 0)]);
   ok(a[0].el > 10 && a[0].el < 20, "Calgary Dec noon sun ~15.5 deg: " + a[0].el.toFixed(1)); ok(a[1].el > 58 && a[1].el < 66, "June noon ~62: " + a[1].el.toFixed(1)); ok(a[2].el < 0, "midnight sun down");

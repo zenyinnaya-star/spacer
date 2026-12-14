@@ -84,3 +84,7 @@ Designer panel "Checks" (`public/js/checks.js`). Pick a pack, set your own numbe
 - **Plumbing and mechanical:** wet fixtures close together, clear space in front of toilets, a range hood by each stove, and a rough pipe length estimate.
 
 These are planning aids. Each pack names the kind of standard it is loosely inspired by (CSA Z8000, the Canadian Electrical Code, the National Plumbing Code of Canada) but is **not a compliance check**: the numbers are starting values you set, not the codes' numbers, and sizing (watts, breakers, pipes, vents, ducts) is left to a professional. Tests: `server/test_checks.js`, plus a browser run.
+
+## Simple and advanced
+
+Both pages start simple. The Lab shows five panels (Simulation, Mission, Import a floor plan, Find a room, Export) and tucks the layout editing and long notes into "Edit the layout" and "More about this". A "Show advanced tools" tick adds the rest (wiring, counts and cost, commands, practice, sensors, robots, scoreboard, VR, savings, routes, telemetry, phone walk), each folded to one line. The Designer shows Selected, Edit and Save and open; the "Advanced tools" tick adds sunlight, route check, checks, before and after, and sharing. The choice is remembered per browser. If you opened the Lab from a "for me" guide, that guide's own panel list is used instead.

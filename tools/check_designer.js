@@ -5,6 +5,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
   p.on("pageerror", e => errs.push(e.message)); p.on("console", m => { if (m.type() === "error") errs.push(m.text()); });
   await p.addInitScript(() => { window.__spacersTest = true; if(!sessionStorage.getItem('c')){localStorage.clear();sessionStorage.setItem('c','1')} });
   await p.goto("" + (process.env.BASE || "http://127.0.0.1:3000") + "/designer.html"); await p.waitForTimeout(1500);
+  if (await p.isVisible("#start")) { await p.click("#tpls button:has-text('Empty room')"); await p.waitForTimeout(400); }
   const D = () => p.evaluate(() => ({ n: window.__designer.count(), it: window.__designer.items(), sel: window.__designer.selected(), ov: window.__designer.overlaps() }));
   const ok = (c, m) => console.log(c ? "ok  " : "FAIL", m);
   await p.evaluate(() => window.__designer.setView(1.5)); await p.waitForTimeout(300);
@@ -30,7 +31,7 @@ const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
   await p.keyboard.press("d"); ok((await D()).n === 3, "D duplicates"); await p.keyboard.press("Delete"); ok((await D()).n === 2, "Delete removes");
   // lamp: wall item keeps its height
   await p.fill("#q", "wall_sconce"); await p.click("#list button"); pt = await p.evaluate(() => window.__designer.project(1, 1)); await p.mouse.click(pt.x, pt.y); d = await D(); ok(Math.abs(d.it[2].y - 1.7) < 0.2 || d.it[2].y > 1, "wall light placed at its height " + d.it[2].y);
-  const doc = await p.evaluate(() => window.__designer.doc()); ok(doc.place.length === 3 && doc.place.some(x => x.locked === undefined), "export has 3 placements");
+  const doc = await p.evaluate(() => window.__designer.doc()); ok(doc.place.filter(x => !/^structure_/.test(x.prefab || x.name || "")).length === 3 && doc.place.some(x => x.locked === undefined), "export has 3 placements");
   const re = await p.evaluate(doc => { const okk = window.__designer.load(JSON.stringify(doc)); return [okk, window.__designer.count()]; }, doc); ok(re[0] && re[1] === 3, "re-open own export");
   const bad = await p.evaluate(() => window.__designer.load('{"format":"nope"}')); ok(bad === false, "bad file refused");
   await p.reload(); await p.waitForTimeout(1200); ok((await D()).n === 3, "autosave survives reload");
