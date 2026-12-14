@@ -8,7 +8,7 @@ M = {  # materials
  "blue": "#3373cc", "white": "#ebedf2", "offwhite": "#d8dbe2", "dark": "#262b38", "black": "#15171d", "grey": "#9aa1ad", "lightGrey": "#c7ccd5",
  "red": "#c4403a", "orange": "#e0842e", "yellow": "#e5c23a", "green": "#3f9a55", "leaf": "#339952", "leaf2": "#47b261", "pot": "#bf6640", "soil": "#402e1f",
  "fabric": "#6f86a8", "fabric2": "#b5695c", "fabric3": "#8f9a82", "bed": "#e6e1d6", "pillow": "#f3efe6", "glass": "#a9d4e6", "screen": "#1b2a3a",
- "porcelain": "#f2f3f5", "tile": "#d7e3e8", "rubber": "#2a2a2e", "concrete": "#b4b7bd", "skin": "#d9b08c", "water": "#7bb8d6", "paper": "#f4f1e8",
+ "porcelain": "#f2f3f5", "tile": "#d7e3e8", "rubber": "#2a2a2e", "concrete": "#b4b7bd", "skin": "#d9b08c", "cardboard2": "#b28a57", "water": "#7bb8d6", "paper": "#f4f1e8",
 }
 
 def box(w, h, d, x, y, z, m, turn=None):  # y = bottom of the box
@@ -325,6 +325,11 @@ add("electrical", "solar_panel_pair", [box(1.7, 0.04, 1.0, -0.9, 1.0, 0, "blue")
 add("electrical", "smoke_detector", [cyl(0.06, 0.03, 0, 2.65, 0, "white")], "fire alarm")
 add("electrical", "fire_alarm_panel", [box(0.4, 0.5, 0.1, 0, 1.4, 0, "red")], "")
 add("electrical", "thermostat", [box(0.1, 0.1, 0.02, 0, 1.4, 0, "white")], "hvac control")
+
+# ---------------- one-cell props (match the Lab map's 0.5 m cells, used when a map is imported) ----------------
+_pj = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "assets", "scenes", "props.json")))
+for _n in ("crate", "shelf", "desk", "chair", "plant"):
+    add("mapcell", "map_" + _n, _pj["prefabs"][_n]["parts"], "one cell 0.5m from the Lab map")
 
 # ---------------- people (simple stand-ins for scale) ----------------
 def person(h, shirt, name):

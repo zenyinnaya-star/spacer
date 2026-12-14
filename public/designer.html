@@ -17,7 +17,7 @@ input[type=number],input[type=search],select{width:100%;padding:5px;border:1px s
 #list{display:flex;flex-direction:column;gap:3px;margin-top:6px}#list button{text-align:left;display:flex;justify-content:space-between}#list small{color:#6a7487}
 .row{display:flex;gap:6px;margin:4px 0;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row label{flex:0 0 58px;color:#5a6578}
 #msg{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.92);padding:6px 10px;border-radius:8px;max-width:70%}
-.note{color:#5a6578;font-size:12px}.warn{color:#b3261e}
+#start[hidden]{display:none!important}.note{color:#5a6578;font-size:12px}.warn{color:#b3261e}
 @media(max-width:900px){main{grid-template-columns:1fr}aside{max-height:35vh}}
 </style>
 </head>
@@ -25,7 +25,13 @@ input[type=number],input[type=search],select{width:100%;padding:5px;border:1px s
 <header><b>Spacer Designer</b><a href="lab.html">Lab</a><a href="index.html">Home</a><span class="note">Place, rotate, move and lock objects. Mouse, keyboard or VR. A planning tool: nothing here is a measured survey.</span></header>
 <main>
 <aside>
-<h3>Room</h3>
+<h3>Start</h3>
+<div class="row"><button id="restart">Choose a start again</button></div>
+<div id="structlook" hidden>
+<div class="row"><label for="swall">Walls</label><select id="swall"><option value="plain">Plain colour</option><option value="concrete" selected>Concrete</option><option value="brick">Brick</option><option value="plaster">Painted plaster</option><option value="panel">Wood panelling</option><option value="tile">Tile</option></select></div>
+<div class="row"><label for="sfloor">Floor</label><select id="sfloor"><option value="plain">Plain colour</option><option value="concrete_lines">Concrete with lines</option><option value="concrete">Concrete</option><option value="wood">Wood boards</option><option value="tile">Tile</option><option value="carpet">Carpet</option></select></div>
+</div>
+<h3>Room (plain floor)</h3>
 <div class="row"><label for="rw">Width m</label><input id="rw" type="number" min="3" max="80" step="0.5" value="14" /></div>
 <div class="row"><label for="rd">Depth m</label><input id="rd" type="number" min="3" max="80" step="0.5" value="9" /></div>
 <div class="row"><label for="rwalls"><input type="checkbox" id="rwalls" checked /> Outer walls</label></div>
@@ -61,8 +67,23 @@ input[type=number],input[type=search],select{width:100%;padding:5px;border:1px s
 <p class="note" id="vrnote">Headset: trigger picks up or places. Right stick left/right turns, up/down changes prop. Grip locks. Left stick walks. B/Y deletes, X undoes, A redoes.</p>
 </aside>
 </main>
+<div id="start" style="position:fixed;inset:0;background:rgba(20,26,40,.55);display:flex;align-items:center;justify-content:center;z-index:5" hidden>
+<div style="background:#fff;border-radius:12px;padding:20px;max-width:760px;width:94%;max-height:90vh;overflow:auto">
+<h2 style="margin:0 0 4px">What do you want to design on?</h2>
+<p class="note">Choose a real mapped floor, or a ready-made starter. You can change it later.</p>
+<h3>A real map</h3>
+<div class="row"><button id="stSrv">Use the map the cars are building now</button><button id="stFile">Open a map or drawing file...</button></div>
+<p class="note">Files: a Spacer map (.json, from the Lab or the dashboard) or a CAD drawing (.dxf). The walls come in as the structure, then you place props on top. Unmapped (unknown) cells are left empty.</p>
+<input id="stFileIn" type="file" accept=".json,.dxf" hidden />
+<h3>A starter template</h3>
+<div id="tpls" class="row"></div>
+<p id="stMsg" class="note"></p>
+<div class="row"><button id="stClose">Cancel</button></div>
+</div></div>
 <script src="js/vendor/three.min.js"></script>
+<script src="js/dxf.js"></script>
 <script src="js/scenejson.js"></script>
+<script src="js/surfaces.js"></script>
 <script src="js/designer.js"></script>
 </body>
 </html>

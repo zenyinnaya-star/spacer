@@ -10,7 +10,7 @@
 	var camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400), rig = new THREE.Group(); rig.add(camera); scene.add(rig);
 	scene.add(new THREE.HemisphereLight(0xffffff, 0x8892a6, 0.95)); var sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(-6, 12, 8); scene.add(sun);
 	var roomG = new THREE.Group(), itemG = new THREE.Group(); scene.add(roomG, itemG);
-	var ghost = null, box = null;
+	var ghost = null, box = null, struct = null, structG = null;
 	var orb = { th: 0.6, ph: 0.95, d: 16, tx: 7, tz: 4.5 };
 
 	function msg(t) { $("msg").textContent = t; }
@@ -20,7 +20,7 @@
 	/* ---------- room ---------- */
 	function buildRoom() {
 		while (roomG.children.length) { var o = roomG.children.pop(); if (o.geometry) o.geometry.dispose(); }
-		var fl = new THREE.Mesh(new THREE.PlaneGeometry(room.w, room.d), new THREE.MeshLambertMaterial({ color: 0xdfe3ea })); fl.rotation.x = -Math.PI / 2; fl.position.set(room.w / 2, 0, room.d / 2); fl.name = "floor"; roomG.add(fl);
+		var fl = new THREE.Mesh(new THREE.PlaneGeometry(room.w, room.d), new THREE.MeshLambertMaterial({ color: 0xdfe3ea })); fl.rotation.x = -Math.PI / 2; fl.position.set(room.w / 2, 0, room.d / 2); fl.name = "floor"; fl.visible = !struct; roomG.add(fl);
 		var gr = new THREE.GridHelper(Math.max(room.w, room.d), Math.max(room.w, room.d), 0x9aa3b4, 0xc3c9d6); gr.position.set(room.w / 2, 0.005, room.d / 2); roomG.add(gr);
 		if (room.walls) [[room.w, 0.15, room.w / 2, 0, 0], [room.w, 0.15, room.w / 2, room.d, 0], [0.15, room.d, 0, room.d / 2, 1], [0.15, room.d, room.w, room.d / 2, 1]].forEach(function (s) {
 			var w = new THREE.Mesh(new THREE.BoxGeometry(s[4] ? 0.15 : s[0], 2.4, s[4] ? s[1] : 0.15), new THREE.MeshLambertMaterial({ color: 0xb9c0cd, transparent: true, opacity: 0.35 })); w.position.set(s[2], 1.2, s[3]); roomG.add(w); });
@@ -38,10 +38,10 @@
 	}
 	function removeItem(o) { itemG.remove(o.mesh); items.splice(items.indexOf(o), 1); if (sel === o.id) sel = null; }
 	function plain() { return items.map(function (o) { return { prefab: o.prefab, x: o.x, z: o.z, y: o.y, turn: o.turn, locked: o.locked }; }); }
-	function snapshot() { return JSON.stringify({ items: plain(), room: room, sel: sel === null ? -1 : items.indexOf(it(sel)) }); }
+	function snapshot() { return JSON.stringify({ items: plain(), room: room, struct: struct, sel: sel === null ? -1 : items.indexOf(it(sel)) }); }
 	function restore(s) {
 		var d = JSON.parse(s); while (items.length) removeItem(items[0]);
-		room = d.room; $("rw").value = room.w; $("rd").value = room.d; $("rwalls").checked = room.walls; buildRoom();
+		struct = d.struct || null; buildStruct(); room = d.room; $("rw").value = room.w; $("rd").value = room.d; $("rwalls").checked = room.walls; buildRoom();
 		d.items.forEach(function (p) { if (protos[p.prefab]) addItem(p.prefab, p.x, p.z, { y: p.y, turn: p.turn, locked: p.locked }); });
 		sel = d.sel >= 0 && items[d.sel] ? items[d.sel].id : null; refresh();
 	}
@@ -83,6 +83,73 @@
 	function move(o, x, z) { if (o.locked) return false; o.x = snap(x); o.z = snap(z); place(o); return true; }
 	function turnBy(o, deg) { if (o.locked) return false; o.turn += deg * Math.PI / 180; o.turn = Math.round(o.turn * 1e4) / 1e4; place(o); return true; }
 	function lockToggle(o) { o.locked = !o.locked; }
+
+
+	/* ---------- structure: a mapped floor, a drawing or a starter template ---------- */
+	var PROPMAP = { crate: "map_crate", shelf: "map_shelf", desk: "map_desk", chair: "map_chair", plant: "map_plant" };
+	function structDoc(sr) {
+		if (sr.kind === "segs") { var r = SceneJson.sceneFromSegments(sr.segs, { thickness: 0.12 }); return r.doc ? { doc: r.doc, size: r.size } : null; }
+		var rows = sr.rows, c = sr.cell, W = rows[0].length, H = rows.length, fl = [], wl = [];
+		function runs(ch, f) { for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) { if (rows[y][x] !== ch) continue; var a = x; while (x < W && rows[y][x] === ch) x++; f(a, x, y); x--; } }
+		runs(".", function (a, b, y) { fl.push({ shape: "box", size: [(b - a) * c, 0.02, c], at: [(a + b) / 2 * c, -0.01, (y + 0.5) * c], material: "floor" }); });
+		runs("#", function (a, b, y) { fl.push({ shape: "box", size: [(b - a) * c, 0.02, c], at: [(a + b) / 2 * c, -0.01, (y + 0.5) * c], material: "floor" }); wl.push({ shape: "box", size: [(b - a) * c, 2.4, c], at: [(a + b) / 2 * c, 1.2, (y + 0.5) * c], material: "wall" }); });
+		if (!wl.length) return null; if (!fl.length) fl.push({ shape: "box", size: [W * c, 0.02, H * c], at: [W * c / 2, -0.01, H * c / 2], material: "floor" });
+		return { doc: { format: "spacer-scene", version: 1, materials: { floor: "#c9ccd2", wall: "#8d93a0" }, prefabs: { floor: { parts: fl }, walls: { parts: wl } }, place: [{ prefab: "floor", at: [0, 0, 0] }, { prefab: "walls", at: [0, 0, 0] }] }, size: [W * c, H * c] };
+	}
+	function buildStruct() {
+		if (structG) { scene.remove(structG); structG = null; }
+		$("structlook").hidden = !struct; if (!struct) return;
+		var d = structDoc(struct); if (!d) return;
+		structG = SceneJson.buildScene(THREE, d.doc); Surfaces.apply(THREE, structG, { walls: $("swall").value, floor: $("sfloor").value }); scene.add(structG);
+	}
+	function useStruct(sr, objects) {
+		var d = structDoc(sr); if (!d) return false;
+		while (items.length) removeItem(items[0]); sel = null; struct = sr;
+		room = { w: Math.round(d.size[0] * 100) / 100, d: Math.round(d.size[1] * 100) / 100, walls: false }; $("rw").value = room.w; $("rd").value = room.d; $("rwalls").checked = false;
+		buildRoom(); buildStruct();
+		(objects || []).forEach(function (o) { var n = PROPMAP[o.type]; if (n && protos[n]) addItem(n, o.x, o.y, {}); });
+		commit(); return true;
+	}
+	function mapFromJson(m) {
+		var rows = m.grid, cell = m.cell_size || (m.cell_mm ? m.cell_mm / 1000 : 0);
+		if (!Array.isArray(rows) || !rows.length || typeof rows[0] !== "string" || !(cell > 0)) return null;
+		if (m.origin && /bottom-left/.test(m.origin)) rows = rows.slice().reverse();   /* server maps count rows from the bottom */
+		rows = rows.map(function (r) { return r.replace(/[^#.]/g, "?"); });
+		(m.objects || []).forEach(function (o) { var c = Math.floor(o.x / cell), r = Math.floor(o.y / cell); if (rows[r] && rows[r][c] === "#") rows[r] = rows[r].slice(0, c) + "." + rows[r].slice(c + 1); });   /* an object's cell is occupied on the map, but it is a prop, not a wall */
+		return { sr: { kind: "grid", rows: rows, cell: cell }, objects: m.objects || [] };
+	}
+	function importFile(name, text) {
+		if (/\.dxf$/i.test(name)) { var r = Dxf.parseDxf(text); if (!r.segments || !r.segments.length) return "No wall lines found in that drawing."; return useStruct({ kind: "segs", segs: r.segments.map(function (q) { return q.slice(); }) }) ? "" : "Could not build a floor from that drawing."; }
+		var j; try { j = JSON.parse(text); } catch (e) { return "That file is not JSON or DXF."; }
+		if (j.format === "spacer-scene") return loadDoc(text) ? "" : "Could not open that scene.";
+		var m = mapFromJson(j); if (!m) return "That JSON is not a Spacer map (it needs a grid and a cell size).";
+		return useStruct(m.sr, m.objects) ? "" : "That map has no walls yet.";
+	}
+	function rect(x0, y0, x1, y1) { return [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]]; }
+	function wallGap(x0, y0, x1, y1, gaps) {   /* a wall with door gaps: gaps are [start, end] distances along it */
+		var L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, out = [], at = 0;
+		gaps.slice().sort(function (a, b) { return a[0] - b[0]; }).concat([[L, L]]).forEach(function (g) { if (g[0] > at + 0.05) out.push([x0 + ux * at, y0 + uy * at, x0 + ux * g[0], y0 + uy * g[0]]); at = g[1]; });
+		return out;
+	}
+	var TEMPLATES = {
+		"Empty room": function () { return rect(0, 0, 12, 8); },
+		"Studio flat": function () { return rect(0, 0, 8, 6).concat(wallGap(6, 0, 6, 3.5, [[1.2, 2.1]])); },
+		"Two-bedroom home": function () { return rect(0, 0, 12, 9).concat(wallGap(6, 0, 6, 9, [[1.5, 2.4], [6, 6.9]]), wallGap(0, 4.5, 6, 4.5, [[2.2, 3.1]]), wallGap(6, 4.5, 12, 4.5, [[2.5, 3.4]])); },
+		"Office": function () { return rect(0, 0, 16, 10).concat(wallGap(0, 4, 7, 4, [[2.5, 3.4]]), wallGap(7, 0, 7, 4, [[1.5, 2.4]]), wallGap(11, 4, 16, 4, [[1.5, 2.4]]), wallGap(11, 0, 11, 4, [[1.5, 2.4]])); },
+		"Restaurant": function () { return rect(0, 0, 16, 10).concat(wallGap(11, 0, 11, 10, [[2.5, 3.5], [6.5, 7.5]]), wallGap(11, 5, 16, 5, [[1.5, 2.4]])); },
+		"School classroom": function () { return rect(0, 0, 10, 8).concat(wallGap(0, 8, 0, 8, [])).filter(function (s) { return true; }); },
+		"Warehouse": function () { return rect(0, 0, 30, 20).concat(wallGap(0, 14, 8, 14, [[3, 4]]), wallGap(8, 14, 8, 20, [[2.5, 3.4]])); }
+	};
+	function buildStart() {
+		var T = $("tpls"); T.innerHTML = "";
+		Object.keys(TEMPLATES).forEach(function (n) { var b = document.createElement("button"); b.textContent = n; b.onclick = function () { var segs = TEMPLATES[n]().filter(function (q) { return Math.hypot(q[2] - q[0], q[3] - q[1]) > 0.02; }); useStruct({ kind: "segs", segs: segs }); $("start").hidden = true; msg("Started from the " + n.toLowerCase() + " template. Pick a prop and place it."); }; T.appendChild(b); });
+	}
+	$("restart").onclick = function () { $("stMsg").textContent = ""; $("start").hidden = false; };
+	$("stClose").onclick = function () { $("start").hidden = true; };
+	$("stFile").onclick = function () { $("stFileIn").click(); };
+	$("stFileIn").onchange = function () { var f = this.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { var e = importFile(f.name, String(r.result)); $("stMsg").textContent = e; if (!e) { $("start").hidden = true; msg("Opened " + f.name + ". The walls are the structure; place props on top."); } }; r.readAsText(f); this.value = ""; };
+	$("stSrv").onclick = function () { fetch("/api/map.json").then(function (r) { if (!r.ok) throw new Error(r.status === 404 ? "no mission yet" : "server said " + r.status); return r.text(); }).then(function (t) { var e = importFile("map.json", t); $("stMsg").textContent = e || ""; if (!e) { $("start").hidden = true; msg("Using the map the cars are building. Place props on top."); } }).catch(function (e) { $("stMsg").textContent = "Could not get the map: " + e.message + ". Is the server running with a mission?"; }); };
+	$("swall").onchange = $("sfloor").onchange = function () { buildStruct(); };
 
 	/* ---------- palette ---------- */
 	function cats() { return Array.from(new Set(lib.catalog.map(function (c) { return c.category; }))); }
@@ -163,9 +230,10 @@
 	/* ---------- save and open ---------- */
 	function toDoc() {
 		var used = {}; items.forEach(function (o) { used[o.prefab] = 1; });
-		var doc = { format: "spacer-scene", version: 1, units: lib.units, about: "Made in the Spacer Designer. Planning layout, not a survey.", materials: lib.materials, prefabs: {}, place: [], designer: { room: room } };
+		var doc = { format: "spacer-scene", version: 1, units: lib.units, about: "Made in the Spacer Designer. Planning layout, not a survey.", materials: lib.materials, prefabs: {}, place: [], designer: { room: room, struct: struct } };
 		Object.keys(used).forEach(function (n) { doc.prefabs[n] = lib.prefabs[n]; });
-		doc.place = items.map(function (o) { var p = { prefab: o.prefab, at: [r3(o.x), r3(o.y), r3(o.z)], turn: o.turn }; if (o.locked) p.locked = true; return p; });
+		if (struct) { var sd = structDoc(struct); if (sd) { Object.keys(sd.doc.materials).forEach(function (k) { doc.materials[k] = sd.doc.materials[k]; }); doc.prefabs.structure_floor = sd.doc.prefabs.floor; doc.prefabs.structure_walls = sd.doc.prefabs.walls; } }
+		doc.place = (struct ? [{ prefab: "structure_floor", at: [0, 0, 0] }, { prefab: "structure_walls", at: [0, 0, 0] }] : []).concat(items.map(function (o) { var p = { prefab: o.prefab, at: [r3(o.x), r3(o.y), r3(o.z)], turn: o.turn }; if (o.locked) p.locked = true; return p; }));
 		return doc;
 	}
 	function download(name, text, type) { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
@@ -176,8 +244,9 @@
 	function loadDoc(text) {
 		var d; try { d = JSON.parse(text); } catch (e) { msg("That file is not JSON."); return false; }
 		var errs = SceneJson.validate(d); if (errs.length) { msg("Cannot open it: " + errs[0]); return false; }
-		var missing = (d.place || []).filter(function (p) { return !protos[p.prefab]; }).length;
+		var isStruct = function (p) { return p.prefab === "structure_floor" || p.prefab === "structure_walls"; }, missing = (d.place || []).filter(function (p) { return !protos[p.prefab] && !isStruct(p); }).length;
 		while (items.length) removeItem(items[0]);
+		struct = (d.designer && d.designer.struct) || null; buildStruct();
 		if (d.designer && d.designer.room) { room = d.designer.room; $("rw").value = room.w; $("rd").value = room.d; $("rwalls").checked = room.walls; buildRoom(); }
 		(d.place || []).forEach(function (p) { if (protos[p.prefab]) addItem(p.prefab, p.at[0], p.at[2], { y: p.at[1], turn: p.turn || 0, locked: !!p.locked }); });
 		commit(); msg("Opened " + items.length + " objects" + (missing ? "; " + missing + " were not in the library and were skipped." : ".")); return true;
@@ -261,10 +330,12 @@
 		lib = doc; protos = SceneJson.buildPrefabs(THREE, lib);
 		lib.catalog.forEach(function (c) { bounds[c.name] = SceneJson.bounds(lib.prefabs[c.name]); });
 		var c = $("cat"); cats().forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = k[0].toUpperCase() + k.slice(1); c.appendChild(o); });
-		buildRoom(); drawList(); hist = [snapshot()];
-		try { var s = localStorage.getItem("spacer.designer.v1"); if (s) { restore(s); hist = [s]; } } catch (e) {}
+		buildRoom(); drawList(); hist = [snapshot()]; buildStart(); var had = false;
+		try { var s = localStorage.getItem("spacer.designer.v1"); if (s) { restore(s); hist = [s]; had = true; } } catch (e) {}
+		try { var hand = localStorage.getItem("spacer.designer.import"); if (hand) { localStorage.removeItem("spacer.designer.import"); var er = importFile("map.json", hand); if (!er) had = true; else $("stMsg").textContent = er; } } catch (e2) {}
+		if (!had) $("start").hidden = false;
 		refresh(); renderer.setAnimationLoop(frame);
-		if (window.__spacersTest) window.__designer = { items: function () { return plain(); }, selected: function () { return sel; }, count: function () { return items.length; }, overlaps: function () { return overlaps().count; }, doc: toDoc, load: loadDoc, lib: function () { return lib.catalog.length; }, setView: function (ph) { orb.ph = ph; }, project: function (x, z) { var v = new THREE.Vector3(x, 0, z).project(camera), r = cv.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }, hist: function () { return hist.length; }, setSel: select };
+		if (window.__spacersTest) window.__designer = { items: function () { return plain(); }, selected: function () { return sel; }, count: function () { return items.length; }, overlaps: function () { return overlaps().count; }, doc: toDoc, load: loadDoc, lib: function () { return lib.catalog.length; }, setView: function (ph) { orb.ph = ph; }, project: function (x, z) { var v = new THREE.Vector3(x, 0, z).project(camera), r = cv.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }, hist: function () { return hist.length; }, importFile: importFile, hasStruct: function () { return !!struct; }, templates: function () { return Object.keys(TEMPLATES); }, setSel: select };
 	}
 	fetch("assets/scenes/library.json").then(function (r) { return r.json(); }).then(start).catch(function (e) { msg("Could not load the prop library: " + e.message); });
 })();

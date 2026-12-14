@@ -304,6 +304,7 @@
 							<h2>Export</h2>
 							<div class="row"><button class="b" id="copy" type="button">Copy map JSON</button><span class="note" id="copyMsg"></span></div>
 							<div class="row"><button class="b" id="dxfDown" type="button">Download walls as DXF</button><span class="note" id="dxfMsg"></span></div>
+							<button type="button" id="toDesigner">Design on this map</button> <span class="note">Opens the Designer with this map as the structure.</span>
 							<details><summary>Show JSON</summary><textarea id="json" readonly aria-label="Map JSON"></textarea></details>
 							<p class="note">The DXF holds the wall lines in metres on layer A-WALL and opens in any CAD viewer. Feed the JSON to tools/blender_build.py for a 3D model, or tools/make_report.py for the PDF report.</p>
 						</section>

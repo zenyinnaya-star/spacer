@@ -52,3 +52,7 @@ Prompt for each Blender item: name, real size in metres, origin at the base cent
 `public/designer.html` (with `public/js/designer.js`) places library props freely: pick a prop, click the floor, drag to move, Q/E to turn 15 degrees (Shift 90), arrows to nudge, PageUp/PageDown for height, L to lock a prop in place, D to duplicate, Delete, Ctrl+Z / Ctrl+Y. X, Z, height and turn can be typed exactly. Props that overlap at the same height turn red. The layout autosaves in the browser and downloads as a spacer-scene JSON (or OBJ).
 
 In a headset: trigger picks up or places, right stick left/right turns, right stick up/down changes the prop, grip locks, left stick walks, B/Y deletes, X undoes, A redoes. The VR path is written but has not been tried on a headset yet. `tools/check_designer.js` drives the page with a real browser (set BASE, PLAYWRIGHT and CHROME).
+
+## Starting a design
+
+The Designer asks what to design on. A real map: the map the cars are building (`/api/map.json`), a Spacer map file (.json from the Lab or dashboard), a CAD drawing (.dxf), or the Lab's own map through its "Design on this map" button. Wall cells become the structure, unknown cells stay empty, and the Lab's shelves, crates, desks, chairs and plants arrive as one-cell props you can move. Or a starter template: empty room, studio flat, two-bedroom home, office, restaurant, school classroom, warehouse. Wall and floor looks can be changed on any structure. `tools/check_designer_start.js` checks it in a real browser.

@@ -790,6 +790,7 @@ el('droneOn').onchange=function(){droneOn=this.checked;S.dirty=true};
 el('src').onchange=function(){src=this.value;S.dirty=true};
 el('heat').onchange=function(){heatOn=this.checked;S.dirty=true};
 document.querySelectorAll('.views button').forEach(function(b){b.onclick=function(){setView(b.dataset.v)}});
+el('toDesigner').onclick=function(){try{localStorage.setItem('spacer.designer.import',JSON.stringify(exportMap()));location.href='designer.html'}catch(e){alert('Could not hand the map over: '+e.message)}};
 el('copy').onclick=function(){
   var txt=JSON.stringify(exportMap());el('json').value=txt;
   var msg=el('copyMsg');
