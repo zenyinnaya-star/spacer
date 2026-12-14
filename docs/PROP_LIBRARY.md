@@ -65,3 +65,12 @@ The Designer asks what to design on. A real map: the map the cars are building (
 - **Shared rooms:** "Share this design" makes a 6-character room code and a link (`designer.html#room=code`); two or more people (up to 8) in the same room see each other's layout when someone finishes a move. The server (`server/rooms.js`, path `/rooms/<code>`) only relays and keeps the last layout in memory. Last change wins; there are no live cursors. When API keys are on, joining needs the key.
 
 Browser checks: `tools/check_designer_features.js`.
+
+## MCP (any model)
+
+Spacer speaks MCP, the open Model Context Protocol, so any MCP client can use it, not only Claude: Claude, OpenAI-style agents, Hermes, or a local model behind an MCP-capable client.
+
+- **HTTP:** `POST /mcp` on the Spacer server (JSON-RPC 2.0, read-only, rate limited, no key).
+- **stdio:** `SPACER_URL=http://localhost:3000 node tools/mcp_stdio.js`; point a client's MCP config at that command.
+- **Tools** (all read-only or check-only): `spacer_state`, `spacer_map`, `spacer_check_map`, `spacer_list_commands`, `spacer_check_command`. A command is only checked, not carried out: the Lab holds the shelf layout and undo history, so it does that.
+- No API keys, no hosted service. Not tried with a real MCP client app yet; `server/test_mcp.js` drives the protocol directly.

@@ -18,6 +18,12 @@ const Problems = require("./problems");
 const Observations = require("./observations");
 const KEYS = require("./keys").make(process.env);
 const ROOMS = require("./rooms").make();
+const MCP = require("./mcp").make({ get: k => { // answers MCP tool calls from the live data; read-only
+	if (k === "state") return snapshot();
+	if (k === "check") return checkMap(mapper);
+	if (k === "map") { let body = null; exportMap(new URLSearchParams(), { writeHead() {}, setHeader() {}, end(b) { body = b; } }); try { return JSON.parse(body); } catch (e) { return null; } }
+	return null;
+} });
 const { checkMap } = require("./mapcheck");
 const Dxf = require("../public/js/dxf");
 const { DroneLayer } = require("./drone");
@@ -495,6 +501,14 @@ const server = makeServer(async (req, res) => {
 	try { url = new URL(req.url, "http://x"); } catch (e) { return json(res, 400, { error: "Bad address." }); } // a malformed address such as "//" must not crash the server
 	const p = url.pathname;
 	try {
+		if (p === "/mcp") { // MCP over HTTP: read-only tools, so no key is needed; rate-limited
+			if (req.method === "GET" || req.method === "DELETE") { res.writeHead(405, { allow: "POST" }); return res.end(); }
+			if (req.method !== "POST") return json(res, 405, { error: "POST only" });
+			if (tooMany(req, "mcp", 120)) return json(res, 429, { error: "Too many requests. Slow down." });
+			const b = await readBody(req), outs = (Array.isArray(b) ? b : [b]).map(m => MCP.handle(m)).filter(Boolean);
+			if (!outs.length) { res.writeHead(202); return res.end(); }
+			return json(res, 200, Array.isArray(b) ? outs : outs[0]);
+		}
 		if (!p.startsWith("/api/")) return serveStatic(req, res, p);
 		// Key check: all non-GET /api/ calls require the correct X-Api-Key header when API_KEY is set
 		if (KEYS.on && req.method !== "GET" && p !== "/api/command" && p !== "/api/problems") { // /api/command only suggests commands; it changes nothing on the server
