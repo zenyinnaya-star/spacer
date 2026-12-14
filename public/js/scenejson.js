@@ -193,7 +193,8 @@
 		var doc = { format: "spacer-scene", version: 1, materials: { floor: "#c9ccd2", wall: "#8d93a0" },
 			prefabs: { floor: { parts: [{ shape: "box", size: [W, 0.02, D], at: [W / 2, -0.01, D / 2], material: "floor" }] }, walls: { parts: parts } },
 			place: [{ prefab: "floor", at: [0, 0, 0] }, { prefab: "walls", at: [0, 0, 0] }] };
-		return { doc: doc, count: use.length, skipped: skipped, size: [W, D] };
+		return { doc: doc, count: use.length, skipped: skipped, size: [W, D], frame: { x0: x0, y1: y1, m: m },
+			segs3: use.map(function (q) { return [q[0] - x0 + m, y1 - q[1] + m, q[2] - x0 + m, y1 - q[3] + m]; }) }; // segs3: the same lines in the model's own x/z metres
 	}
 
 	/** The scene as Wavefront OBJ text (opens in Blender and most 3D tools). Boxes only, quads, metres, y up. No 3D library needed. */

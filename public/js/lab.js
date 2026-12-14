@@ -836,15 +836,15 @@ function renderPlan(){
   if(pct<15){msg+=' Very little open floor: try the contrast option or a lower sensitivity.';el('planUse').disabled=true}
   else if(pct>90){msg+=' Almost no walls were found: try a higher sensitivity.';el('planUse').disabled=false}
   else el('planUse').disabled=false;
-  el('planOut').textContent=msg}
+  el('planOut').textContent=msg;autoModel()}
 function sampleCanvas(){var c=document.createElement('canvas');c.width=960;c.height=640;var g=c.getContext('2d');
   g.fillStyle='#fff';g.fillRect(0,0,960,640);g.strokeStyle='#000';g.lineWidth=14;g.lineJoin='miter';
   g.strokeRect(20,20,920,600);
   function ln(a,b,c2,d){g.beginPath();g.moveTo(a,b);g.lineTo(c2,d);g.stroke()}
   ln(300,20,300,250);ln(300,340,300,620);ln(300,300,620,300);ln(620,20,620,200);ln(620,290,620,620);ln(620,450,940,450);ln(20,330,200,330);
   return c}
-el('planFile').onchange=function(){var f=this.files[0];if(!f)return;planNote='';var im=new Image();im.onload=function(){planSrc=im;renderPlan();URL.revokeObjectURL(im.src)};im.onerror=function(){el('planOut').textContent='That file could not be read as a picture.'};im.src=URL.createObjectURL(f)};
-el('planSample').onclick=function(){planNote='';planSrc=sampleCanvas();renderPlan()};
+el('planFile').onchange=function(){var f=this.files[0];if(!f)return;planNote='';planKind='image';var im=new Image();im.onload=function(){planSrc=im;renderPlan();URL.revokeObjectURL(im.src)};im.onerror=function(){el('planOut').textContent='That file could not be read as a picture.'};im.src=URL.createObjectURL(f)};
+el('planSample').onclick=function(){planNote='';planKind='image';planSrc=sampleCanvas();renderPlan()};
 el('planInvert').onchange=renderPlan;el('planSens').oninput=renderPlan;
 el('planUse').onclick=function(){
   if(!planRows)return;
@@ -856,11 +856,13 @@ el('planUse').onclick=function(){
   el('planOut').textContent+=' Loaded as map D. The cars now explore it from scratch.'};
 
 /* ---------- DXF import and export ---------- */
-var lastDxf=null,m3={r:null,cam:null,scene:null,yaw:0.6,pitch:0.7,dist:10,tgt:null,obj:'',name:'model'};
+var propsDocForDress=null;if(window.fetch)fetch('assets/scenes/props.json').then(function(r){return r.ok?r.json():null}).then(function(d){propsDocForDress=d}).catch(function(){});
+var planKind='image',lastDxf=null,m3={r:null,cam:null,scene:null,yaw:0.6,pitch:0.7,dist:10,tgt:null,obj:'',name:'model'};
 function m3Draw(){if(!m3.r)return;
   var c=m3.cam,t=m3.tgt;c.position.set(t.x+m3.dist*Math.cos(m3.pitch)*Math.sin(m3.yaw),t.y+m3.dist*Math.sin(m3.pitch),t.z+m3.dist*Math.cos(m3.pitch)*Math.cos(m3.yaw));c.lookAt(t);m3.r.render(m3.scene,c)}
 function m3Show(segs,thick,label,fname){
-  var out=el('m3Out'),res=SceneJson.sceneFromSegments(segs,{thickness:thick});
+  var out=el('m3Out'),dress=el('m3Dress').checked,withProps=dress&&el('m3Props').checked&&!!propsDocForDress,
+    res=dress?Dress.dressedScene(segs,{thickness:thick,props:withProps,propsDoc:propsDocForDress}):SceneJson.sceneFromSegments(segs,{thickness:thick});
   if(!res.doc){out.textContent='There are no wall lines to model.';return}
   var errs=SceneJson.validate(res.doc);if(errs.length){out.textContent='Could not build it: '+errs[0];return}
   var cvs=el('m3');cvs.hidden=false;
@@ -871,11 +873,16 @@ function m3Show(segs,thick,label,fname){
     cvs.addEventListener('wheel',function(e){e.preventDefault();m3.dist=Math.max(1,Math.min(300,m3.dist*(e.deltaY>0?1.1:0.9)));m3Draw()},{passive:false})}
   if(m3.scene){m3.scene.traverse(function(o){if(o.geometry)o.geometry.dispose()})}
   m3.scene=new THREE.Scene();m3.r.setClearColor(0xf2f4f8,1);
-  m3.scene.add(new THREE.AmbientLight(0xffffff,0.75));var sun=new THREE.DirectionalLight(0xffffff,0.7);sun.position.set(-4,10,6);m3.scene.add(sun);
+  m3.scene.add(new THREE.HemisphereLight(0xffffff,0x8892a6,0.85));var sun=new THREE.DirectionalLight(0xffffff,0.7);sun.position.set(-4,10,6);m3.scene.add(sun);
   m3.scene.add(SceneJson.buildScene(THREE,res.doc));
-  m3.tgt=new THREE.Vector3(res.size[0]/2,0.8,res.size[1]/2);m3.dist=Math.max(res.size[0],res.size[1])*1.5+2;m3.obj=SceneJson.toObj(res.doc);m3.name=fname;
+  m3.tgt=new THREE.Vector3(res.size[0]/2,0.8,res.size[1]/2);m3.yaw=0.5;m3.pitch=0.75;m3.dist=Math.max(res.size[0],res.size[1])*1.5+2;m3.obj=SceneJson.toObj(res.doc);m3.name=fname;
   el('m3Obj').disabled=false;m3Draw();
-  out.textContent=label+': '+res.count+' walls, '+res.size[0].toFixed(1)+' x '+res.size[1].toFixed(1)+' m'+(res.skipped?' ('+res.skipped+' lines too short or beyond the 20,000 limit were left out)':'')+'. Drag to turn, scroll to zoom.'}
+  var st=res.stats,extra=st?' Floor about '+Math.round(st.floorM2)+' m2'+(st.closed?'':' (the outline has a gap, so the floor is a plain slab)')+', '+st.doors+' door frame'+(st.doors===1?'':'s')+', '+st.lights+' lights'+(st.shelves||st.crates?', and '+st.shelves+' example shelves and '+st.crates+' example crates that are not from your drawing.':'.'):'';
+  out.textContent=label+': '+res.count+' walls, '+res.size[0].toFixed(1)+' x '+res.size[1].toFixed(1)+' m'+(res.skipped?' ('+res.skipped+' lines too short or beyond the 20,000 limit were left out)':'')+'.'+extra+' Drag to turn, scroll to zoom.'}
+function autoModel(){
+  try{if(planKind==='dxf'&&lastDxf){m3Show(lastDxf.segments,0.12,'DXF',el('dxfFile').files[0]&&el('dxfFile').files[0].name.replace(/\.dxf$/i,'')||'drawing');return}
+    if(planRows)m3Show(Dxf.gridToSegments(planRows,CS),CS,'Picture','floor-plan')}catch(e){el('m3Out').textContent='Could not build the 3D model: '+e.message}}
+el('m3Dress').onchange=el('m3Props').onchange=function(){if(el('m3').hidden===false)autoModel()};
 el('m3Dxf').onclick=function(){if(lastDxf)m3Show(lastDxf.segments,0.12,'DXF',el('dxfFile').files[0]&&el('dxfFile').files[0].name.replace(/\.dxf$/i,'')||'drawing')};
 el('m3Map').onclick=function(){var rows=[];for(var y=0;y<H;y++){var r='';for(var x=0;x<W;x++)r+=truth[y*W+x]===1?'#':'.';rows.push(r)}m3Show(Dxf.gridToSegments(rows,CS),CS,'Current map','spacer-map')};
 el('m3Obj').onclick=function(){if(!m3.obj)return;var b=new Blob([m3.obj],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=m3.name+'.obj';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)};
@@ -890,7 +897,7 @@ el('dxfFile').onchange=function(){var f=this.files[0];if(!f)return;
   rd.onerror=function(){el('planOut').textContent='That file could not be read.'};
   rd.onload=function(){
     try{
-      var r=Dxf.parseDxf(String(rd.result));lastDxf=r;el('m3Dxf').disabled=false;
+      var r=Dxf.parseDxf(String(rd.result));lastDxf=r;planKind='dxf';el('m3Dxf').disabled=false;
       if(r.bounds.w<0.5&&r.bounds.h<0.5)throw new Error('The drawing is smaller than 0.5 m. Check the units.');
       el('planInvert').checked=false;
       planNote='DXF: '+r.segments.length+' wall lines, '+r.bounds.w.toFixed(1)+' x '+r.bounds.h.toFixed(1)+' m ('+r.units+(r.unitsAssumed?', assumed':'')+'). '
