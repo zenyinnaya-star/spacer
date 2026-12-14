@@ -51,3 +51,38 @@ const shelf = doc.place.find(p => p.prefab === "shelf");
 assert.deepEqual([shelf.at[0], shelf.at[2]], [1.25, 0.75], "cell (2,1) is centred at (1.25, 0.75) m");
 assert.equal(S.buildScene(THREE, doc).children.length, doc.place.length);
 console.log("scenejson tests passed");
+
+// ---- model references: the cars and drone stay as model files, the JSON only says which file, where, how big
+{
+	const veh = require("../public/assets/scenes/vehicles.json");
+	assert.deepEqual(S.validate(veh), []);
+	const fs = require("node:fs"), path = require("node:path");
+	for (const k of Object.keys(veh.models)) assert.ok(fs.existsSync(path.join(__dirname, "../public", veh.models[k].file)), k + " file exists");
+	assert.deepEqual(S.modelSpec(veh, "drone"), { file: "models/drone.glb", at: [0, -0.1, 0], turn: 0, scale: 1 });
+	assert.equal(S.modelSpec(veh, "nope"), null);
+
+	// buildScene fills each model holder from the loader, places it, and reports a missing file
+	const asked = [], failed = [], got = [];
+	const doc = { format: "spacer-scene", version: 1, materials: {}, prefabs: {}, models: { car: { file: "models/car_r1.glb" }, gone: { file: "models/gone.glb" } },
+		place: [{ model: "car", at: [1, 0, 2], turn: 0.5, scale: 2 }, { model: "gone", at: [0, 0, 0] }] };
+	const grp = S.buildScene(THREE, doc, {
+		loadModel(file, ok, fail) { asked.push(file); file.includes("gone") ? fail() : ok(new THREE.Group()); },
+		onModel(n) { got.push(n); }, onFail(n) { failed.push(n); } });
+	assert.deepEqual(asked, ["models/car_r1.glb", "models/gone.glb"]);
+	assert.deepEqual(got, ["car"]); assert.deepEqual(failed, ["gone"]);
+	const car = grp.children[0];
+	assert.deepEqual([car.position.x, car.position.z, car.rotation.y, car.scale.x], [1, 2, 0.5, 2]);
+	assert.equal(car.children.length, 1); assert.equal(grp.children[1].children.length, 0);
+	// with no loader the holders are simply empty
+	assert.equal(S.buildScene(THREE, doc).children.length, 2);
+
+	// bad documents say what is wrong in plain words
+	const bad = (patch) => S.validate(Object.assign({}, doc, patch));
+	assert.match(bad({ models: { car: { file: "../secret.glb" } } }).join(" "), /Model car needs a file/);
+	assert.match(bad({ models: { car: { file: "/etc/x.glb" } } }).join(" "), /Model car needs a file/);
+	assert.match(bad({ models: { car: { file: "models/car.exe" } } }).join(" "), /Model car needs a file/);
+	assert.match(bad({ place: [{ model: "ghost", at: [0, 0, 0] }] }).join(" "), /unknown model ghost/);
+	assert.match(bad({ place: [{ model: "car", prefab: "x", at: [0, 0, 0] }] }).join(" "), /not both/);
+	assert.match(bad({ place: [{ model: "car", at: [0, 0, 0], scale: 0 }] }).join(" "), /scale must be a positive/);
+	console.log("model references ok");
+}

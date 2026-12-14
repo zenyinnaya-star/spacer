@@ -1,0 +1,25 @@
+{
+  "format": "spacer-scene",
+  "version": 1,
+  "note": "Detailed models are kept as the files they are. This file only says which file, where it sits and how big. The drone hangs 0.1 m under its centre.",
+  "materials": {},
+  "prefabs": {},
+  "models": {
+    "car_r1": { "file": "models/car_r1.glb" },
+    "car_r2": { "file": "models/car_r2.glb" },
+    "drone": { "file": "models/drone.glb" },
+    "warehouse_floor": { "file": "models/warehouse_floor.glb" },
+    "warehouse_walls": { "file": "models/warehouse_walls.glb" },
+    "warehouse_props": { "file": "models/warehouse_props.glb" },
+    "warehouse_upper": { "file": "models/warehouse_upper.glb" }
+  },
+  "place": [
+    { "model": "car_r1", "at": [0, 0, 0] },
+    { "model": "car_r2", "at": [0, 0, 0] },
+    { "model": "drone", "at": [0, -0.1, 0] },
+    { "model": "warehouse_floor", "at": [0, 0, 0] },
+    { "model": "warehouse_walls", "at": [0, 0, 0] },
+    { "model": "warehouse_props", "at": [0, 0, 0] },
+    { "model": "warehouse_upper", "at": [0, 0, 0] }
+  ]
+}

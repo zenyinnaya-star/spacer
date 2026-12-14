@@ -3,9 +3,11 @@
  *   { format: "spacer-scene", version: 1,
  *     materials: { name: "#rrggbb" },
  *     prefabs:   { name: { parts: [ { shape: "box"|"cylinder"|"sphere", at: [x,y,z], material, ...size, turn? } ] } },
- *     place?:    [ { prefab, at: [x,y,z], turn? } ] }
+ *     models?:   { name: { file: "models/car.glb" } }      detailed model files kept as they are (bevels, textures, baked light)
+ *     place?:    [ { prefab, at: [x,y,z], turn?, scale? } | { model, at: [x,y,z], turn?, scale? } ] }
  *
  * Metres, y up. A prefab's base sits on y = 0. Box: size [x,y,z]. Cylinder: radius, height (centred on `at`). Sphere: radius.
+ * `turn` is a turn about the up axis in radians. `scale` is one number (default 1). A model is only pointed at by name; the page loads the file.
  * `turn` is a turn about the up axis in radians. Colours are hex and are shown exactly as written (the Lab renderer does no colour conversion).
  * Each prefab becomes ONE mesh (one draw call) with vertex colours and flat faces.
  * Works in the browser (window.SceneJson) and in Node (require). */
@@ -37,9 +39,19 @@
 				if (p.shape === "sphere" && !(num(p.radius) && p.radius > 0)) errs.push(w + "a sphere needs a positive radius.");
 			});
 		});
+		var models = doc.models || {};
+		Object.keys(models).forEach(function (k) {
+			var f = models[k] && models[k].file;
+			if (typeof f !== "string" || !/^[\w\-./]+\.(glb|gltf)$/i.test(f) || /(^|\/)\.\.(\/|$)|^\//.test(f)) errs.push("Model " + k + " needs a file like models/car.glb (a relative .glb or .gltf path).");
+		});
 		(doc.place || []).forEach(function (pl, i) {
-			if (!prefabs[pl.prefab]) errs.push("Placement " + (i + 1) + " uses unknown prefab " + pl.prefab + ".");
-			if (!vec3(pl.at)) errs.push("Placement " + (i + 1) + ": at must be three numbers.");
+			var w = "Placement " + (i + 1) + ": ";
+			if (pl.prefab != null && pl.model != null) errs.push(w + "give a prefab or a model, not both.");
+			else if (pl.model != null) { if (!models[pl.model]) errs.push(w + "uses unknown model " + pl.model + "."); }
+			else if (!prefabs[pl.prefab]) errs.push(w + "uses unknown prefab " + pl.prefab + ".");
+			if (!vec3(pl.at)) errs.push(w + "at must be three numbers.");
+			if (pl.turn != null && !num(pl.turn)) errs.push(w + "turn must be a number.");
+			if (pl.scale != null && !(num(pl.scale) && pl.scale > 0)) errs.push(w + "scale must be a positive number.");
 		});
 		return errs;
 	}
@@ -98,13 +110,44 @@
 		return out;
 	}
 
-	/** A whole scene: every placement of `doc.place` as a clone of its prefab, in one group. */
-	function buildScene(THREE, doc) {
+	/** Where a named model goes: { file, at, turn, scale } from its first placement (origin, no turn, scale 1 if it is not placed). */
+	function modelSpec(doc, name) {
+		var m = doc && doc.models && doc.models[name];
+		if (!m) return null;
+		var pl = (doc.place || []).filter(function (p) { return p.model === name; })[0] || {};
+		return { file: m.file, at: pl.at || [0, 0, 0], turn: pl.turn || 0, scale: pl.scale || 1 };
+	}
+
+	/** Put a loaded model root where its placement says. */
+	function applySpec(root, spec) {
+		root.position.set(spec.at[0], spec.at[1], spec.at[2]);
+		root.rotation.y = spec.turn;
+		root.scale.setScalar(spec.scale);
+		return root;
+	}
+
+	/** A whole scene: every placement of `doc.place` in one group. Prefabs are cloned at once. A placed model gets an empty holder
+	 *  group straight away; opts.loadModel(file, ok(root), fail()) fills it, so the scene works with or without the model files.
+	 *  opts.onModel(name, root, holder) and opts.onFail(name) are optional. */
+	function buildScene(THREE, doc, opts) {
+		opts = opts || {};
 		var protos = buildPrefabs(THREE, doc), group = new THREE.Group();
 		(doc.place || []).forEach(function (pl) {
+			if (pl.model != null) {
+				var holder = new THREE.Group();
+				holder.name = pl.model;
+				applySpec(holder, { at: pl.at, turn: pl.turn || 0, scale: pl.scale || 1 });
+				group.add(holder);
+				if (opts.loadModel) opts.loadModel(doc.models[pl.model].file, function (root) {
+					holder.add(root);
+					if (opts.onModel) opts.onModel(pl.model, root, holder);
+				}, function () { if (opts.onFail) opts.onFail(pl.model); });
+				return;
+			}
 			var m = protos[pl.prefab].clone();
 			m.position.set(pl.at[0], pl.at[1], pl.at[2]);
 			m.rotation.y = pl.turn || 0;
+			if (pl.scale) m.scale.setScalar(pl.scale);
 			group.add(m);
 		});
 		return group;
@@ -129,7 +172,7 @@
 		return doc;
 	}
 
-	var api = { validate: validate, bounds: bounds, buildPrefabs: buildPrefabs, buildScene: buildScene, sceneFromGrid: sceneFromGrid };
+	var api = { validate: validate, bounds: bounds, buildPrefabs: buildPrefabs, buildScene: buildScene, modelSpec: modelSpec, applySpec: applySpec, sceneFromGrid: sceneFromGrid };
 	root.SceneJson = api;
 	if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

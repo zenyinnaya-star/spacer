@@ -240,9 +240,15 @@ function checkLayout(){layoutOK=level==='C';for(var i=0;layoutOK&&i<N;i++)if(tru
   if(!layoutOK&&me&&(me.x<0.5||me.x>11.5)){me.x=1.25;me.z=2.25}}   /* never strand a visitor on a door apron */
 function modelFail(name){modelFails.push(name);var n=document.getElementById('modelNote');n.hidden=false;
   n.textContent='Could not load '+modelFails.join(', ')+'. Showing the simple look for '+(modelFails.length>1?'those':'that')+'.'}
+/* Which model file goes where is written in assets/scenes/vehicles.json (the detailed GLBs stay as they are).
+   If that file cannot be read, the same names and the drone's 0.1 m drop are built in below. */
+var sceneDocP=(window.SceneJson&&window.fetch)?fetch('assets/scenes/vehicles.json').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+  if(SceneJson.validate(d).length)throw 0;return d}).catch(function(){return null}):Promise.resolve(null);
 function loadModel(name,done){
   if(!THREE.GLTFLoader){modelFail(name);return}
-  new THREE.GLTFLoader().load('models/'+name+'.glb',function(g){done(g.scene)},undefined,function(){modelFail(name)})}
+  sceneDocP.then(function(doc){
+    var spec=(doc&&SceneJson.modelSpec(doc,name))||{file:'models/'+name+'.glb',at:[0,name==='drone'?-0.1:0,0],turn:0,scale:1};
+    new THREE.GLTFLoader().load(spec.file,function(g){done(window.SceneJson?SceneJson.applySpec(g.scene,spec):g.scene)},undefined,function(){modelFail(name)})})}
 /* the renderer works in screen colours, so baked pictures pass through and vertex colours are converted once */
 function toScreen(v){return v<=0.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-0.055}
 ['floor','walls','props','upper'].forEach(function(part){loadModel('warehouse_'+part,function(root){
@@ -263,7 +269,7 @@ function vehicle(root){
   return p}
 function useModel(group,parts,keep){group.children.forEach(function(c){if(c!==keep)c.visible=false});group.add(parts.root)}
 ['car_r1','car_r2'].forEach(function(name,n){loadModel(name,function(root){carParts[n]=vehicle(root);useModel(rMesh[n],carParts[n])})});
-loadModel('drone',function(root){droneParts=vehicle(root);droneParts.root.position.y=-0.1;useModel(dMesh,droneParts,dBeam)});
+loadModel('drone',function(root){droneParts=vehicle(root);useModel(dMesh,droneParts,dBeam)});
 
 /* ---------- demo patrol: in the tour and in VR nothing sits still. For show only, never mapping data. ---------- */
 var ghost=[null,null,null],idleT=[0,0],lastSim=[[0,0],[0,0]],shownAt=[[0,0],[0,0]],patrolTags=[];
