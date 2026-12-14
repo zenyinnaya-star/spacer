@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Spacer Designer</title>
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,Segoe UI,Roboto,sans-serif;color:#1d2433;background:#f2f4f8;height:100vh;display:flex;flex-direction:column}
+header{display:flex;gap:14px;align-items:center;padding:8px 14px;background:#fff;border-bottom:1px solid #dde2ea}header a{color:#2a5db0;text-decoration:none}header b{font-size:16px}
+main{flex:1;display:grid;grid-template-columns:270px 1fr 280px;min-height:0}
+aside{background:#fff;overflow:auto;padding:10px;border-right:1px solid #dde2ea}aside.right{border-right:0;border-left:1px solid #dde2ea}
+#stage{position:relative;min-width:0}#cv{width:100%;height:100%;display:block;touch-action:none}
+h3{margin:12px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6578}
+button,select,input{font:inherit}button{padding:5px 9px;border:1px solid #c5cddb;background:#f7f9fc;border-radius:6px;cursor:pointer}button:hover{background:#e9eefb}button.on{background:#2a5db0;color:#fff;border-color:#2a5db0}
+input[type=number],input[type=search],select{width:100%;padding:5px;border:1px solid #c5cddb;border-radius:6px}
+#list{display:flex;flex-direction:column;gap:3px;margin-top:6px}#list button{text-align:left;display:flex;justify-content:space-between}#list small{color:#6a7487}
+.row{display:flex;gap:6px;margin:4px 0;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row label{flex:0 0 58px;color:#5a6578}
+#msg{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.92);padding:6px 10px;border-radius:8px;max-width:70%}
+.note{color:#5a6578;font-size:12px}.warn{color:#b3261e}
+@media(max-width:900px){main{grid-template-columns:1fr}aside{max-height:35vh}}
+</style>
+</head>
+<body>
+<header><b>Spacer Designer</b><a href="lab.html">Lab</a><a href="index.html">Home</a><span class="note">Place, rotate, move and lock objects. Mouse, keyboard or VR. A planning tool: nothing here is a measured survey.</span></header>
+<main>
+<aside>
+<h3>Room</h3>
+<div class="row"><label for="rw">Width m</label><input id="rw" type="number" min="3" max="80" step="0.5" value="14" /></div>
+<div class="row"><label for="rd">Depth m</label><input id="rd" type="number" min="3" max="80" step="0.5" value="9" /></div>
+<div class="row"><label for="rwalls"><input type="checkbox" id="rwalls" checked /> Outer walls</label></div>
+<h3>Snap</h3>
+<select id="snap"><option value="0">Free</option><option value="0.05">5 cm</option><option value="0.1" selected>10 cm</option><option value="0.25">25 cm</option><option value="0.5">50 cm</option></select>
+<h3>Props</h3>
+<select id="cat"></select>
+<input id="q" type="search" placeholder="Search: bed, fryer, outlet..." />
+<div id="list"></div>
+</aside>
+<div id="stage"><canvas id="cv"></canvas><div id="msg">Pick a prop on the left, then click the floor to place it.</div></div>
+<aside class="right">
+<h3>Selected</h3>
+<div id="sel" class="note">Nothing selected. Click an object.</div>
+<div id="fields" hidden>
+<div class="row"><label for="fx">X m</label><input id="fx" type="number" step="0.05" /></div>
+<div class="row"><label for="fz">Z m</label><input id="fz" type="number" step="0.05" /></div>
+<div class="row"><label for="fy">Height</label><input id="fy" type="number" step="0.05" /></div>
+<div class="row"><label for="ft">Turn °</label><input id="ft" type="number" step="5" /></div>
+<div class="row"><button id="rl">Turn -15°</button><button id="rr">Turn +15°</button><button id="r90">+90°</button></div>
+<div class="row"><button id="lock">Lock in place</button><button id="dup">Duplicate</button><button id="del">Delete</button></div>
+</div>
+<h3>Edit</h3>
+<div class="row"><button id="undo">Undo</button><button id="redo">Redo</button><button id="top">Top view</button><button id="angle">Angled view</button></div>
+<h3>Scene</h3>
+<div class="row"><button id="exp">Download scene (JSON)</button><button id="obj">Download OBJ</button></div>
+<div class="row"><button id="imp">Open scene...</button><input id="impf" type="file" accept=".json,application/json" hidden /><button id="clr">Clear all</button></div>
+<div id="stats" class="note"></div>
+<h3>Keys</h3>
+<p class="note">Click to select, drag to move. Q/E turn 15° (Shift 90°). Arrows nudge. PageUp/PageDown raise/lower. L lock. D duplicate. Delete removes. Ctrl+Z / Ctrl+Y undo / redo. Esc stops placing. Right-drag or drag empty space to look around, wheel to zoom.</p>
+<h3>VR</h3>
+<button id="vr" hidden>Enter VR</button>
+<p class="note" id="vrnote">Headset: trigger picks up or places. Right stick left/right turns, up/down changes prop. Grip locks. Left stick walks. B/Y deletes, X undoes, A redoes.</p>
+</aside>
+</main>
+<script src="js/vendor/three.min.js"></script>
+<script src="js/scenejson.js"></script>
+<script src="js/designer.js"></script>
+</body>
+</html>

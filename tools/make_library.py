@@ -215,6 +215,117 @@ add("outdoor", "parked_car", [box(1.8, 0.5, 4.2, 0, 0.3, 0, "blue"), box(1.5, 0.
 add("outdoor", "delivery_van", [box(2.0, 1.9, 4.8, 0, 0.35, 0, "white"), box(1.8, 0.7, 0.04, 0, 1.2, 2.4, "glass"), box(2.02, 0.2, 4.82, 0, 0.5, 0, "blue")] + [cyl(0.36, 0.25, sx * 1.0, 0, sz * 1.5, "rubber") for sx in (-1, 1) for sz in (-1, 1)], "truck vehicle")
 add("outdoor", "pallet_stack_outdoor", [box(1.2, 0.04, 0.8, 0, 0.12 + i * 0.15, 0, "pine") for i in range(5)], "")
 
+# ---------------- restaurant & commercial kitchen ----------------
+add("restaurant", "prep_table_steel", [box(1.5, 0.04, 0.7, 0, 0.88, 0, "steel"), box(1.4, 0.03, 0.6, 0, 0.25, 0, "steel")] + legs(1.5, 0.7, 0.88, 0.05, "steelDark"), "kitchen stainless")
+add("restaurant", "grill_station", [box(1.0, 0.9, 0.8, 0, 0, 0, "steelDark"), box(0.95, 0.05, 0.75, 0, 0.9, 0, "black"), box(0.9, 0.02, 0.02, 0, 0.5, 0.41, "steel")], "griddle")
+add("restaurant", "fryer", [box(0.45, 0.9, 0.8, 0, 0, 0, "steel"), box(0.38, 0.1, 0.34, 0, 0.9, -0.1, "dark"), box(0.1, 0.2, 0.04, 0, 0.6, 0.41, "black")], "deep fryer")
+add("restaurant", "commercial_oven", [box(0.9, 1.6, 0.9, 0, 0, 0, "steel"), box(0.7, 0.6, 0.02, 0, 0.5, 0.46, "black"), box(0.5, 0.05, 0.02, 0, 1.3, 0.46, "dark")], "range")
+add("restaurant", "extractor_hood", [box(2.0, 0.5, 1.1, 0, 2.0, 0, "steel"), box(0.5, 0.8, 0.5, 0, 2.5, -0.3, "steel")], "canopy ventilation")
+add("restaurant", "dish_pit_sink", [box(1.8, 0.9, 0.7, 0, 0, 0, "steel"), box(0.6, 0.02, 0.5, -0.45, 0.9, 0, "steelDark"), box(0.6, 0.02, 0.5, 0.45, 0.9, 0, "steelDark"), box(0.05, 0.5, 0.05, 0, 0.9, -0.3, "steel")], "wash")
+add("restaurant", "walk_in_cooler", [box(2.4, 2.3, 2.4, 0, 0, 0, "offwhite"), box(0.9, 2.0, 0.04, 0, 0, 1.22, "steel"), box(0.04, 0.4, 0.06, 0.35, 1.0, 1.25, "black")], "freezer cold room")
+add("restaurant", "pass_shelf", [box(2.0, 0.04, 0.4, 0, 1.3, 0, "steel"), box(0.04, 0.7, 0.04, -0.95, 1.3, 0, "steelDark"), box(0.04, 0.7, 0.04, 0.95, 1.3, 0, "steelDark"), box(1.9, 0.04, 0.35, 0, 1.9, 0, "steel")], "heat lamp")
+add("restaurant", "chef_rack", [box(0.5, 1.8, 0.6, 0, 0, 0, "steel")] + [box(0.46, 0.02, 0.56, 0, 0.1 + i * 0.4, 0, "lightGrey") for i in range(5)], "trolley")
+add("restaurant", "host_stand", [box(0.6, 1.1, 0.5, 0, 0, 0, "woodDark"), box(0.7, 0.05, 0.6, 0, 1.1, 0, "black")], "maitre d")
+add("restaurant", "buffet_counter", [box(2.4, 0.85, 0.8, 0, 0, 0, "woodDark"), box(2.4, 0.04, 0.8, 0, 0.85, 0, "steel")] + [box(0.5, 0.1, 0.6, -0.8 + i * 0.8, 0.89, 0, "steelDark") for i in range(3)], "food")
+add("restaurant", "banquet_table", [box(2.4, 0.05, 1.0, 0, 0.75, 0, "white")] + legs(2.4, 1.0, 0.75, 0.06, "steelDark", 0.08), "long table")
+add("restaurant", "round_table_10", [cyl(0.9, 0.05, 0, 0.75, 0, "white"), cyl(0.08, 0.75, 0, 0, 0, "steelDark"), cyl(0.4, 0.04, 0, 0, 0, "steelDark")], "banquet table")
+add("restaurant", "high_chair", [box(0.4, 0.04, 0.4, 0, 0.5, 0, "woodLight"), box(0.4, 0.4, 0.04, 0, 0.55, -0.18, "woodLight"), box(0.4, 0.2, 0.04, 0, 0.7, 0.2, "white")] + legs(0.4, 0.4, 0.5, 0.04, "woodDark"), "child")
+add("restaurant", "pizza_oven", [box(1.2, 0.9, 1.2, 0, 0, 0, "concrete"), box(1.0, 0.8, 1.0, 0, 0.9, 0, "red"), box(0.4, 0.3, 0.02, 0, 1.0, 0.51, "black")], "")
+add("restaurant", "coffee_machine", [box(0.7, 0.55, 0.55, 0, 0, 0, "steelDark"), box(0.1, 0.12, 0.1, -0.15, 0.1, 0.25, "black"), box(0.1, 0.12, 0.1, 0.15, 0.1, 0.25, "black")], "espresso barista")
+add("restaurant", "salad_bar", [box(2.0, 0.8, 0.7, 0, 0, 0, "steelDark"), box(1.9, 0.12, 0.6, 0, 0.8, 0, "glass"), box(0.05, 0.5, 0.65, -0.9, 0.9, 0, "glass")], "sneeze guard")
+
+# ---------------- school, gym, public ----------------
+add("school", "science_bench", [box(1.8, 0.05, 0.9, 0, 0.9, 0, "black"), box(1.7, 0.9, 0.8, 0, 0, 0, "woodLight"), cyl(0.015, 0.25, 0.3, 0.95, 0, "steel")], "lab")
+add("school", "computer_desk_row", [box(3.0, 0.04, 0.7, 0, 0.72, 0, "woodLight")] + [box(0.5, 0.3, 0.03, -1.0 + i * 1.0, 0.98, -0.15, "black") for i in range(3)] + [box(0.04, 0.72, 0.65, x, 0, 0, "steelDark") for x in (-1.45, 1.45)], "lab computers")
+add("school", "lectern", [box(0.6, 1.1, 0.5, 0, 0, 0, "woodDark"), box(0.7, 0.06, 0.5, 0, 1.1, 0.0, "wood")], "podium")
+add("school", "lunch_table", [box(2.0, 0.05, 0.75, 0, 0.72, 0, "blue"), box(2.0, 0.05, 0.3, 0, 0.45, 0.6, "blue"), box(2.0, 0.05, 0.3, 0, 0.45, -0.6, "blue")] + [box(0.05, 0.72, 0.05, x, 0, 0, "steelDark") for x in (-0.9, 0.9)], "cafeteria")
+add("school", "cubby_unit", [box(1.2, 1.0, 0.4, 0, 0, 0, "woodLight")] + [box(0.01, 0.9, 0.38, -0.4 + i * 0.4, 0.05, 0.01, "woodDark") for i in range(2)] + [box(1.1, 0.02, 0.38, 0, 0.5, 0.01, "woodDark")], "kids storage")
+add("school", "basketball_hoop", [cyl(0.08, 3.05, 0, 0, 0, "steelDark"), box(1.8, 1.05, 0.05, 0, 3.0, 0.8, "white"), cyl(0.23, 0.03, 0, 2.95, 1.1, "orange")], "gym")
+add("school", "bleachers", [box(4.0, 0.4 * (i + 1), 0.8, 0, 0, i * 0.8, "steel") for i in range(4)], "stands seating")
+add("school", "stage", [box(4.0, 0.8, 3.0, 0, 0, 0, "woodDark"), box(4.0, 0.03, 3.0, 0, 0.8, 0, "wood")], "platform")
+add("school", "piano_upright", [box(1.5, 1.3, 0.6, 0, 0, 0, "black"), box(1.4, 0.04, 0.3, 0, 0.75, 0.4, "white"), box(0.4, 0.45, 0.4, 0, 0, 0.8, "black")], "music")
+add("school", "gym_mat", [box(2.0, 0.08, 1.0, 0, 0, 0, "blue")], "exercise")
+add("school", "treadmill", [box(0.8, 0.15, 1.8, 0, 0.12, 0, "dark"), box(0.7, 0.04, 1.4, 0, 0.27, 0.1, "rubber"), box(0.05, 1.1, 0.05, -0.35, 0.12, -0.7, "steelDark"), box(0.05, 1.1, 0.05, 0.35, 0.12, -0.7, "steelDark"), box(0.6, 0.2, 0.1, 0, 1.15, -0.7, "black")], "gym fitness")
+add("school", "weight_bench", [box(0.3, 0.1, 1.2, 0, 0.4, 0, "black"), box(0.05, 0.4, 0.05, -0.12, 0, 0.5, "steelDark"), box(0.05, 0.4, 0.05, 0.12, 0, -0.5, "steelDark"), box(1.4, 0.04, 0.04, 0, 1.1, -0.45, "steel")], "gym")
+add("school", "trophy_cabinet", [box(1.0, 1.8, 0.4, 0, 0, 0, "woodDark"), box(0.9, 1.5, 0.02, 0, 0.2, 0.2, "glass")], "display")
+add("school", "notice_board", [box(1.2, 0.9, 0.04, 0, 1.2, 0, "woodLight"), box(1.1, 0.8, 0.02, 0, 1.25, 0.03, "pot")], "corkboard")
+add("school", "playground_slide", [box(1.0, 0.1, 2.5, 0, 0.7, 0.8, "yellow"), box(1.0, 1.6, 1.0, 0, 0, -0.8, "blue"), box(0.05, 0.4, 2.5, -0.5, 0.75, 0.8, "yellow"), box(0.05, 0.4, 2.5, 0.5, 0.75, 0.8, "yellow")], "")
+
+# ---------------- retail extras & cashier ----------------
+add("retail", "pos_station", [box(0.4, 0.04, 0.35, 0, 0.9, 0, "black"), box(0.04, 0.12, 0.04, 0, 0.94, 0, "black"), box(0.3, 0.22, 0.03, 0, 1.06, -0.05, "screen"), box(0.12, 0.08, 0.15, 0.3, 0.9, 0.05, "dark"), box(0.35, 0.1, 0.3, -0.45, 0.9, 0, "steelDark")], "till cash register cashier")
+add("retail", "self_checkout", [box(0.6, 1.0, 0.55, 0, 0, 0, "white"), box(0.4, 0.3, 0.04, 0, 1.2, -0.1, "screen"), box(0.5, 0.04, 0.4, 0.55, 0.9, 0, "steelDark")], "kiosk")
+add("retail", "conveyor_checkout", [box(1.8, 0.9, 0.6, 0, 0, 0, "woodDark"), box(1.5, 0.03, 0.45, -0.1, 0.9, 0, "rubber"), box(0.04, 0.12, 0.45, 0.55, 0.9, 0, "black")], "belt cashier")
+add("retail", "security_gate", [box(0.06, 1.5, 0.3, -0.45, 0, 0, "white"), box(0.06, 1.5, 0.3, 0.45, 0, 0, "white")], "anti theft")
+add("retail", "end_cap", [box(0.8, 1.7, 0.5, 0, 0, 0, "steel")] + [box(0.74, 0.03, 0.44, 0, 0.3 + i * 0.35, 0, "lightGrey") for i in range(4)] + [box(0.8, 0.3, 0.05, 0, 1.7, 0, "red")], "endcap promo")
+add("retail", "fitting_room", [box(1.0, 2.0, 1.0, 0, 0, 0, "fabric3"), box(0.9, 1.7, 0.04, 0, 0, 0.5, "woodLight"), box(0.5, 1.2, 0.02, 0, 0.5, -0.49, "glass")], "changing room")
+add("retail", "jewelry_counter", [box(1.5, 0.9, 0.6, 0, 0, 0, "woodDark"), box(1.5, 0.3, 0.58, 0, 0.9, 0, "glass"), box(1.5, 0.03, 0.62, 0, 1.2, 0, "black")], "glass display case")
+add("retail", "bakery_display", [box(1.6, 0.9, 0.8, 0, 0, 0, "white"), box(1.5, 0.45, 0.7, 0, 0.9, 0, "glass"), box(1.5, 0.03, 0.75, 0, 1.35, 0, "steel")], "cake case")
+add("retail", "shop_window_display", [box(2.0, 0.4, 0.8, 0, 0, 0, "white"), box(1.4, 0.05, 0.6, 0, 0.4, 0, "fabric")], "")
+add("retail", "price_sign_stand", [cyl(0.02, 1.2, 0, 0, 0, "steelDark"), box(0.4, 0.5, 0.03, 0, 1.2, 0, "yellow"), cyl(0.15, 0.03, 0, 0, 0, "steelDark")], "")
+add("retail", "bar_back_shelf", [box(2.4, 1.6, 0.35, 0, 0.9, 0, "woodDark")] + [box(2.3, 0.03, 0.3, 0, 1.2 + i * 0.4, 0, "glass") for i in range(3)] + [cyl(0.04, 0.28, -0.9 + i * 0.3, 1.2, 0, ["green", "red", "blue", "orange", "glass", "green", "red", "blue"][i]) for i in range(7)], "liquor bottles")
+add("retail", "bike_rack", [box(0.04, 0.8, 0.04, x, 0, 0, "steel") for x in (-0.6, 0, 0.6)] + [box(1.3, 0.04, 0.04, 0, 0.8, 0, "steel"), box(1.3, 0.3, 0.02, 0, 0, 0.2, "steelDark")], "")
+
+# ---------------- hotel & residential extras ----------------
+add("living", "hotel_bed_double", bed(1.6, 2.05, "h", 2) + [box(1.6, 0.04, 0.6, 0, 0.6, 0.65, "red")], "hotel")
+add("living", "luggage_cart", [box(0.8, 0.04, 1.2, 0, 0.2, 0, "yellow"), box(0.04, 1.6, 0.04, -0.38, 0, -0.55, "yellow"), box(0.04, 1.6, 0.04, 0.38, 0, -0.55, "yellow"), box(0.8, 0.03, 0.04, 0, 1.55, -0.55, "yellow")] + [cyl(0.08, 0.04, sx * 0.35, 0, sz * 0.5, "black") for sx in (-1, 1) for sz in (-1, 1)], "bellhop")
+add("living", "l_shaped_sofa", sofa(3, "l", "fabric") + [box(1.0, 0.45, 0.9, 1.3, 0.0, 0.9, "fabric")], "corner couch")
+add("living", "desk_l_shaped", [box(1.6, 0.04, 0.7, 0, 0.72, 0, "woodLight"), box(0.7, 0.04, 1.2, 0.45, 0.72, 0.95, "woodLight")] + [box(0.05, 0.72, 0.05, x, 0, z, "steelDark") for (x, z) in ((-0.78, -0.3), (0.78, -0.3), (0.78, 1.5), (-0.1, 1.5), (-0.1, 0.3))], "office corner")
+add("office", "standing_desk", [box(1.4, 0.04, 0.7, 0, 1.05, 0, "woodLight"), box(0.06, 1.05, 0.6, -0.6, 0, 0, "steelDark"), box(0.06, 1.05, 0.6, 0.6, 0, 0, "steelDark")], "sit stand")
+add("office", "phone_booth", [box(1.0, 2.2, 1.0, 0, 0, 0, "fabric3"), box(0.8, 1.6, 0.03, 0, 0.3, 0.5, "glass"), box(1.0, 0.05, 1.0, 0, 2.2, 0, "dark")], "pod")
+add("office", "kitchenette", [box(1.8, 0.9, 0.6, 0, 0, 0, "white"), box(1.8, 0.04, 0.62, 0, 0.9, 0, "concrete"), box(0.4, 0.3, 0.3, 0.5, 0.94, 0, "black"), box(1.8, 0.7, 0.33, 0, 1.45, -0.14, "white")], "pantry")
+add("office", "copier_large", [box(0.7, 1.0, 0.7, 0, 0, 0, "lightGrey"), box(0.6, 0.06, 0.4, 0, 1.0, 0, "dark")], "mfp")
+add("office", "wall_clock", [cyl(0.2, 0.04, 0, 2.2, 0, "white")], "")
+add("office", "bookcase_low", [box(1.2, 0.8, 0.35, 0, 0, 0, "wood"), box(1.14, 0.02, 0.33, 0, 0.4, 0.01, "woodDark")], "credenza")
+add("office", "wardrobe_staff_lockers", [box(1.2, 1.9, 0.5, 0, 0, 0, "grey")] + [box(0.01, 1.8, 0.02, -0.4 + i * 0.4, 0.05, 0.26, "dark") for i in range(2)] + [box(0.06, 0.04, 0.02, -0.55 + i * 0.4, 1.2, 0.27, "steel") for i in range(3)], "lockers")
+
+# ---------------- warehouse extras ----------------
+add("warehouse", "rack_double_row", [box(0.08, 3.0, 0.08, sx * 1.3, 0, sz * 1.05, "blue") for sx in (-1, 1) for sz in (-1, 0, 1)] + [box(2.7, 0.1, 0.08, 0, 0.3 + i * 0.9, z, "orange") for i in range(3) for z in (-1.05, -0.2, 0.2, 1.05)], "back to back racking")
+add("warehouse", "cantilever_rack", [box(0.1, 3.0, 0.1, x, 0, 0, "blue") for x in (-0.8, 0.8)] + [box(1.8, 0.05, 0.05, 0, 0.5, 0, "blue")] + [box(0.05, 0.05, 1.0, x, 0.5 + i * 0.7, 0.5, "orange") for i in range(3) for x in (-0.8, 0.8)], "long goods")
+add("warehouse", "bin_shelving", [box(1.0, 2.0, 0.5, 0, 0, 0, "steelDark")] + [box(0.9, 0.03, 0.45, 0, 0.15 + i * 0.4, 0, "steel") for i in range(5)] + [box(0.2, 0.15, 0.3, -0.3 + (i % 3) * 0.3, 0.18 + (i // 3) * 0.4, 0, "blue") for i in range(12)], "parts picking")
+add("warehouse", "packing_table", [box(1.8, 0.05, 0.9, 0, 0.9, 0, "wood"), box(1.7, 0.9, 0.8, 0, 0, 0, "steelDark"), box(0.5, 0.35, 0.4, -0.5, 0.95, 0, "cardboard"), box(0.3, 0.3, 0.3, 0.5, 0.95, 0, "black")], "pack station")
+add("warehouse", "weighing_scale", [box(1.2, 0.08, 1.2, 0, 0, 0, "yellow"), box(0.05, 1.0, 0.05, 0.55, 0.08, -0.55, "steelDark"), box(0.3, 0.2, 0.05, 0.55, 1.05, -0.55, "screen")], "floor scale")
+add("warehouse", "shipping_container", [box(6.0, 2.6, 2.4, 0, 0, 0, "blue")] + [box(0.04, 2.5, 0.04, -3 + i * 0.4, 0.05, 1.22, "steelDark") for i in range(14)], "conex")
+add("warehouse", "wire_cage", [box(1.2, 1.5, 1.2, 0, 0.1, 0, "steel"), box(1.25, 0.1, 1.25, 0, 0, 0, "steelDark")], "roll cage")
+add("warehouse", "tote_stack", [box(0.6, 0.3, 0.4, 0, i * 0.3, 0, ["blue", "red", "green", "yellow"][i % 4]) for i in range(5)], "bins")
+add("warehouse", "pallet_stack_empty", [box(1.2, 0.15 * (i + 1) * 0 + 0.15, 0.8, 0, i * 0.15, 0, "pine") for i in range(8)], "")
+add("warehouse", "mezzanine_deck", [box(4.0, 0.15, 3.0, 0, 3.0, 0, "steel")] + [box(0.12, 3.0, 0.12, x, 0, z, "steelDark") for x in (-1.9, 1.9) for z in (-1.4, 1.4)] + [box(4.0, 0.9, 0.04, 0, 3.15, 1.5, "yellow")], "platform")
+add("warehouse", "loading_dock_door", [box(2.6, 3.0, 0.15, 0, 0, 0, "lightGrey")] + [box(2.5, 0.02, 0.02, 0, 0.1 + i * 0.25, 0.09, "grey") for i in range(11)] + [box(0.3, 0.6, 0.3, 1.5, 0.0, 0.3, "black")], "")
+add("warehouse", "forklift_charger", [box(0.7, 1.4, 0.4, 0, 0, 0, "red"), box(0.4, 0.2, 0.02, 0, 1.0, 0.21, "screen")], "battery")
+add("warehouse", "first_aid_station", [box(0.5, 0.5, 0.15, 0, 1.2, 0, "green"), box(0.2, 0.08, 0.02, 0, 1.45, 0.08, "white"), box(0.08, 0.2, 0.02, 0, 1.4, 0.08, "white")], "safety")
+add("warehouse", "eye_wash", [box(0.4, 0.2, 0.3, 0, 1.0, 0, "green"), cyl(0.02, 1.0, 0, 0, 0, "steel")], "safety")
+add("warehouse", "floor_marking_walkway", [box(1.0, 0.01, 4.0, 0, 0, 0, "green"), box(0.1, 0.012, 4.0, -0.5, 0, 0, "white"), box(0.1, 0.012, 4.0, 0.5, 0, 0, "white")], "pedestrian lane paint")
+add("warehouse", "floor_marking_forklift_lane", [box(3.0, 0.01, 6.0, 0, 0, 0, "yellow"), box(2.8, 0.012, 5.8, 0, 0, 0, "concrete")], "traffic lane paint")
+
+# ---------------- lighting ----------------
+add("lighting", "pendant_light", [cyl(0.01, 0.9, 0, 1.8, 0, "steelDark"), cyl(0.2, 0.18, 0, 1.62, 0, "white"), cyl(0.12, 0.02, 0, 1.6, 0, "yellow")], "ceiling lamp", )
+add("lighting", "highbay_light", [cyl(0.25, 0.2, 0, 4.0, 0, "steelDark"), cyl(0.18, 0.02, 0, 3.98, 0, "yellow")], "warehouse industrial")
+add("lighting", "tube_light_fixture", [box(1.2, 0.08, 0.1, 0, 2.6, 0, "white"), box(1.15, 0.02, 0.06, 0, 2.59, 0, "yellow")], "led strip batten")
+add("lighting", "recessed_downlight", [cyl(0.1, 0.03, 0, 2.67, 0, "white"), cyl(0.07, 0.01, 0, 2.66, 0, "yellow")], "spot can")
+add("lighting", "track_light", [box(1.5, 0.04, 0.04, 0, 2.6, 0, "black")] + [box(0.08, 0.1, 0.08, -0.5 + i * 0.5, 2.5, 0, "black") for i in range(3)], "spotlight")
+add("lighting", "wall_sconce", [box(0.1, 0.25, 0.1, 0, 1.7, 0, "steelDark"), cyl(0.07, 0.15, 0, 1.75, 0.08, "paper")], "wall light")
+add("lighting", "emergency_exit_light", [box(0.3, 0.1, 0.05, 0, 2.4, 0, "green"), box(0.25, 0.04, 0.02, 0, 2.42, 0.03, "white")], "egress")
+add("lighting", "floodlight", [cyl(0.04, 4.0, 0, 0, 0, "steelDark"), box(0.5, 0.4, 0.15, 0, 4.0, 0.1, "black"), box(0.4, 0.3, 0.02, 0, 4.0, 0.18, "yellow")], "outdoor security")
+add("lighting", "light_switch", [box(0.08, 0.12, 0.02, 0, 1.2, 0, "white")], "wall")
+add("lighting", "dimmer_panel", [box(0.12, 0.2, 0.03, 0, 1.2, 0, "white"), cyl(0.02, 0.01, 0, 1.25, 0.03, "grey")], "wall")
+
+# ---------------- electrical & network ----------------
+add("electrical", "distribution_panel", [box(0.5, 0.8, 0.12, 0, 1.2, 0, "grey")] + [box(0.04, 0.05, 0.02, -0.1 + (i % 2) * 0.2, 1.4 + (i // 2) * 0.07 - 0.15, 0.07, "black") for i in range(10)], "breaker board fuse box")
+add("electrical", "outlet_double", [box(0.08, 0.12, 0.02, 0, 0.3, 0, "white"), box(0.02, 0.04, 0.01, 0, 0.33, 0.015, "black")], "socket receptacle")
+add("electrical", "outlet_ceiling", [cyl(0.07, 0.03, 0, 2.65, 0, "white")], "")
+add("electrical", "junction_box", [box(0.2, 0.2, 0.1, 0, 2.2, 0, "steelDark")], "")
+add("electrical", "conduit_run", [box(3.0, 0.03, 0.03, 0, 2.4, 0, "steel")] + [box(0.04, 0.06, 0.06, -1.4 + i * 0.7, 2.37, 0, "steelDark") for i in range(5)], "pipe cable")
+add("electrical", "cable_tray", [box(3.0, 0.1, 0.3, 0, 2.5, 0, "steel"), box(3.0, 0.02, 0.02, 0, 2.58, 0.14, "steel"), box(3.0, 0.02, 0.02, 0, 2.58, -0.14, "steel")], "ladder tray")
+add("electrical", "transformer", [box(0.8, 1.2, 0.6, 0, 0, 0, "green"), box(0.6, 0.1, 0.4, 0, 1.2, 0, "steelDark")], "step down")
+add("electrical", "ups_cabinet", [box(0.5, 1.2, 0.8, 0, 0, 0, "black"), box(0.3, 0.15, 0.02, 0, 0.9, 0.41, "screen")], "battery backup")
+add("electrical", "ev_charger", [box(0.3, 1.2, 0.2, 0, 0, 0, "white"), box(0.2, 0.1, 0.03, 0, 0.9, 0.11, "green"), cyl(0.02, 0.5, 0.18, 0.4, 0.1, "black")], "car charging")
+add("electrical", "network_rack_wall", [box(0.6, 0.8, 0.4, 0, 1.2, 0, "black")] + [box(0.5, 0.05, 0.02, 0, 1.0 + i * 0.1, 0.21, "steelDark") for i in range(6)], "switch patch panel")
+add("electrical", "wifi_access_point", [cyl(0.12, 0.04, 0, 2.6, 0, "white")], "wireless")
+add("electrical", "cctv_camera", [box(0.1, 0.1, 0.25, 0, 2.5, 0, "white"), box(0.05, 0.3, 0.05, 0, 2.3, -0.1, "grey")], "security")
+add("electrical", "solar_panel_pair", [box(1.7, 0.04, 1.0, -0.9, 1.0, 0, "blue"), box(1.7, 0.04, 1.0, 0.9, 1.0, 0, "blue"), box(0.05, 1.0, 0.05, -1.7, 0, 0, "steelDark"), box(0.05, 1.0, 0.05, 1.7, 0, 0, "steelDark")], "pv")
+add("electrical", "smoke_detector", [cyl(0.06, 0.03, 0, 2.65, 0, "white")], "fire alarm")
+add("electrical", "fire_alarm_panel", [box(0.4, 0.5, 0.1, 0, 1.4, 0, "red")], "")
+add("electrical", "thermostat", [box(0.1, 0.1, 0.02, 0, 1.4, 0, "white")], "hvac control")
+
 # ---------------- people (simple stand-ins for scale) ----------------
 def person(h, shirt, name):
     legs_h = h * 0.47
@@ -228,6 +339,8 @@ SIZE_NOTE = "Real sizes in metres. Every prefab sits on y = 0, is centred on x/z
 doc = {"format": "spacer-scene", "version": 1, "units": "metres, y up, base of each prefab on y = 0",
        "about": "Spacer prop library. " + SIZE_NOTE + " Built by tools/make_library.py; edit that file and run it again, do not hand-edit this one.",
        "materials": M, "prefabs": {k: {"parts": v} for k, v in P.items()}}
+def lift(parts):
+    return round(min(p["at"][1] - ((p.get("size") or [0, p.get("height", p.get("radius", 0) * 2), 0])[1]) / 2 for p in parts), 3)
 def bnd(parts):
     lo = [9e9] * 3; hi = [-9e9] * 3
     for p in parts:
@@ -235,7 +348,7 @@ def bnd(parts):
         for i in range(3):
             lo[i] = min(lo[i], p["at"][i] - s[i] / 2); hi[i] = max(hi[i], p["at"][i] + s[i] / 2)
     return [round(hi[i] - lo[i], 2) for i in range(3)]
-doc["catalog"] = [{"name": n, "category": CAT[n][0], "tags": CAT[n][1].split(), "size": bnd(P[n]), "parts": len(P[n])} for n in P]
+doc["catalog"] = [{"name": n, "category": CAT[n][0], "tags": CAT[n][1].split(), "size": bnd(P[n]), "lift": max(0, lift(P[n])), "parts": len(P[n])} for n in P]
 here = os.path.dirname(os.path.abspath(__file__))
 out = os.path.join(here, "..", "public", "assets", "scenes", "library.json")
 json.dump(doc, open(out, "w"), separators=(",", ":"))

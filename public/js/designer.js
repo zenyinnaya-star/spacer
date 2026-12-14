@@ -1,0 +1,270 @@
+/* Spacer Designer: free placement of library props. Mouse and keyboard on a page, controllers in VR.
+ * The scene is plain data: items = [{ prefab, x, z, y, turn, locked }]. Export writes a spacer-scene JSON (works in the Lab loaders). */
+(function () {
+	"use strict";
+	var $ = function (id) { return document.getElementById(id); };
+	var lib = null, protos = {}, items = [], nextId = 1, sel = null, placing = null, hist = [], fut = [], room = { w: 14, d: 9, walls: true };
+	var snapStep = 0.1, bounds = {};
+	var scene = new THREE.Scene(), cv = $("cv"), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+	renderer.setClearColor(0xf2f4f8, 1); renderer.xr.enabled = true;
+	var camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400), rig = new THREE.Group(); rig.add(camera); scene.add(rig);
+	scene.add(new THREE.HemisphereLight(0xffffff, 0x8892a6, 0.95)); var sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(-6, 12, 8); scene.add(sun);
+	var roomG = new THREE.Group(), itemG = new THREE.Group(); scene.add(roomG, itemG);
+	var ghost = null, box = null;
+	var orb = { th: 0.6, ph: 0.95, d: 16, tx: 7, tz: 4.5 };
+
+	function msg(t) { $("msg").textContent = t; }
+	function snap(v) { return snapStep ? Math.round(v / snapStep) * snapStep : v; }
+	function r3(v) { return Math.round(v * 1000) / 1000; }
+
+	/* ---------- room ---------- */
+	function buildRoom() {
+		while (roomG.children.length) { var o = roomG.children.pop(); if (o.geometry) o.geometry.dispose(); }
+		var fl = new THREE.Mesh(new THREE.PlaneGeometry(room.w, room.d), new THREE.MeshLambertMaterial({ color: 0xdfe3ea })); fl.rotation.x = -Math.PI / 2; fl.position.set(room.w / 2, 0, room.d / 2); fl.name = "floor"; roomG.add(fl);
+		var gr = new THREE.GridHelper(Math.max(room.w, room.d), Math.max(room.w, room.d), 0x9aa3b4, 0xc3c9d6); gr.position.set(room.w / 2, 0.005, room.d / 2); roomG.add(gr);
+		if (room.walls) [[room.w, 0.15, room.w / 2, 0, 0], [room.w, 0.15, room.w / 2, room.d, 0], [0.15, room.d, 0, room.d / 2, 1], [0.15, room.d, room.w, room.d / 2, 1]].forEach(function (s) {
+			var w = new THREE.Mesh(new THREE.BoxGeometry(s[4] ? 0.15 : s[0], 2.4, s[4] ? s[1] : 0.15), new THREE.MeshLambertMaterial({ color: 0xb9c0cd, transparent: true, opacity: 0.35 })); w.position.set(s[2], 1.2, s[3]); roomG.add(w); });
+		orb.tx = room.w / 2; orb.tz = room.d / 2; orb.d = Math.max(room.w, room.d) * 1.3;
+	}
+
+	/* ---------- items ---------- */
+	function it(id) { for (var i = 0; i < items.length; i++) if (items[i].id === id) return items[i]; return null; }
+	function mesh(item) { var m = protos[item.prefab].clone(); m.userData.id = item.id; m.traverse(function (o) { o.userData.id = item.id; }); return m; }
+	function place(item) { var m = item.mesh; m.position.set(item.x, item.y, item.z); m.rotation.y = item.turn; }
+	function addItem(prefab, x, z, extra) {
+		var c = lib.catalog.filter(function (c) { return c.name === prefab; })[0] || {}, o = { id: nextId++, prefab: prefab, x: x, z: z, y: c.lift || 0, turn: 0, locked: false };
+		if (extra) for (var k in extra) o[k] = extra[k];
+		o.mesh = mesh(o); place(o); itemG.add(o.mesh); items.push(o); return o;
+	}
+	function removeItem(o) { itemG.remove(o.mesh); items.splice(items.indexOf(o), 1); if (sel === o.id) sel = null; }
+	function plain() { return items.map(function (o) { return { prefab: o.prefab, x: o.x, z: o.z, y: o.y, turn: o.turn, locked: o.locked }; }); }
+	function snapshot() { return JSON.stringify({ items: plain(), room: room, sel: sel === null ? -1 : items.indexOf(it(sel)) }); }
+	function restore(s) {
+		var d = JSON.parse(s); while (items.length) removeItem(items[0]);
+		room = d.room; $("rw").value = room.w; $("rd").value = room.d; $("rwalls").checked = room.walls; buildRoom();
+		d.items.forEach(function (p) { if (protos[p.prefab]) addItem(p.prefab, p.x, p.z, { y: p.y, turn: p.turn, locked: p.locked }); });
+		sel = d.sel >= 0 && items[d.sel] ? items[d.sel].id : null; refresh();
+	}
+	function commit() { hist.push(snapshot()); if (hist.length > 200) hist.shift(); fut = []; try { localStorage.setItem("spacer.designer.v1", snapshot()); } catch (e) {} refresh(); }
+	function undo() { if (hist.length < 2) return; fut.push(hist.pop()); restore(hist[hist.length - 1]); try { localStorage.setItem("spacer.designer.v1", hist[hist.length - 1]); } catch (e) {} }
+	function redo() { if (!fut.length) return; var s = fut.pop(); hist.push(s); restore(s); }
+
+	/* ---------- overlap check: turned rectangles, only where heights meet ---------- */
+	function footprint(o) {
+		var b = bounds[o.prefab], c = Math.cos(o.turn), s = Math.sin(o.turn), cx = (b.min[0] + b.max[0]) / 2, cz = (b.min[2] + b.max[2]) / 2;
+		return { x: o.x + cx * c + cz * s, z: o.z - cx * s + cz * c, hx: b.size[0] / 2, hz: b.size[2] / 2, c: c, s: s, y0: o.y + b.min[1], y1: o.y + b.max[1] };
+	}
+	function hit(a, b) {
+		if (a.y1 - a.y0 < 0.03 || b.y1 - b.y0 < 0.03 || a.y1 <= b.y0 + 0.01 || b.y1 <= a.y0 + 0.01) return false;
+		var ax = [[a.c, -a.s], [a.s, a.c]], bx = [[b.c, -b.s], [b.s, b.c]], dx = b.x - a.x, dz = b.z - a.z;
+		function proj(f, ax2, ax3) { return Math.abs(f.c * ax2 + (-f.s) * ax3) * f.hx + Math.abs(f.s * ax2 + f.c * ax3) * f.hz; }
+		var axes = [ax[0], ax[1], bx[0], bx[1]];
+		for (var i = 0; i < 4; i++) { var u = axes[i][0], v = axes[i][1]; if (Math.abs(dx * u + dz * v) > proj(a, u, v) + proj(b, u, v) - 0.02) return false; }
+		return true;
+	}
+	function overlaps() { var out = {}, n = 0, fp = items.map(footprint); for (var i = 0; i < items.length; i++) for (var j = i + 1; j < items.length; j++) if (hit(fp[i], fp[j])) { out[items[i].id] = out[items[j].id] = true; n++; } return { ids: out, count: n }; }
+
+	/* ---------- selection and panels ---------- */
+	function select(id) { sel = id; refresh(); }
+	function refresh() {
+		var o = sel === null ? null : it(sel), ov = overlaps();
+		items.forEach(function (x) { x.mesh.traverse(function (m) { if (m.isMesh) { if (!m.userData.mat) m.userData.mat = m.material; m.material = ov.ids[x.id] ? redMat(m.userData.mat) : m.userData.mat; } }); });
+		if (box) { scene.remove(box); box = null; }
+		if (o) { box = new THREE.BoxHelper(o.mesh, o.locked ? 0x1f9d55 : 0xe6a700); scene.add(box); }
+		$("fields").hidden = !o; $("sel").textContent = o ? o.prefab.replace(/_/g, " ") + (o.locked ? " (locked in place)" : "") : "Nothing selected. Click an object.";
+		if (o) { $("fx").value = r3(o.x); $("fz").value = r3(o.z); $("fy").value = r3(o.y); $("ft").value = Math.round(o.turn * 180 / Math.PI * 100) / 100; $("lock").textContent = o.locked ? "Unlock" : "Lock in place"; $("lock").classList.toggle("on", o.locked); }
+		$("stats").innerHTML = items.length + " objects" + (ov.count ? ' <span class="warn">, ' + ov.count + " overlap" + (ov.count > 1 ? "s" : "") + " (shown red)</span>" : "");
+		hud();
+	}
+	var redCache = {}; function redMat(m) { var k = m.uuid; if (!redCache[k]) { redCache[k] = m.clone(); redCache[k].emissive = new THREE.Color(0x992222); } return redCache[k]; }
+	function selItem() { return sel === null ? null : it(sel); }
+
+	/* ---------- changes (all go through here so locked items stay put) ---------- */
+	function move(o, x, z) { if (o.locked) return false; o.x = snap(x); o.z = snap(z); place(o); return true; }
+	function turnBy(o, deg) { if (o.locked) return false; o.turn += deg * Math.PI / 180; o.turn = Math.round(o.turn * 1e4) / 1e4; place(o); return true; }
+	function lockToggle(o) { o.locked = !o.locked; }
+
+	/* ---------- palette ---------- */
+	function cats() { return Array.from(new Set(lib.catalog.map(function (c) { return c.category; }))); }
+	function drawList() {
+		var c = $("cat").value, q = $("q").value.toLowerCase().trim(), L = $("list"); L.innerHTML = "";
+		lib.catalog.filter(function (x) { return (q ? (x.name + " " + x.tags.join(" ")).toLowerCase().indexOf(q) >= 0 : x.category === c); }).forEach(function (x) {
+			var b = document.createElement("button"); b.innerHTML = x.name.replace(/_/g, " ") + "<small>" + x.size[0] + "x" + x.size[2] + "</small>"; b.dataset.name = x.name; b.className = placing === x.name ? "on" : "";
+			b.onclick = function () { startPlacing(x.name); }; L.appendChild(b); });
+	}
+	function startPlacing(name) {
+		placing = name; if (ghost) { scene.remove(ghost); ghost = null; }
+		ghost = protos[name].clone(); ghost.traverse(function (m) { if (m.isMesh) { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.5; } }); ghost.visible = false; scene.add(ghost);
+		select(null); msg("Placing " + name.replace(/_/g, " ") + ": click the floor. Q/E turns it. Esc stops."); drawList(); hud();
+	}
+	function stopPlacing() { placing = null; if (ghost) { scene.remove(ghost); ghost = null; } drawList(); msg("Click an object to select it."); hud(); }
+	var ghostTurn = 0;
+
+	/* ---------- mouse ---------- */
+	var ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), drag = null;
+	function floorPoint(ev) {
+		var r = cv.getBoundingClientRect(); mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+		ray.setFromCamera(mouse, camera); var p = new THREE.Vector3(); return ray.ray.intersectPlane(plane, p) ? p : null;
+	}
+	function pickItem(ev) { var r = cv.getBoundingClientRect(); mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(mouse, camera);
+		var h = ray.intersectObjects(itemG.children, true); return h.length ? h[0].object.userData.id : null; }
+	cv.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+	cv.addEventListener("pointerdown", function (e) {
+		cv.setPointerCapture(e.pointerId);
+		if (e.button === 2) { drag = { kind: "orbit", x: e.clientX, y: e.clientY }; return; }
+		if (placing) { var p = floorPoint(e); if (p) { var o = addItem(placing, snap(p.x), snap(p.z), { turn: ghostTurn }); commit(); select(o.id); } return; }
+		var id = pickItem(e);
+		if (id !== null) { select(id); var o2 = it(id), p2 = floorPoint(e); if (!o2.locked && p2) drag = { kind: "item", o: o2, dx: o2.x - p2.x, dz: o2.z - p2.z, moved: false }; else if (o2.locked) msg("This object is locked in place. Unlock it to move it."); }
+		else { select(null); drag = { kind: "orbit", x: e.clientX, y: e.clientY }; }
+	});
+	cv.addEventListener("pointermove", function (e) {
+		if (placing && ghost) { var p = floorPoint(e); if (p) { var g = items.length; ghost.visible = true; var c = lib.catalog.filter(function (c) { return c.name === placing; })[0]; ghost.position.set(snap(p.x), c.lift || 0, snap(p.z)); ghost.rotation.y = ghostTurn; } }
+		if (!drag) return;
+		if (drag.kind === "orbit") { orb.th -= (e.clientX - drag.x) * 0.008; orb.ph = Math.max(0.05, Math.min(1.5, orb.ph + (e.clientY - drag.y) * 0.008)); drag.x = e.clientX; drag.y = e.clientY; }
+		else { var p2 = floorPoint(e); if (p2 && move(drag.o, p2.x + drag.dx, p2.z + drag.dz)) { drag.moved = true; if (box) box.update(); } }
+	});
+	cv.addEventListener("pointerup", function () { if (drag && drag.kind === "item" && drag.moved) commit(); drag = null; });
+	cv.addEventListener("wheel", function (e) { e.preventDefault(); orb.d = Math.max(2, Math.min(120, orb.d * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
+
+	/* ---------- keyboard and buttons ---------- */
+	function step(o, dx, dz) { var s = snapStep || 0.05; if (move(o, o.x + dx * s, o.z + dz * s)) { commit(); } else msg("Locked: unlock it first."); }
+	window.addEventListener("keydown", function (e) {
+		var t = e.target.tagName; if (t === "INPUT" || t === "SELECT" || t === "TEXTAREA") return;
+		var o = selItem(), k = e.key.toLowerCase(), big = e.shiftKey ? 5 : 1;
+		if ((e.ctrlKey || e.metaKey) && k === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+		if ((e.ctrlKey || e.metaKey) && k === "y") { e.preventDefault(); redo(); return; }
+		if (k === "escape") { placing ? stopPlacing() : select(null); return; }
+		if (placing && (k === "q" || k === "e")) { ghostTurn += (k === "q" ? -1 : 1) * (e.shiftKey ? 90 : 15) * Math.PI / 180; if (ghost) ghost.rotation.y = ghostTurn; return; }
+		if (!o) return;
+		if (k === "q" || k === "e" || k === "r") { var deg = (k === "q" ? -1 : 1) * (e.shiftKey || k === "r" ? 90 : 15); if (turnBy(o, deg)) commit(); else msg("Locked: unlock it first."); }
+		else if (k === "arrowleft") { e.preventDefault(); step(o, -big, 0); } else if (k === "arrowright") { e.preventDefault(); step(o, big, 0); }
+		else if (k === "arrowup") { e.preventDefault(); step(o, 0, -big); } else if (k === "arrowdown") { e.preventDefault(); step(o, 0, big); }
+		else if (k === "pageup" || k === "pagedown") { if (!o.locked) { o.y = Math.max(0, r3(o.y + (k === "pageup" ? 0.05 : -0.05) * big)); place(o); commit(); } }
+		else if (k === "l") { lockToggle(o); commit(); }
+		else if (k === "d") { var n = addItem(o.prefab, o.x + 0.5, o.z + 0.5, { y: o.y, turn: o.turn }); commit(); select(n.id); }
+		else if (k === "delete" || k === "backspace") { e.preventDefault(); removeItem(o); commit(); }
+		if (box && selItem()) box.update();
+	});
+	function fieldApply() { var o = selItem(); if (!o) return; if (o.locked) { refresh(); msg("Locked: unlock it first."); return; }
+		o.x = +$("fx").value; o.z = +$("fz").value; o.y = Math.max(0, +$("fy").value); o.turn = (+$("ft").value) * Math.PI / 180; place(o); commit(); }
+	["fx", "fz", "fy", "ft"].forEach(function (id) { $(id).onchange = fieldApply; });
+	$("rl").onclick = function () { var o = selItem(); if (o && turnBy(o, -15)) commit(); }; $("rr").onclick = function () { var o = selItem(); if (o && turnBy(o, 15)) commit(); }; $("r90").onclick = function () { var o = selItem(); if (o && turnBy(o, 90)) commit(); };
+	$("lock").onclick = function () { var o = selItem(); if (o) { lockToggle(o); commit(); } };
+	$("dup").onclick = function () { var o = selItem(); if (o) { var n = addItem(o.prefab, o.x + 0.5, o.z + 0.5, { y: o.y, turn: o.turn }); commit(); select(n.id); } };
+	$("del").onclick = function () { var o = selItem(); if (o) { removeItem(o); commit(); } };
+	$("undo").onclick = undo; $("redo").onclick = redo;
+	$("top").onclick = function () { orb.ph = 1.5; orb.th = 0; }; $("angle").onclick = function () { orb.ph = 0.95; orb.th = 0.6; };
+	$("snap").onchange = function () { snapStep = +$("snap").value; hud(); };
+	function roomChange() { room = { w: Math.max(3, Math.min(80, +$("rw").value || 14)), d: Math.max(3, Math.min(80, +$("rd").value || 9)), walls: $("rwalls").checked }; buildRoom(); commit(); }
+	["rw", "rd", "rwalls"].forEach(function (id) { $(id).onchange = roomChange; });
+	$("cat").onchange = function () { $("q").value = ""; drawList(); }; $("q").oninput = drawList;
+	$("clr").onclick = function () { if (!items.length) return; while (items.length) removeItem(items[0]); commit(); };
+
+	/* ---------- save and open ---------- */
+	function toDoc() {
+		var used = {}; items.forEach(function (o) { used[o.prefab] = 1; });
+		var doc = { format: "spacer-scene", version: 1, units: lib.units, about: "Made in the Spacer Designer. Planning layout, not a survey.", materials: lib.materials, prefabs: {}, place: [], designer: { room: room } };
+		Object.keys(used).forEach(function (n) { doc.prefabs[n] = lib.prefabs[n]; });
+		doc.place = items.map(function (o) { var p = { prefab: o.prefab, at: [r3(o.x), r3(o.y), r3(o.z)], turn: o.turn }; if (o.locked) p.locked = true; return p; });
+		return doc;
+	}
+	function download(name, text, type) { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+	$("exp").onclick = function () { download("spacer-layout.json", JSON.stringify(toDoc()), "application/json"); };
+	$("obj").onclick = function () { download("spacer-layout.obj", SceneJson.toObj(toDoc()), "text/plain"); };
+	$("imp").onclick = function () { $("impf").click(); };
+	$("impf").onchange = function () { var f = this.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { loadDoc(String(r.result)); }; r.readAsText(f); this.value = ""; };
+	function loadDoc(text) {
+		var d; try { d = JSON.parse(text); } catch (e) { msg("That file is not JSON."); return false; }
+		var errs = SceneJson.validate(d); if (errs.length) { msg("Cannot open it: " + errs[0]); return false; }
+		var missing = (d.place || []).filter(function (p) { return !protos[p.prefab]; }).length;
+		while (items.length) removeItem(items[0]);
+		if (d.designer && d.designer.room) { room = d.designer.room; $("rw").value = room.w; $("rd").value = room.d; $("rwalls").checked = room.walls; buildRoom(); }
+		(d.place || []).forEach(function (p) { if (protos[p.prefab]) addItem(p.prefab, p.at[0], p.at[2], { y: p.at[1], turn: p.turn || 0, locked: !!p.locked }); });
+		commit(); msg("Opened " + items.length + " objects" + (missing ? "; " + missing + " were not in the library and were skipped." : ".")); return true;
+	}
+
+	/* ---------- camera loop ---------- */
+	function frame() {
+		if (!renderer.xr.isPresenting) {
+			var w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== w || cv.height !== h) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+			camera.position.set(orb.tx + orb.d * Math.cos(orb.ph) * Math.sin(orb.th), orb.d * Math.sin(orb.ph), orb.tz + orb.d * Math.cos(orb.ph) * Math.cos(orb.th)); camera.lookAt(orb.tx, 0, orb.tz);
+		} else vrStep();
+		if (box) box.update();
+		renderer.render(scene, camera);
+	}
+
+	/* ---------- VR ---------- */
+	var ctl = [], hudMesh = null, hudCv = null, held = null, stickT = [0, 0], prevB = {};
+	var vrRay = new THREE.Raycaster(), tmpM = new THREE.Matrix4(), tmpV = new THREE.Vector3();
+	function hud() {
+		if (!hudCv) return; var g = hudCv.getContext("2d"), o = selItem(); g.fillStyle = "rgba(20,26,40,.88)"; g.fillRect(0, 0, 512, 256); g.fillStyle = "#fff"; g.font = "28px sans-serif";
+		var l = ["Prop: " + (placing || "none").replace(/_/g, " "), o ? "Selected: " + o.prefab.replace(/_/g, " ") : "Selected: none", o ? "Turn " + Math.round(o.turn * 180 / Math.PI) + "°  " + (o.locked ? "LOCKED" : "free") : "", "Snap " + (snapStep ? snapStep * 100 + " cm" : "free"), items.length + " objects"];
+		l.forEach(function (t, i) { g.fillText(t, 16, 44 + i * 42); }); if (hudMesh) hudMesh.material.map.needsUpdate = true;
+	}
+	function setupVR() {
+		if (ctl.length) return;
+		for (var i = 0; i < 2; i++) {
+			(function (i) {
+				var c = renderer.xr.getController(i); c.userData = { i: i, hand: "", gp: null, held: null };
+				var line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -6)]), new THREE.LineBasicMaterial({ color: 0x2a5db0 })); c.add(line);
+				c.addEventListener("connected", function (e) { c.userData.hand = e.data.handedness; c.userData.gp = e.data.gamepad; if (e.data.handedness === "left") c.add(hudMesh); });
+				c.addEventListener("selectstart", function () { vrSelect(c); }); c.addEventListener("selectend", function () { vrDrop(c); });
+				c.addEventListener("squeezestart", function () { var o = vrHover(c) || selItem(); if (o) { lockToggle(o); commit(); } });
+				rig.add(c); ctl.push(c);
+			})(i);
+		}
+		hudCv = document.createElement("canvas"); hudCv.width = 512; hudCv.height = 256;
+		hudMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.12), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(hudCv), transparent: true })); hudMesh.position.set(0, 0.08, -0.1); hudMesh.rotation.x = -0.9; hud();
+	}
+	function vrRayFrom(c) { tmpM.identity().extractRotation(c.matrixWorld); vrRay.ray.origin.setFromMatrixPosition(c.matrixWorld); vrRay.ray.direction.set(0, 0, -1).applyMatrix4(tmpM); return vrRay; }
+	function vrHover(c) { var h = vrRayFrom(c).intersectObjects(itemG.children, true); return h.length ? it(h[0].object.userData.id) : null; }
+	function vrFloor(c) { var p = new THREE.Vector3(); return vrRayFrom(c).ray.intersectPlane(plane, p) ? p : null; }
+	function vrSelect(c) {
+		var o = vrHover(c), p = vrFloor(c);
+		if (o) { select(o.id); if (o.locked) return; c.userData.held = { o: o, dx: p ? o.x - p.x : 0, dz: p ? o.z - p.z : 0, moved: false }; }
+		else if (placing && p) { var n = addItem(placing, snap(p.x), snap(p.z), { turn: ghostTurn }); commit(); select(n.id); }
+		else select(null);
+	}
+	function vrDrop(c) { var h = c.userData.held; c.userData.held = null; if (h && h.moved) commit(); }
+	function vrStep() {
+		var now = performance.now();
+		ctl.forEach(function (c) {
+			var u = c.userData, h = u.held, gp = u.gp; if (!gp) return;
+			if (h) { var p = vrFloor(c); if (p && move(h.o, p.x + h.dx, p.z + h.dz)) h.moved = true; }
+			var ax = gp.axes, sx = ax[2] || 0, sy = ax[3] || 0;
+			if (u.hand === "left") { camera.getWorldDirection(tmpV); tmpV.y = 0; tmpV.normalize(); rig.position.addScaledVector(tmpV, -sy * 0.04); tmpV.set(-tmpV.z, 0, tmpV.x); rig.position.addScaledVector(tmpV, sx * 0.04); }
+			else if (now - stickT[0] > 280) {
+				var o = h ? h.o : selItem();
+				if (Math.abs(sx) > 0.7 && o) { if (turnBy(o, sx > 0 ? 15 : -15)) commit(); stickT[0] = now; }
+				else if (Math.abs(sy) > 0.7) { var names = lib.catalog.map(function (c2) { return c2.name; }), i = Math.max(0, names.indexOf(placing)); startPlacing(names[(i + (sy > 0 ? 1 : -1) + names.length) % names.length]); stickT[0] = now; }
+			}
+			var b = gp.buttons, k = u.hand;
+			function press(n) { var on = b[n] && b[n].pressed, was = prevB[k + n]; prevB[k + n] = on; return on && !was; }
+			if (press(5)) { var d = selItem(); if (d && !d.locked) { removeItem(d); commit(); } }
+			if (press(4)) { k === "left" ? undo() : redo(); }
+		});
+		if (placing && ghost && ctl[1]) { var fp = vrFloor(ctl[1]) || vrFloor(ctl[0]); if (fp) { ghost.visible = true; ghost.position.set(snap(fp.x), 0, snap(fp.z)); } }
+	}
+	var vrBtn = $("vr");
+	if (navigator.xr && navigator.xr.isSessionSupported) navigator.xr.isSessionSupported("immersive-vr").then(function (ok) { vrBtn.hidden = !ok; }).catch(function () {});
+	var xrSession = null;
+	vrBtn.onclick = function () {
+		if (xrSession) { xrSession.end(); return; }
+		navigator.xr.requestSession("immersive-vr", { optionalFeatures: ["local-floor"] }).then(function (s) {
+			xrSession = s; setupVR(); renderer.xr.setReferenceSpaceType("local-floor"); renderer.xr.setSession(s); rig.position.set(room.w / 2, 0, room.d + 2); vrBtn.textContent = "Leave VR";
+			s.addEventListener("end", function () { xrSession = null; vrBtn.textContent = "Enter VR"; rig.position.set(0, 0, 0); });
+		}).catch(function (e) { msg("Could not start VR: " + e.message); });
+	};
+
+	/* ---------- start ---------- */
+	function start(doc) {
+		lib = doc; protos = SceneJson.buildPrefabs(THREE, lib);
+		lib.catalog.forEach(function (c) { bounds[c.name] = SceneJson.bounds(lib.prefabs[c.name]); });
+		var c = $("cat"); cats().forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = k[0].toUpperCase() + k.slice(1); c.appendChild(o); });
+		buildRoom(); drawList(); hist = [snapshot()];
+		try { var s = localStorage.getItem("spacer.designer.v1"); if (s) { restore(s); hist = [s]; } } catch (e) {}
+		refresh(); renderer.setAnimationLoop(frame);
+		if (window.__spacersTest) window.__designer = { items: function () { return plain(); }, selected: function () { return sel; }, count: function () { return items.length; }, overlaps: function () { return overlaps().count; }, doc: toDoc, load: loadDoc, lib: function () { return lib.catalog.length; }, setView: function (ph) { orb.ph = ph; }, project: function (x, z) { var v = new THREE.Vector3(x, 0, z).project(camera), r = cv.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }, hist: function () { return hist.length; }, setSel: select };
+	}
+	fetch("assets/scenes/library.json").then(function (r) { return r.json(); }).then(start).catch(function (e) { msg("Could not load the prop library: " + e.message); });
+})();

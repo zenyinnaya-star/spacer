@@ -46,3 +46,9 @@ Everything above is boxes, cylinders and spheres, so it is blocky by design. Wor
 - Baked lighting and bevels for the warehouse look (what the original Blender map C has). Bake into textures once, keep them as GLB.
 
 Prompt for each Blender item: name, real size in metres, origin at the base centre, front toward +z, under 5000 triangles, bevelled edges, one material set, baked ambient occlusion, export GLB.
+
+## Designer
+
+`public/designer.html` (with `public/js/designer.js`) places library props freely: pick a prop, click the floor, drag to move, Q/E to turn 15 degrees (Shift 90), arrows to nudge, PageUp/PageDown for height, L to lock a prop in place, D to duplicate, Delete, Ctrl+Z / Ctrl+Y. X, Z, height and turn can be typed exactly. Props that overlap at the same height turn red. The layout autosaves in the browser and downloads as a spacer-scene JSON (or OBJ).
+
+In a headset: trigger picks up or places, right stick left/right turns, right stick up/down changes the prop, grip locks, left stick walks, B/Y deletes, X undoes, A redoes. The VR path is written but has not been tried on a headset yet. `tools/check_designer.js` drives the page with a real browser (set BASE, PLAYWRIGHT and CHROME).
