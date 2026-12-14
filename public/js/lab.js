@@ -1038,10 +1038,21 @@ function runCommand(cmd){
   if(cmd.type==='xray'){setXray(cmd.on);return'X-ray '+(cmd.on?'on.':'off.')}
   if(cmd.type==='goTo'||cmd.type==='routeTo'){el('roomIn').value=cmd.room;goRoom(cmd.type==='goTo');return el('roomOut').textContent}
   return'Not a command I know.'}
+var aiOn=false,aiWhy='';
+if(window.fetch)getJSON('api/command/status').then(function(d){aiOn=!!d.ai;aiWhy=d.why||'';
+  if(aiOn)el('cmdNote').textContent='Understands a short list of phrases, such as the ones below. Anything else goes to a model running on this computer (no online service, no key), which can only ask for these same commands.'}).catch(function(){});
+function aiContext(){var sh=[];for(var i=0;i<N;i++)if(truth[i]===3)sh.push([i%W,(i/W)|0]);
+  return{W:W,H:H,cell:CS,rooms:ROOMS.map(function(r){return{name:r[0],cx:r[1],cy:r[2]}}),shelves:sh}}
 function doCommandText(){
   var t=el('cmdIn').value,r=Commands.parse(t,{rooms:ROOMS.map(function(x){return x[0]}),cell:CS}),out=el('cmdOut');
-  if(r.error){out.textContent=r.error+'\nTry: '+r.examples.slice(0,4).join(' · ');return}
-  out.textContent=r.commands.map(runCommand).join('\n');el('cmdIn').value=''}
+  if(!r.error){out.textContent=r.commands.map(runCommand).join('\n');el('cmdIn').value='';return}
+  if(!aiOn||!t.trim()){out.textContent=r.error+'\nTry: '+r.examples.slice(0,4).join(' · ')+(aiWhy&&t.trim()?'\n(Free-form sentences are off: '+aiWhy+')':'');return}
+  out.textContent='Asking the model on this computer...';
+  fetch('api/command',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:t,context:aiContext()})})
+    .then(function(x){return x.json()}).then(function(d){
+      if(d.commands&&d.commands.length){out.textContent=(d.say?d.say+'\n':'')+d.commands.map(runCommand).join('\n');el('cmdIn').value=''}
+      else out.textContent=d.error||'The model had nothing to suggest.'})
+    .catch(function(){out.textContent='Could not reach the server for the model. The phrase list still works.'})}
 el('cmdRun').onclick=doCommandText;el('cmdIn').addEventListener('keydown',function(e){if(e.key==='Enter')doCommandText()});
 el('plainOn').onchange=function(){Words.apply(this.checked)};Words.apply(true);
 if(window.__spacersTest)window.__spacers={S:function(){return S},simStep:simStep,exportMap:exportMap,setView:setView,refresh:refresh,me:me,

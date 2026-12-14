@@ -13,6 +13,7 @@ const { WebSocketServer } = require("ws");
 const { Mapper } = require("./mapper");
 const dbm = require("./db");
 const nav = require("./nav");
+const Ai = require("./ai");
 const { checkMap } = require("./mapcheck");
 const Dxf = require("../public/js/dxf");
 const { DroneLayer } = require("./drone");
@@ -34,6 +35,7 @@ const db = dbm.open(CFG.dbPath);
 const mapper = new Mapper(CFG);
 const drone = new DroneLayer(CFG);
 const phone = new PhoneTrack();
+let aiHits = []; // times of recent /api/command calls, for a simple rate limit
 let mission = null; // { id, startedMs, state: running|paused|stopped, expected, history: [] }
 const robots = new Map(); // car_id -> state
 const events = []; // newest first, current mission
@@ -478,8 +480,22 @@ const server = makeServer(async (req, res) => {
 	try {
 		if (!p.startsWith("/api/")) return serveStatic(req, res, p);
 		// Key check: all non-GET /api/ calls require the correct X-Api-Key header when API_KEY is set
-		if (CFG.apiKey && req.method !== "GET") {
+		if (CFG.apiKey && req.method !== "GET" && p !== "/api/command") { // /api/command only suggests commands; it changes nothing on the server
 			if (req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong X-Api-Key header" });
+		}
+		if (req.method === "GET" && p === "/api/command/status") { const c = Ai.config(process.env); return json(res, 200, { ai: c.on, why: c.on ? "" : c.why }); }
+		if (req.method === "POST" && p === "/api/command") {
+			const now = Date.now(); aiHits = aiHits.filter(t => now - t < 60000);
+			if (aiHits.length >= 20) return json(res, 429, { error: "Too many requests. Wait a minute." });
+			aiHits.push(now);
+			const b = await readBody(req), c = b && typeof b.context === "object" && b.context ? b.context : {};
+			const num = v => (Number.isFinite(v) ? v : 0), ctx = {
+				W: num(c.W), H: num(c.H), cell: num(c.cell),
+				rooms: (Array.isArray(c.rooms) ? c.rooms : []).slice(0, 20).map(r => ({ name: String(r && r.name || "").slice(0, 40), cx: num(r && r.cx), cy: num(r && r.cy) })),
+				shelves: (Array.isArray(c.shelves) ? c.shelves : []).slice(0, 60).map(q => [num(q && q[0]), num(q && q[1])])
+			};
+			const r = await Ai.ask(b && b.text, ctx, process.env);
+			return json(res, r.unavailable ? 503 : 200, r);
 		}
 		if (req.method === "GET" && p === "/api/config") return json(res, 200, { key_required: !!CFG.apiKey });
 		if (req.method === "GET" && p === "/api/state") return json(res, 200, snapshot());

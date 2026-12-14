@@ -12,15 +12,38 @@
 (function (root) {
 	"use strict";
 	var SHELF = 3;
+	var INT = { type: "integer" }, CELL = { type: "array", items: INT, minItems: 2, maxItems: 2 };
 	var TOOLS = [
-		{ name: "addShelf", description: "Put a shelf bay on a free map cell.", params: { cx: "cell column", cy: "cell row" } },
-		{ name: "removeShelf", description: "Take the shelf bay off a cell.", params: { cx: "cell column", cy: "cell row" } },
-		{ name: "moveShelf", description: "Move a shelf bay to a free cell.", params: { from: "[column,row]", to: "[column,row]" } },
-		{ name: "showLayer", description: "Show or hide the wiring (electrical) or network (data) layer.", params: { layer: "electrical or data", on: "true or false" } },
-		{ name: "xray", description: "Make the walls see-through, or solid again.", params: { on: "true or false" } },
-		{ name: "goTo", description: "Walk the visitor to a named room.", params: { room: "room name" } },
-		{ name: "routeTo", description: "Draw the route to a named room without walking.", params: { room: "room name" } }
+		{ name: "addShelf", description: "Put a shelf bay on a free map cell.", params: { cx: "cell column", cy: "cell row" }, schema: { type: "object", properties: { cx: INT, cy: INT }, required: ["cx", "cy"] } },
+		{ name: "removeShelf", description: "Take the shelf bay off a cell.", params: { cx: "cell column", cy: "cell row" }, schema: { type: "object", properties: { cx: INT, cy: INT }, required: ["cx", "cy"] } },
+		{ name: "moveShelf", description: "Move a shelf bay to a free cell.", params: { from: "[column,row]", to: "[column,row]" }, schema: { type: "object", properties: { from: CELL, to: CELL }, required: ["from", "to"] } },
+		{ name: "showLayer", description: "Show or hide the wiring (electrical) or network (data) layer.", params: { layer: "electrical or data", on: "true or false" }, schema: { type: "object", properties: { layer: { type: "string", enum: ["electrical", "data"] }, on: { type: "boolean" } }, required: ["layer", "on"] } },
+		{ name: "xray", description: "Make the walls see-through, or solid again.", params: { on: "true or false" }, schema: { type: "object", properties: { on: { type: "boolean" } }, required: ["on"] } },
+		{ name: "goTo", description: "Walk the visitor to a named room.", params: { room: "room name" }, schema: { type: "object", properties: { room: { type: "string" } }, required: ["room"] } },
+		{ name: "routeTo", description: "Draw the route to a named room without walking.", params: { room: "room name" }, schema: { type: "object", properties: { room: { type: "string" } }, required: ["room"] } }
 	];
+
+	/** A tool call from any model, checked strictly: only the listed commands, only whole numbers, true/false, and the listed words.
+	 *  Returns { command } or { error }. Nothing else a model says is ever acted on. */
+	function fromToolCall(name, input) {
+		input = input && typeof input === "object" ? input : {};
+		var tool = TOOLS.filter(function (t) { return t.name === name; })[0];
+		if (!tool) return { error: "Unknown command " + String(name).slice(0, 40) + "." };
+		var cell = function (c) { return Array.isArray(c) && c.length === 2 && c.every(Number.isInteger); };
+		var ok = {
+			addShelf: function () { return Number.isInteger(input.cx) && Number.isInteger(input.cy); },
+			removeShelf: function () { return Number.isInteger(input.cx) && Number.isInteger(input.cy); },
+			moveShelf: function () { return cell(input.from) && cell(input.to); },
+			showLayer: function () { return (input.layer === "electrical" || input.layer === "data") && typeof input.on === "boolean"; },
+			xray: function () { return typeof input.on === "boolean"; },
+			goTo: function () { return typeof input.room === "string" && input.room.length > 0 && input.room.length <= 60; },
+			routeTo: function () { return typeof input.room === "string" && input.room.length > 0 && input.room.length <= 60; }
+		}[name];
+		if (!ok()) return { error: "The arguments for " + name + " were not valid." };
+		var c = { type: name };
+		Object.keys(tool.schema.properties).forEach(function (k) { c[k] = input[k]; });
+		return { command: c };
+	}
 
 	function inside(g, cx, cy) { return Number.isInteger(cx) && Number.isInteger(cy) && cx > 0 && cy > 0 && cx < g.W - 1 && cy < g.H - 1; }
 	function at(g, cx, cy) { return g.cells[cy * g.W + cx]; }
@@ -98,7 +121,7 @@
 		return { error: "I did not understand that. I only know a short list of phrases; I am not an AI model.", examples: examples };
 	}
 
-	var api = { TOOLS: TOOLS, apply: apply, parse: parse };
+	var api = { TOOLS: TOOLS, apply: apply, parse: parse, fromToolCall: fromToolCall };
 	root.Commands = api;
 	if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
