@@ -16,6 +16,7 @@ const nav = require("./nav");
 const Ai = require("./ai");
 const Problems = require("./problems");
 const Observations = require("./observations");
+const KEYS = require("./keys").make(process.env);
 const { checkMap } = require("./mapcheck");
 const Dxf = require("../public/js/dxf");
 const { DroneLayer } = require("./drone");
@@ -38,9 +39,11 @@ const mapper = new Mapper(CFG);
 const drone = new DroneLayer(CFG);
 const phone = new PhoneTrack();
 const PROBLEMS_FILE = process.env.PROBLEMS_FILE || path.join(__dirname, "..", "data", "problems.jsonl");
+const HOSTED = process.env.HOSTED === "1"; // behind a hosting proxy: every request looks local, so never trust "local", and read the real client from x-forwarded-for
+function clientIp(req) { const f = HOSTED && String(req.headers["x-forwarded-for"] || "").split(",").pop().trim(); return f || req.socket.remoteAddress || "?"; }
 const ingestHits = new Map(); // "ip|bucket" -> recent request times, per-client limit on the car/sensor input routes
 function tooMany(req, bucket, max) { // true when this client sent more than max requests to this bucket in the last minute
-	const key = (req.socket.remoteAddress || "?") + "|" + bucket, now = Date.now();
+	const key = clientIp(req) + "|" + bucket, now = Date.now();
 	const a = (ingestHits.get(key) || []).filter(t => now - t < 60000);
 	a.push(now); ingestHits.set(key, a);
 	if (ingestHits.size > 2000) for (const [k, v] of ingestHits) if (!v.length || now - v[v.length - 1] > 60000) ingestHits.delete(k);
@@ -492,8 +495,8 @@ const server = makeServer(async (req, res) => {
 	try {
 		if (!p.startsWith("/api/")) return serveStatic(req, res, p);
 		// Key check: all non-GET /api/ calls require the correct X-Api-Key header when API_KEY is set
-		if (CFG.apiKey && req.method !== "GET" && p !== "/api/command" && p !== "/api/problems") { // /api/command only suggests commands; it changes nothing on the server
-			if (req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong X-Api-Key header" });
+		if (KEYS.on && req.method !== "GET" && p !== "/api/command" && p !== "/api/problems") { // /api/command only suggests commands; it changes nothing on the server
+			if (!KEYS.ok(req.headers["x-api-key"])) return json(res, 401, { error: "missing or wrong X-Api-Key header" });
 		}
 		if (req.method === "GET" && p === "/api/problems/groups") return json(res, 200, Problems.GROUPS);
 		if (p === "/api/problems" && req.method === "POST") { // public form: small, rate-limited, stored in a local file
@@ -506,8 +509,8 @@ const server = makeServer(async (req, res) => {
 			return json(res, 200, { ok: true });
 		}
 		if (p === "/api/problems" && req.method === "GET") { // reading answers: this computer only, or the API key
-			const a = req.socket.remoteAddress || "", local = a === "127.0.0.1" || a === "::1" || a === "::ffff:127.0.0.1";
-			if (!local && !(CFG.apiKey && req.headers["x-api-key"] === CFG.apiKey)) return json(res, 403, { error: "Only this computer, or the API key, can read submissions." });
+			const a = req.socket.remoteAddress || "", local = !HOSTED && (a === "127.0.0.1" || a === "::1" || a === "::ffff:127.0.0.1");
+			if (!local && !(KEYS.on && KEYS.ok(req.headers["x-api-key"]))) return json(res, 403, { error: "Only this computer, or the API key, can read submissions." });
 			return json(res, 200, Problems.list(PROBLEMS_FILE));
 		}
 		if (req.method === "GET" && p === "/api/command/status") { const c = Ai.config(process.env); return json(res, 200, { ai: c.on, why: c.on ? "" : c.why }); }
@@ -524,7 +527,7 @@ const server = makeServer(async (req, res) => {
 			const r = await Ai.ask(b && b.text, ctx, process.env);
 			return json(res, r.unavailable ? 503 : 200, r);
 		}
-		if (req.method === "GET" && p === "/api/config") return json(res, 200, { key_required: !!CFG.apiKey });
+		if (req.method === "GET" && p === "/api/config") return json(res, 200, { key_required: KEYS.on });
 		if (req.method === "GET" && p === "/api/state") return json(res, 200, snapshot());
 		if (req.method === "GET" && p === "/api/missions") return json(res, 200, db.q.missions.all());
 		if (req.method === "GET" && p === "/api/readings") return exportReadings(url.searchParams, res);
@@ -533,13 +536,13 @@ const server = makeServer(async (req, res) => {
 		if (req.method === "GET" && p === "/api/map/check") return json(res, 200, checkMap(mapper));
 		if (req.method === "POST" && (p === "/api/readings" || p === "/api/heartbeat" || p === "/api/drone/telemetry") && tooMany(req, "readings", LIMIT_READINGS)) return json(res, 429, { error: "Too many requests. Slow down." });
 		if (req.method === "POST" && p === "/api/observations" && tooMany(req, "observations", LIMIT_OBSERVATIONS)) return json(res, 429, { error: "Too many requests. Slow down." });
-		if (req.method === "POST" && (p === "/api/readings" || p === "/api/heartbeat" || p === "/api/observations") && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });
+		if (req.method === "POST" && (p === "/api/readings" || p === "/api/heartbeat" || p === "/api/observations") && KEYS.on && !KEYS.ok(req.headers["x-api-key"])) return json(res, 401, { error: "missing or wrong x-api-key" });
 		if (req.method === "GET" && p === "/api/replay") return replay(url.searchParams, res);
-		if (req.method === "POST" && p === "/api/drone/telemetry" && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });
+		if (req.method === "POST" && p === "/api/drone/telemetry" && KEYS.on && !KEYS.ok(req.headers["x-api-key"])) return json(res, 401, { error: "missing or wrong x-api-key" });
 		if (req.method === "POST" && p === "/api/drone/telemetry") return json(res, 200, ingestDrone(await readBody(req)));
-		if (req.method === "POST" && p === "/api/phone/telemetry" && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });
+		if (req.method === "POST" && p === "/api/phone/telemetry" && KEYS.on && !KEYS.ok(req.headers["x-api-key"])) return json(res, 401, { error: "missing or wrong x-api-key" });
 		if (req.method === "POST" && p === "/api/phone/telemetry") return json(res, 200, phone.ingest(await readBody(req)));
-		if (req.method === "POST" && (p === "/api/phone/mark" || p === "/api/phone/undo") && CFG.apiKey && req.headers["x-api-key"] !== CFG.apiKey) return json(res, 401, { error: "missing or wrong x-api-key" });
+		if (req.method === "POST" && (p === "/api/phone/mark" || p === "/api/phone/undo") && KEYS.on && !KEYS.ok(req.headers["x-api-key"])) return json(res, 401, { error: "missing or wrong x-api-key" });
 		if (req.method === "POST" && p === "/api/phone/mark") return json(res, 200, phone.addMark(await readBody(req)));
 		if (req.method === "POST" && p === "/api/phone/undo") return json(res, 200, phone.undoMark());
 		if (req.method === "GET" && p === "/api/addresses") {
