@@ -1,0 +1,15 @@
+"use strict";
+const assert = require("node:assert"), L = require("../public/js/layout.js");
+const W = 6, H = 4, rows = ["######", "#.s.p#", "#bdc.#", "######"];
+const r = L.fromText(rows.join("\n"), W, H);
+assert.ok(r.ok, JSON.stringify(r.errors));
+assert.deepStrictEqual(L.toRows(r.truth, W, H), rows, "text -> grid -> text is unchanged");
+assert.strictEqual(r.truth[1 * W + 2], 3); assert.strictEqual(L.heightOf(3), 1.6); assert.strictEqual(L.heightOf(0), 0);
+assert.ok(L.fromText(rows.join("\r\n") + "\n\n", W, H).ok, "windows line endings and blank lines are fine");
+let bad = L.fromText(rows.slice(0, 3).join("\n"), W, H); assert.ok(!bad.ok && /needs 4 rows/.test(bad.errors[0]));
+bad = L.fromText(["######", "#.s.p", "#bdc.#", "######"].join("\n"), W, H); assert.ok(!bad.ok && /Row 2 needs 6/.test(bad.errors[0]));
+bad = L.fromText(["######", "#.x.p#", "#bdc.#", "######"].join("\n"), W, H); assert.ok(!bad.ok && /unknown character 'x'/.test(bad.errors[0]));
+bad = L.fromText(["######", "..s.p#", "#bdc.#", "######"].join("\n"), W, H); assert.ok(!bad.ok && /outer edge/.test(bad.errors[0]), "a gap in the outer wall is refused");
+assert.strictEqual(L.nextValue(0, 1), 1); assert.strictEqual(L.nextValue(1, 1), 0); assert.strictEqual(L.nextValue(3, 1), 1, "another kind is replaced");
+assert.strictEqual(L.fromText("", W, H).ok, false);
+console.log("layout tests passed");

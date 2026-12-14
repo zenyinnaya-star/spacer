@@ -132,9 +132,13 @@
 							<div class="row"><label><input type="checkbox" id="heat" /> Traffic heat map</label></div>
 							<div class="row">
 								<label for="clickMode">Click the map to</label>
-								<select id="clickMode"><option value="none">do nothing</option><option value="stops">add or remove delivery stops</option><option value="edit">add or remove a shelf</option></select>
+								<select id="clickMode"><option value="none">do nothing</option><option value="stops">add or remove delivery stops</option><option value="edit">change the layout</option></select>
+								<select id="editTool" aria-label="What to place"><option value="3">shelf</option><option value="1">wall</option><option value="2">crate</option><option value="4">desk</option><option value="5">chair</option><option value="6">plant</option></select>
 							</div>
-							<div class="row"><button class="b" id="undoEdit" type="button" disabled>Undo shelf change</button><button class="b" id="redoEdit" type="button" disabled>Redo</button></div>
+							<div class="row"><button class="b" id="undoEdit" type="button" disabled>Undo layout change</button><button class="b" id="redoEdit" type="button" disabled>Redo</button></div>
+							<div class="row"><button class="b" id="layoutCopy" type="button">Show layout as text</button><button class="b" id="layoutLoad" type="button">Load layout from text</button></div>
+							<textarea id="layoutText" rows="6" spellcheck="false" aria-label="Layout as text" placeholder="Rows of # . b s d c p (wall, floor, crate, shelf, desk, chair, plant). 24 characters by 16 rows, outer edge all wall."></textarea>
+							<pre id="layoutOut"></pre>
 							<div class="row"><button class="b" id="checkMap" type="button">Check the map</button></div>
 							<pre id="checkOut">Checks what the cars have mapped: cut-off areas, tight corners, open edges.</pre>
 						</section>
@@ -300,6 +304,7 @@
 		<script src="js/vendor/GLTFLoader.js"></script>
 		<script src="js/vendor/qrcode.js"></script>
 		<script src="js/dxf.js"></script>
+		<script src="js/layout.js"></script>
 		<script src="js/mapcheck.js"></script>
 		<script src="js/scenejson.js"></script>
 		<script src="js/services.js"></script>

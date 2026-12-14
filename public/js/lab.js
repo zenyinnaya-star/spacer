@@ -635,7 +635,7 @@ var editLog=[],redoLog=[];
 function cellBusy(cx,cy){return S.robots.some(function(r){return r.alive&&Math.floor(r.x)===cx&&Math.floor(r.y)===cy})||(cx===depot[0]&&cy===depot[1])||stops.some(function(s){return s[0]===cx&&s[1]===cy})}
 function applyEdit(cx,cy,val){
   var i=cy*W+cx;
-  truth[i]=val;trueH[i]=val===3?1.6:0;
+  truth[i]=val;trueH[i]=Layout.heightOf(val);
   S.L[i]=0;S.meas[i]=0;S.hm[i]=0;countFree();
   S.done=false;S.logged=false;autoPlanned=false;route=null;clearRouteDraw();S.planT=1;
   S.robots.forEach(function(r){if(r.alive&&r.status==='done')r.status='exploring'});
@@ -643,21 +643,22 @@ function applyEdit(cx,cy,val){
   el('run').disabled=false;setRun(true);S.dirty=true;updUndo()}
 function editCell(cx,cy){
   if(cx<=0||cy<=0||cx>=W-1||cy>=H-1)return;
-  var i=cy*W+cx;
-  if(cellBusy(cx,cy)||truth[i]===1)return;
-  var from=truth[i],to=from===0?3:0;
+  var i=cy*W+cx,tool=+el('editTool').value;
+  if(cellBusy(cx,cy)){el('routeOut').textContent='A car or a stop is on that cell, so it cannot change.';return}
+  if(truth[i]===1&&tool!==1)return; /* walls only change with the wall tool, so a stray click cannot knock one down */
+  var from=truth[i],to=Layout.nextValue(from,tool);
   editLog.push({cx:cx,cy:cy,from:from,to:to});redoLog=[];
   applyEdit(cx,cy,to);
-  el('routeOut').textContent='Layout changed. The cars are re-scanning the change, then routes re-plan.'}
+  el('routeOut').textContent=(to===0?'Removed the '+Layout.nameOf(from):'Placed a '+Layout.nameOf(to))+'. The cars are re-scanning the change, then routes re-plan.'}
 /* undo and redo of shelf edits: each step puts one cell back to what it was */
 function stepEdit(undo){
   var from=undo?editLog:redoLog,to=undo?redoLog:editLog,e=from[from.length-1];
   if(!e)return;
   var val=undo?e.from:e.to;
-  if(val!==0&&cellBusy(e.cx,e.cy)){el('routeOut').textContent='A car or a stop is on that cell now, so the shelf cannot go back yet.';return}
+  if(val!==0&&cellBusy(e.cx,e.cy)){el('routeOut').textContent='A car or a stop is on that cell now, so that change cannot go back yet.';return}
   from.pop();to.push(e);applyEdit(e.cx,e.cy,val);
-  el('routeOut').textContent=(undo?'Undid':'Redid')+' a shelf change. Routes re-plan.'}
-function updUndo(){el('undoEdit').disabled=!editLog.length;el('redoEdit').disabled=!redoLog.length;el('undoEdit').textContent='Undo shelf change'+(editLog.length?' ('+editLog.length+')':'')}
+  el('routeOut').textContent=(undo?'Undid':'Redid')+' a layout change. Routes re-plan.'}
+function updUndo(){el('undoEdit').disabled=!editLog.length;el('redoEdit').disabled=!redoLog.length;el('undoEdit').textContent='Undo layout change'+(editLog.length?' ('+editLog.length+')':'')}
 var ROOMS=[['Entrance',1,4],['Storage',3,2],['Office',3,7],['Aisle B',13,2],['Cold room',19,7],['Loading bay',20,12],['Exit',22,4]];
 var LV_A=['########################'].concat(Array.apply(null,Array(14)).map(function(){return '#'+new Array(23).join('.')+'#'}),['########################']);
 var LV_B=["########################","#.....#........#.......#","#.....#........#.......#","#..............#.......#","#.....#........#...b...#","#.....#........#.......#","###.####.#######.#######","#.....#........#.......#","#.....#........#.......#","#.....#..p.....#.......#","#"+new Array(23).join('.')+"#","#.....#........#.......#","#.....#........####.####","#.....#.......#........#","#.....#.......#......b.#","########################"];
@@ -744,6 +745,15 @@ function setRun(on){S.running=on;if(!S.done){el('run').textContent=on?'Pause':'R
 function updKill(){var b=el('kill');b.disabled=!S.robots[1].alive;b.textContent=S.robots[1].alive?'Kill R2':'R2 failed'}
 el('plan').onclick=planRoutes;el('roomGo').onclick=function(){goRoom(false)};el('roomWalk').onclick=function(){goRoom(true)};el('roomIn').addEventListener('keydown',function(e){if(e.key==='Enter')goRoom(true)});el('clearStops').onclick=function(){stops=[];route=null;clearRouteDraw();drawStops();el('routeOut').textContent='Click the map to add stops.'};
 el('clickMode').onchange=function(){clickMode=this.value};
+el('layoutCopy').onclick=function(){var t=Layout.toRows(truth,W,H).join('\n');el('layoutText').value=t;el('layoutOut').textContent='This is the layout as it is now. Edit it and press Load, or copy it to keep it.';try{navigator.clipboard.writeText(t)}catch(e){}};
+el('layoutLoad').onclick=function(){
+  var r=Layout.fromText(el('layoutText').value,W,H),out=el('layoutOut');
+  if(!r.ok){out.textContent=r.errors.join('\n');return}
+  var spots=[[1,4],[22,14],depot];
+  for(var k=0;k<spots.length;k++)if(r.truth[spots[k][1]*W+spots[k][0]]!==0){out.textContent='The start cells for the cars and the depot (column '+(spots[k][0]+1)+', row '+(spots[k][1]+1)+') must be floor.';return}
+  applyLayout(Layout.toRows(r.truth,W,H));level='Custom';
+  for(var j=stops.length-1;j>=0;j--)if(truth[stops[j][1]*W+stops[j][0]]!==0)stops.splice(j,1);
+  drawStops();el('reset').click();out.textContent='Layout loaded. The cars start mapping it from scratch.'};
 el('undoEdit').onclick=function(){stepEdit(true)};el('redoEdit').onclick=function(){stepEdit(false)};
 document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key==='z'&&clickMode==='edit'){e.preventDefault();stepEdit(true)}});
 /* map check: same code as the server's /api/map/check, run on what the cars have mapped so far */
@@ -896,7 +906,7 @@ var GUIDES={
   ['Load your plan','Upload a floor plan picture or a DXF drawing, or try the sample.',function(){spot('planSample')}],
   ['Let the cars map it','Press Use as map D. The cars explore the plan from scratch.',function(){spot('planUse')}],
   ['Walk through it','Switch to the tour and look around at eye level.',function(){showStage();setView('tour')}],
-  ['Move a wall','Set click mode to edit, then click the map to add or remove a shelf.',function(){el('clickMode').value='edit';el('clickMode').dispatchEvent(new Event('change'));spot('clickMode')}]],
+  ['Move a wall','Set the click mode to change the layout, pick wall, then click the map to add or remove a wall.',function(){el('clickMode').value='edit';el('clickMode').dispatchEvent(new Event('change'));spot('clickMode')}]],
   no:'Plans are turned into a 50 cm grid, so this is a layout sketch, not a drawing-grade model.'},
  business:{t:'For business and warehouse owners',i:'See how a map turns into routes and savings.',steps:[
   ['Watch a floor get mapped','Two cars and a drone map the warehouse. Switch views to see it.',function(){showStage();setView('3d')}],
@@ -1058,7 +1068,7 @@ el('plainOn').onchange=function(){Words.apply(this.checked)};Words.apply(true);
 if(window.__spacersTest)window.__spacers={S:function(){return S},simStep:simStep,exportMap:exportMap,setView:setView,refresh:refresh,me:me,
   scene3d:function(){return{warehouse:whOn(),parts:whCount,cars:carParts.filter(Boolean).length,drone:!!droneParts,failed:modelFails.slice(),
     triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,ghost:ghost.map(function(g){return g&&{x:g.x,y:g.y,open:!truth[Math.floor(g.y)*W+Math.floor(g.x)]}})}}};
-if(window.__spacers){window.__spacers.doors=function(){return doorObjs.map(function(d){return{x:+d.cx.toFixed(2),z:+d.cz.toFixed(2),open:+d.g.userData.open.toFixed(2),visible:d.g.visible}})};
+if(window.__spacers){window.__spacers.edit={cell:editCell,val:function(x,y){return truth[y*W+x]},h:function(x,y){return trueH[y*W+x]},undo:stepEdit,count:function(){return editLog.length},level:function(){return level}};window.__spacers.doors=function(){return doorObjs.map(function(d){return{x:+d.cx.toFixed(2),z:+d.cz.toFixed(2),open:+d.g.userData.open.toFixed(2),visible:d.g.visible}})};
   window.__spacers.xray=function(){var b=[];if(WH.walls)WH.walls.traverse(function(o){if(o.isMesh)b.push(o.material.opacity)});return{walls:walls.material.opacity,baked:b,ceil:ceil.visible}};
   window.__spacers.wiring=function(){return svcGroup?{visible:svcGroup.visible,layers:svcGroup.children.map(function(m){return m.name+':'+m.visible})}:null}}
 var last=performance.now(),acc=0,uiT=0,refT=0;
