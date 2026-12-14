@@ -74,3 +74,13 @@ Spacer speaks MCP, the open Model Context Protocol, so any MCP client can use it
 - **stdio:** `SPACER_URL=http://localhost:3000 node tools/mcp_stdio.js`; point a client's MCP config at that command.
 - **Tools** (all read-only or check-only): `spacer_state`, `spacer_map`, `spacer_check_map`, `spacer_list_commands`, `spacer_check_command`. A command is only checked, not carried out: the Lab holds the shelf layout and undo history, so it does that.
 - No API keys, no hosted service. Not tried with a real MCP client app yet; `server/test_mcp.js` drives the protocol directly.
+
+## Planning checks: healthcare, electrical, plumbing and mechanical
+
+Designer panel "Checks" (`public/js/checks.js`). Pick a pack, set your own numbers, press Run; click a result to select the object it is about.
+
+- **Healthcare:** clear space beside and at the foot of each hospital bed (walls and objects count), and a hand-wash sink within a distance you set. Use the route check with a bed or stretcher width for doors and corridors.
+- **Electrical:** a distribution panel exists, an outlet is within reach of beds, desks and appliances, and enough smoke detectors for the floor area.
+- **Plumbing and mechanical:** wet fixtures close together, clear space in front of toilets, a range hood by each stove, and a rough pipe length estimate.
+
+These are planning aids. Each pack names the kind of standard it is loosely inspired by (CSA Z8000, the Canadian Electrical Code, the National Plumbing Code of Canada) but is **not a compliance check**: the numbers are starting values you set, not the codes' numbers, and sizing (watts, breakers, pipes, vents, ducts) is left to a professional. Tests: `server/test_checks.js`, plus a browser run.

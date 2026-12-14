@@ -177,12 +177,16 @@
 
 	/* ---------- route check: can a wheelchair, trolley or forklift get from A to B? ---------- */
 	var rMode = null, rA = null, rB = null, rLine = null, rMarks = [];
-	function rects() {
+	function wallRects() {
 		var out = [];
 		if (struct) {
 			var d = structDoc(struct);
 			if (d) d.doc.prefabs.walls.parts.forEach(function (p) { var t = p.turn || 0; out.push({ x: p.at[0], z: p.at[2], hx: p.size[0] / 2, hz: p.size[2] / 2, c: Math.cos(t), s: Math.sin(t) }); });
 		} else if (room.walls) [[room.w / 2, 0, room.w / 2, 0.075], [room.w / 2, room.d, room.w / 2, 0.075], [0, room.d / 2, 0.075, room.d / 2], [room.w, room.d / 2, 0.075, room.d / 2]].forEach(function (q) { out.push({ x: q[0], z: q[1], hx: q[2], hz: q[3], c: 1, s: 0 }); });
+		return out;
+	}
+	function rects() {
+		var out = wallRects();
 		items.forEach(function (o) { var f = footprint(o); if (f.y0 < 1.7 && f.y1 > 0.1) out.push({ x: f.x, z: f.z, hx: f.hx, hz: f.hz, c: f.c, s: f.s }); });
 		return out;
 	}
@@ -215,6 +219,28 @@
 	$("rClear").onclick = routeClear;
 	$("rCar").onchange = function () { $("rCustom").hidden = $("rCar").value !== "0"; routeRun(); }; $("rW").onchange = routeRun;
 	function routeClick(p) { var q = { x: p.x, z: p.z }; if (rMode === "A") { rA = q; mark(q, 0x2a5db0); rMode = "B"; $("rTxt").textContent = "Now click the end point."; } else if (rMode === "B") { rB = q; mark(q, 0xe6a700); rMode = null; $("rPick").classList.remove("on"); routeRun(); } }
+
+
+	/* ---------- planning checks (healthcare, electrical, plumbing and mechanical) ---------- */
+	function floorAreaM2() {
+		if (struct && struct.kind === "grid") { var n = 0; struct.rows.forEach(function (r) { for (var i = 0; i < r.length; i++) if (r[i] === ".") n++; }); if (n) return n * struct.cell * struct.cell; }
+		return room.w * room.d;
+	}
+	function checkItems() { return items.map(function (o) { var f = footprint(o); return { id: o.id, name: o.prefab, x: f.x, z: f.z, hx: f.hx, hz: f.hz, c: f.c, s: f.s, y0: f.y0, y1: f.y1 }; }); }
+	function checksSettings() { var o = {}; Checks.PACKS[$("kPack").value].settings.forEach(function (x) { var el = $("k_" + x.key); if (el) o[x.key] = parseFloat(el.value); }); return o; }
+	function checksDraw() {
+		var pk = $("kPack").value, P = Checks.PACKS[pk]; $("kStd").textContent = P.standard;
+		$("kSet").innerHTML = P.settings.map(function (x) { return '<div class="row"><label for="k_' + x.key + '">' + x.label + '</label><input id="k_' + x.key + '" type="number" min="0" step="0.1" value="' + x.def + '" /></div>'; }).join("");
+		$("kOut").innerHTML = "";
+	}
+	function checksRun() {
+		var pk = $("kPack").value, res = Checks.run(pk, { items: checkItems(), walls: wallRects(), floorArea: floorAreaM2(), settings: checksSettings() }), box = $("kOut"); box.innerHTML = "";
+		var w = res.filter(function (r) { return r.level === "warn"; }).length, head = document.createElement("p"); head.className = "note"; head.textContent = w ? w + " thing" + (w > 1 ? "s" : "") + " to look at." : "Nothing flagged with these numbers."; box.appendChild(head);
+		res.forEach(function (r) { var d = document.createElement("div"); d.className = "chk " + r.level; d.textContent = (r.level === "warn" ? "Look: " : r.level === "ok" ? "OK: " : "Note: ") + r.text; if (r.ids.length) { d.style.cursor = "pointer"; d.title = "Select it"; d.onclick = function () { select(r.ids[0]); }; } box.appendChild(d); });
+		return res;
+	}
+	$("kPack").innerHTML = Object.keys(Checks.PACKS).map(function (k) { return '<option value="' + k + '">' + Checks.PACKS[k].title + "</option>"; }).join("");
+	$("kPack").onchange = checksDraw; $("kRun").onclick = checksRun; checksDraw();
 
 	/* ---------- before and after ---------- */
 	var beforeG = new THREE.Group(), beforeItems = null, cmp = false; beforeG.visible = false; scene.add(beforeG);
@@ -439,7 +465,7 @@
 		if (!had) $("start").hidden = false;
 		refresh(); sunUpdate(); renderer.setAnimationLoop(frame);
 		var hm = /room=([a-z0-9]{4,12})/.exec(location.hash); if (hm) { $("shCode").value = hm[1]; shareJoin(hm[1]); }
-		if (window.__spacersTest) window.__designer = { items: function () { return plain(); }, selected: function () { return sel; }, count: function () { return items.length; }, overlaps: function () { return overlaps().count; }, doc: toDoc, load: loadDoc, lib: function () { return lib.catalog.length; }, setView: function (ph) { orb.ph = ph; }, project: function (x, z) { var v = new THREE.Vector3(x, 0, z).project(camera), r = cv.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }, hist: function () { return hist.length; }, importFile: importFile, sunAngles: sunAngles, sunOn: function (v) { $("sunOn").checked = v; sunUpdate(); }, route: function (a, b, w) { routeClear(); $("rCar").value = "0"; $("rW").value = w; rA = { x: a[0], z: a[1] }; rB = { x: b[0], z: b[1] }; routeRun(); return $("rTxt").textContent; }, shareJoin: shareJoin, shareText: function () { return $("shTxt").textContent; }, hasStruct: function () { return !!struct; }, templates: function () { return Object.keys(TEMPLATES); }, setSel: select };
+		if (window.__spacersTest) window.__designer = { items: function () { return plain(); }, selected: function () { return sel; }, count: function () { return items.length; }, overlaps: function () { return overlaps().count; }, doc: toDoc, load: loadDoc, lib: function () { return lib.catalog.length; }, setView: function (ph) { orb.ph = ph; }, project: function (x, z) { var v = new THREE.Vector3(x, 0, z).project(camera), r = cv.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }, hist: function () { return hist.length; }, importFile: importFile, sunAngles: sunAngles, checks: function (pk, set) { $("kPack").value = pk; checksDraw(); Object.keys(set || {}).forEach(function (k) { $("k_" + k).value = set[k]; }); return checksRun(); }, sunOn: function (v) { $("sunOn").checked = v; sunUpdate(); }, route: function (a, b, w) { routeClear(); $("rCar").value = "0"; $("rW").value = w; rA = { x: a[0], z: a[1] }; rB = { x: b[0], z: b[1] }; routeRun(); return $("rTxt").textContent; }, shareJoin: shareJoin, shareText: function () { return $("shTxt").textContent; }, hasStruct: function () { return !!struct; }, templates: function () { return Object.keys(TEMPLATES); }, setSel: select };
 	}
 	fetch("assets/scenes/library.json").then(function (r) { return r.json(); }).then(start).catch(function (e) { msg("Could not load the prop library: " + e.message); });
 })();
