@@ -17,5 +17,10 @@ const post = (p, b) => fetch(base + p, { method: "POST", headers: { "content-typ
 	assert.ok(o.slice(0, 3).every(s => s === 400), "observations under the limit reach validation (400): " + o);
 	assert.ok(o.slice(3).every(s => s === 429), "observations beyond the limit get 429: " + o);
 	assert.strictEqual((await fetch(base + "/api/state")).status, 200, "reading the state is never limited");
+	const net = require("node:net");
+	const raw = path => new Promise(res => { const c = net.connect(port, "127.0.0.1", () => c.write("GET " + path + " HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")); let d = ""; c.on("data", x => d += x); c.on("close", () => res(d.split(" ")[1])); c.on("error", () => res("down")); });
+	for (const bad of ["//", "http://"]) assert.strictEqual(await raw(bad), "400", "malformed address " + bad + " is refused, not a crash");
+	await raw("///x");
+	assert.strictEqual((await fetch(base + "/api/state")).status, 200, "server is still up after bad addresses");
 	console.log("rate limit checks passed"); srv.kill(); process.exit(0);
 })().catch(e => { console.error("FAILED:", e.message); srv.kill(); process.exit(1); });

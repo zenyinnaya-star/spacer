@@ -490,8 +490,9 @@ function startSimCars() {
 process.on("exit", () => { try { if (simChild) simChild.kill(); } catch (e) {} });
 
 const server = makeServer(async (req, res) => {
-	const url = new URL(req.url, "http://x"),
-		p = url.pathname;
+	let url;
+	try { url = new URL(req.url, "http://x"); } catch (e) { return json(res, 400, { error: "Bad address." }); } // a malformed address such as "//" must not crash the server
+	const p = url.pathname;
 	try {
 		if (!p.startsWith("/api/")) return serveStatic(req, res, p);
 		// Key check: all non-GET /api/ calls require the correct X-Api-Key header when API_KEY is set
