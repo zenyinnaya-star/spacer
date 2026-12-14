@@ -6,7 +6,7 @@
 	var lib = null, protos = {}, items = [], nextId = 1, sel = null, placing = null, hist = [], fut = [], room = { w: 14, d: 9, walls: true };
 	var snapStep = 0.1, bounds = {};
 	var scene = new THREE.Scene(), cv = $("cv"), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
-	renderer.setClearColor(0xf2f4f8, 1); renderer.xr.enabled = true;
+	renderer.setClearColor(0xf2f4f8, 1); renderer.xr.enabled = true; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 	var camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400), rig = new THREE.Group(); rig.add(camera); scene.add(rig);
 	scene.add(new THREE.HemisphereLight(0xffffff, 0x8892a6, 0.95)); var sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(-6, 12, 8); scene.add(sun);
 	var roomG = new THREE.Group(), itemG = new THREE.Group(); scene.add(roomG, itemG);
@@ -20,7 +20,7 @@
 	/* ---------- room ---------- */
 	function buildRoom() {
 		while (roomG.children.length) { var o = roomG.children.pop(); if (o.geometry) o.geometry.dispose(); }
-		var fl = new THREE.Mesh(new THREE.PlaneGeometry(room.w, room.d), new THREE.MeshLambertMaterial({ color: 0xdfe3ea })); fl.rotation.x = -Math.PI / 2; fl.position.set(room.w / 2, 0, room.d / 2); fl.name = "floor"; fl.visible = !struct; roomG.add(fl);
+		var fl = new THREE.Mesh(new THREE.PlaneGeometry(room.w, room.d), new THREE.MeshLambertMaterial({ color: 0xdfe3ea })); fl.rotation.x = -Math.PI / 2; fl.position.set(room.w / 2, 0, room.d / 2); fl.name = "floor"; fl.visible = !struct; fl.receiveShadow = true; roomG.add(fl);
 		var gr = new THREE.GridHelper(Math.max(room.w, room.d), Math.max(room.w, room.d), 0x9aa3b4, 0xc3c9d6); gr.position.set(room.w / 2, 0.005, room.d / 2); roomG.add(gr);
 		if (room.walls) [[room.w, 0.15, room.w / 2, 0, 0], [room.w, 0.15, room.w / 2, room.d, 0], [0.15, room.d, 0, room.d / 2, 1], [0.15, room.d, room.w, room.d / 2, 1]].forEach(function (s) {
 			var w = new THREE.Mesh(new THREE.BoxGeometry(s[4] ? 0.15 : s[0], 2.4, s[4] ? s[1] : 0.15), new THREE.MeshLambertMaterial({ color: 0xb9c0cd, transparent: true, opacity: 0.35 })); w.position.set(s[2], 1.2, s[3]); roomG.add(w); });
@@ -29,7 +29,7 @@
 
 	/* ---------- items ---------- */
 	function it(id) { for (var i = 0; i < items.length; i++) if (items[i].id === id) return items[i]; return null; }
-	function mesh(item) { var m = protos[item.prefab].clone(); m.userData.id = item.id; m.traverse(function (o) { o.userData.id = item.id; }); return m; }
+	function mesh(item) { var m = protos[item.prefab].clone(); m.userData.id = item.id; m.traverse(function (o) { o.userData.id = item.id; o.castShadow = o.receiveShadow = true; }); return m; }
 	function place(item) { var m = item.mesh; m.position.set(item.x, item.y, item.z); m.rotation.y = item.turn; }
 	function addItem(prefab, x, z, extra) {
 		var c = lib.catalog.filter(function (c) { return c.name === prefab; })[0] || {}, o = { id: nextId++, prefab: prefab, x: x, z: z, y: c.lift || 0, turn: 0, locked: false };
@@ -45,7 +45,7 @@
 		d.items.forEach(function (p) { if (protos[p.prefab]) addItem(p.prefab, p.x, p.z, { y: p.y, turn: p.turn, locked: p.locked }); });
 		sel = d.sel >= 0 && items[d.sel] ? items[d.sel].id : null; refresh();
 	}
-	function commit() { hist.push(snapshot()); if (hist.length > 200) hist.shift(); fut = []; try { localStorage.setItem("spacer.designer.v1", snapshot()); } catch (e) {} refresh(); }
+	function commit() { shareSend(); hist.push(snapshot()); if (hist.length > 200) hist.shift(); fut = []; try { localStorage.setItem("spacer.designer.v1", snapshot()); } catch (e) {} refresh(); }
 	function undo() { if (hist.length < 2) return; fut.push(hist.pop()); restore(hist[hist.length - 1]); try { localStorage.setItem("spacer.designer.v1", hist[hist.length - 1]); } catch (e) {} }
 	function redo() { if (!fut.length) return; var s = fut.pop(); hist.push(s); restore(s); }
 
@@ -100,7 +100,7 @@
 		if (structG) { scene.remove(structG); structG = null; }
 		$("structlook").hidden = !struct; if (!struct) return;
 		var d = structDoc(struct); if (!d) return;
-		structG = SceneJson.buildScene(THREE, d.doc); Surfaces.apply(THREE, structG, { walls: $("swall").value, floor: $("sfloor").value }); scene.add(structG);
+		structG = SceneJson.buildScene(THREE, d.doc); Surfaces.apply(THREE, structG, { walls: $("swall").value, floor: $("sfloor").value }); scene.add(structG); structG.traverse(function (o) { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); sunUpdate();
 	}
 	function useStruct(sr, objects) {
 		var d = structDoc(sr); if (!d) return false;
@@ -128,7 +128,7 @@
 	function rect(x0, y0, x1, y1) { return [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]]; }
 	function wallGap(x0, y0, x1, y1, gaps) {   /* a wall with door gaps: gaps are [start, end] distances along it */
 		var L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, out = [], at = 0;
-		gaps.slice().sort(function (a, b) { return a[0] - b[0]; }).concat([[L, L]]).forEach(function (g) { if (g[0] > at + 0.05) out.push([x0 + ux * at, y0 + uy * at, x0 + ux * g[0], y0 + uy * g[0]]); at = g[1]; });
+		gaps.map(function (g) { return [g[0] - 0.06, g[1] + 0.06]; }).sort(function (a, b) { return a[0] - b[0]; }).concat([[L, L]]).forEach(function (g) { if (g[0] > at + 0.05) out.push([x0 + ux * at, y0 + uy * at, x0 + ux * g[0], y0 + uy * g[0]]); at = g[1]; });
 		return out;
 	}
 	var TEMPLATES = {
@@ -150,6 +150,108 @@
 	$("stFileIn").onchange = function () { var f = this.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { var e = importFile(f.name, String(r.result)); $("stMsg").textContent = e; if (!e) { $("start").hidden = true; msg("Opened " + f.name + ". The walls are the structure; place props on top."); } }; r.readAsText(f); this.value = ""; };
 	$("stSrv").onclick = function () { fetch("/api/map.json").then(function (r) { if (!r.ok) throw new Error(r.status === 404 ? "no mission yet" : "server said " + r.status); return r.text(); }).then(function (t) { var e = importFile("map.json", t); $("stMsg").textContent = e || ""; if (!e) { $("start").hidden = true; msg("Using the map the cars are building. Place props on top."); } }).catch(function (e) { $("stMsg").textContent = "Could not get the map: " + e.message + ". Is the server running with a mission?"; }); };
 	$("swall").onchange = $("sfloor").onchange = function () { buildStruct(); };
+
+
+	/* ---------- sunlight ---------- */
+	var DAYS = [17, 47, 75, 105, 135, 162, 198, 228, 258, 288, 318, 344], rad = Math.PI / 180;
+	function sunAngles(lat, month, hour) {
+		var dec = 23.45 * Math.sin(rad * 360 / 365 * (284 + DAYS[month])), H = 15 * (hour - 12);
+		var se = Math.sin(rad * lat) * Math.sin(rad * dec) + Math.cos(rad * lat) * Math.cos(rad * dec) * Math.cos(rad * H), el = Math.asin(Math.max(-1, Math.min(1, se)));
+		var ca = (Math.sin(rad * dec) - Math.sin(el) * Math.sin(rad * lat)) / (Math.cos(el) * Math.cos(rad * lat) || 1e-9), az = Math.acos(Math.max(-1, Math.min(1, ca))) / rad;
+		if (H > 0) az = 360 - az; return { el: el / rad, az: az };
+	}
+	function sunUpdate() {
+		var on = $("sunOn").checked; $("sunBox").hidden = !on; sun.castShadow = on;
+		if (!on) { sun.position.set(-6, 12, 8); sun.intensity = 0.6; sun.target.position.set(0, 0, 0); renderer.setClearColor(0xf2f4f8, 1); return; }
+		var h = +$("sunT").value, a = sunAngles(+$("sunLat").value, +$("sunM").value, h), az = (a.az + (+$("sunN").value)) * rad, el = Math.max(a.el, 0) * rad, R = Math.hypot(room.w, room.d) / 2 + 3;
+		var cx = room.w / 2, cz = room.d / 2, L = Math.max(R, 10);
+		sun.target.position.set(cx, 0, cz); scene.add(sun.target);
+		sun.position.set(cx + L * 2 * Math.sin(az) * Math.cos(el), L * 2 * Math.sin(Math.max(el, 0.02)), cz - L * 2 * Math.cos(az) * Math.cos(el));
+		var c = sun.shadow.camera; c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.near = 1; c.far = L * 6; c.updateProjectionMatrix(); sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006;
+		sun.intensity = a.el > 0 ? 0.35 + 0.65 * Math.min(1, a.el / 30) : 0; renderer.setClearColor(a.el > 0 ? 0xf2f4f8 : 0x2a3142, 1);
+		var hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+		$("sunTxt").textContent = (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm + (a.el > 0 ? ", sun " + Math.round(a.el) + "° high" : ", the sun is down");
+	}
+	sun.shadow.radius = 3;
+	["sunOn", "sunT", "sunM", "sunLat", "sunN"].forEach(function (id) { $(id).oninput = $(id).onchange = sunUpdate; });
+
+	/* ---------- route check: can a wheelchair, trolley or forklift get from A to B? ---------- */
+	var rMode = null, rA = null, rB = null, rLine = null, rMarks = [];
+	function rects() {
+		var out = [];
+		if (struct) {
+			var d = structDoc(struct);
+			if (d) d.doc.prefabs.walls.parts.forEach(function (p) { var t = p.turn || 0; out.push({ x: p.at[0], z: p.at[2], hx: p.size[0] / 2, hz: p.size[2] / 2, c: Math.cos(t), s: Math.sin(t) }); });
+		} else if (room.walls) [[room.w / 2, 0, room.w / 2, 0.075], [room.w / 2, room.d, room.w / 2, 0.075], [0, room.d / 2, 0.075, room.d / 2], [room.w, room.d / 2, 0.075, room.d / 2]].forEach(function (q) { out.push({ x: q[0], z: q[1], hx: q[2], hz: q[3], c: 1, s: 0 }); });
+		items.forEach(function (o) { var f = footprint(o); if (f.y0 < 1.7 && f.y1 > 0.1) out.push({ x: f.x, z: f.z, hx: f.hx, hz: f.hz, c: f.c, s: f.s }); });
+		return out;
+	}
+	function routeGrid() {
+		var cell = Math.max(room.w, room.d) > 30 ? 0.1 : 0.05, W = Math.ceil(room.w / cell), H = Math.ceil(room.d / cell), b = new Uint8Array(W * H);
+		rects().forEach(function (r) {
+			var ex = Math.abs(r.c) * r.hx + Math.abs(r.s) * r.hz, ez = Math.abs(r.s) * r.hx + Math.abs(r.c) * r.hz;
+			for (var y = Math.max(0, Math.floor((r.z - ez) / cell)); y <= Math.min(H - 1, Math.ceil((r.z + ez) / cell)); y++) for (var x = Math.max(0, Math.floor((r.x - ex) / cell)); x <= Math.min(W - 1, Math.ceil((r.x + ex) / cell)); x++) {
+				var dx = (x + 0.5) * cell - r.x, dz = (y + 0.5) * cell - r.z, u = dx * r.c - dz * r.s, v = dx * r.s + dz * r.c;
+				if (Math.abs(u) <= r.hx && Math.abs(v) <= r.hz) b[y * W + x] = 1; } });
+		if (struct && struct.kind === "grid") for (var y2 = 0; y2 < H; y2++) for (var x2 = 0; x2 < W; x2++) { var rr = struct.rows[Math.min(struct.rows.length - 1, Math.floor((y2 + 0.5) * cell / struct.cell))], ch = rr && rr[Math.min(rr.length - 1, Math.floor((x2 + 0.5) * cell / struct.cell))]; if (ch === "?") b[y2 * W + x2] = 1; }
+		for (var x3 = 0; x3 < W; x3++) { b[x3] = 1; b[(H - 1) * W + x3] = 1; } for (var y3 = 0; y3 < H; y3++) { b[y3 * W] = 1; b[y3 * W + W - 1] = 1; }
+		return { W: W, H: H, cell: cell, blocked: b };
+	}
+	function carrierW() { var v = +$("rCar").value; return v > 0 ? v : (+$("rW").value || 0.9); }
+	function routeClear() { rMode = null; rA = rB = null; if (rLine) { scene.remove(rLine); rLine = null; } rMarks.forEach(function (m) { scene.remove(m); }); rMarks = []; $("rTxt").textContent = "Pick a start and an end on the floor. The check uses walls and objects at floor level, and finds the widest way through."; $("rPick").classList.remove("on"); }
+	function mark(p, col) { var m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 20), new THREE.MeshBasicMaterial({ color: col })); m.position.set(p.x, 0.03, p.z); scene.add(m); rMarks.push(m); }
+	function routeRun() {
+		if (!rA || !rB) return; var g = routeGrid(), c = g.cell, w = carrierW();
+		var r = Route.fit(g, [Math.floor(rA.x / c), Math.floor(rA.z / c)], [Math.floor(rB.x / c), Math.floor(rB.z / c)]);
+		if (rLine) { scene.remove(rLine); rLine = null; }
+		var tol = " (measured to about " + Math.round(c * 100) + " cm)";
+		if (!r.found) { $("rTxt").innerHTML = '<span class="warn">No way through.</span> ' + (r.why || ""); return; }
+		var ok = r.width >= w - 1e-6, pts = r.path.filter(function (q, i) { return i % 4 === 0 || i === r.path.length - 1; }).map(function (q) { return new THREE.Vector3((q[0] + 0.5) * c, 0.08, (q[1] + 0.5) * c); });
+		rLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: ok ? 0x1f9d55 : 0xc4403a })); scene.add(rLine);
+		var gap = Math.round(r.width * 100), need = Math.round(w * 100);
+		$("rTxt").innerHTML = ok ? "Fits. The tightest gap on the widest route is " + gap + " cm; it needs " + need + " cm" + tol + "." : '<span class="warn">Does not fit.</span> Even the widest route has a gap of ' + gap + " cm; it needs " + need + " cm" + tol + ".";
+	}
+	$("rPick").onclick = function () { routeClear(); rMode = "A"; $("rPick").classList.add("on"); stopPlacing(); $("rTxt").textContent = "Click the start point on the floor."; };
+	$("rClear").onclick = routeClear;
+	$("rCar").onchange = function () { $("rCustom").hidden = $("rCar").value !== "0"; routeRun(); }; $("rW").onchange = routeRun;
+	function routeClick(p) { var q = { x: p.x, z: p.z }; if (rMode === "A") { rA = q; mark(q, 0x2a5db0); rMode = "B"; $("rTxt").textContent = "Now click the end point."; } else if (rMode === "B") { rB = q; mark(q, 0xe6a700); rMode = null; $("rPick").classList.remove("on"); routeRun(); } }
+
+	/* ---------- before and after ---------- */
+	var beforeG = new THREE.Group(), beforeItems = null, cmp = false; beforeG.visible = false; scene.add(beforeG);
+	function buildBefore() { while (beforeG.children.length) beforeG.remove(beforeG.children[0]); (beforeItems || []).forEach(function (p) { if (!protos[p.prefab]) return; var m = protos[p.prefab].clone(); m.position.set(p.x, p.y, p.z); m.rotation.y = p.turn; m.traverse(function (o) { o.castShadow = o.receiveShadow = true; }); beforeG.add(m); }); }
+	$("bSave").onclick = function () { beforeItems = plain(); buildBefore(); msg("Saved the current layout as \"before\" (" + beforeItems.length + " objects)."); };
+	$("bOn").onchange = function () { cmp = $("bOn").checked; $("cmp").hidden = !cmp; if (cmp) buildBefore(); };
+	function renderCompare() {
+		var w = cv.clientWidth, h = cv.clientHeight, x = Math.round(w * (+$("cmpS").value) / 100); $("cmpLine").style.left = x - 1 + "px";
+		if (box) box.visible = false; renderer.setScissorTest(true);
+		itemG.visible = false; beforeG.visible = true; renderer.setScissor(0, 0, x, h); renderer.setViewport(0, 0, w, h); renderer.render(scene, camera);
+		itemG.visible = true; beforeG.visible = false; renderer.setScissor(x, 0, w - x, h); renderer.render(scene, camera);
+		renderer.setScissorTest(false); if (box) box.visible = true;
+	}
+
+	/* ---------- shared rooms ---------- */
+	var ws = null, shareCode = "", applying = false;
+	function shareText(t) { $("shTxt").textContent = t; }
+	function shareSend() { if (ws && ws.readyState === 1 && !applying) { try { ws.send(JSON.stringify({ type: "state", data: snapshot() })); } catch (e) {} } }
+	function shareJoin(code) {
+		code = String(code || "").toLowerCase().replace(/[^a-z0-9]/g, ""); if (code.length < 4) { shareText("A room code has 4 to 12 letters or numbers."); return; }
+		if (ws) { try { ws.close(); } catch (e) {} }
+		try { ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/rooms/" + code); } catch (e) { shareText("Could not connect: " + e.message); return; }
+		var mine = ws, got = false; shareCode = code; shareText("Connecting to room " + code + "...");
+		mine.onopen = function () { got = true; };
+		mine.onmessage = function (ev) {
+			var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+			if (m.type === "hello") { if (m.state) { applying = true; try { restore(m.state); hist = [m.state]; } catch (e) {} applying = false; } else { applying = false; shareSend(); } shareText("Room " + code + ": " + m.people + " here. Link: " + location.origin + location.pathname + "#room=" + code); }
+			else if (m.type === "people") shareText("Room " + code + ": " + m.people + " here.");
+			else if (m.type === "state") { applying = true; try { restore(m.data); hist.push(m.data); try { localStorage.setItem("spacer.designer.v1", m.data); } catch (e) {} } catch (e) {} applying = false; }
+			else if (m.type === "error") msg(m.error);
+		};
+		mine.onclose = function () { if (ws === mine) { shareText(got ? "Left room " + code + "." : "Could not join room " + code + ". Is the Spacer server running, and is the room full or the code wrong?"); ws = null; } };
+		mine.onerror = function () {};
+		try { history.replaceState(null, "", "#room=" + code); } catch (e) {}
+	}
+	$("shShare").onclick = function () { var c = ""; for (var i = 0; i < 6; i++) c += "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]; $("shCode").value = c; shareJoin(c); };
+	$("shJoin").onclick = function () { shareJoin($("shCode").value); };
 
 	/* ---------- palette ---------- */
 	function cats() { return Array.from(new Set(lib.catalog.map(function (c) { return c.category; }))); }
@@ -179,6 +281,7 @@
 	cv.addEventListener("pointerdown", function (e) {
 		cv.setPointerCapture(e.pointerId);
 		if (e.button === 2) { drag = { kind: "orbit", x: e.clientX, y: e.clientY }; return; }
+		if (rMode) { var rp = floorPoint(e); if (rp) routeClick(rp); return; }
 		if (placing) { var p = floorPoint(e); if (p) { var o = addItem(placing, snap(p.x), snap(p.z), { turn: ghostTurn }); commit(); select(o.id); } return; }
 		var id = pickItem(e);
 		if (id !== null) { select(id); var o2 = it(id), p2 = floorPoint(e); if (!o2.locked && p2) drag = { kind: "item", o: o2, dx: o2.x - p2.x, dz: o2.z - p2.z, moved: false }; else if (o2.locked) msg("This object is locked in place. Unlock it to move it."); }
@@ -259,7 +362,7 @@
 			camera.position.set(orb.tx + orb.d * Math.cos(orb.ph) * Math.sin(orb.th), orb.d * Math.sin(orb.ph), orb.tz + orb.d * Math.cos(orb.ph) * Math.cos(orb.th)); camera.lookAt(orb.tx, 0, orb.tz);
 		} else vrStep();
 		if (box) box.update();
-		renderer.render(scene, camera);
+		if (cmp && !renderer.xr.isPresenting) renderCompare(); else renderer.render(scene, camera);
 	}
 
 	/* ---------- VR ---------- */
@@ -334,8 +437,9 @@
 		try { var s = localStorage.getItem("spacer.designer.v1"); if (s) { restore(s); hist = [s]; had = true; } } catch (e) {}
 		try { var hand = localStorage.getItem("spacer.designer.import"); if (hand) { localStorage.removeItem("spacer.designer.import"); var er = importFile("map.json", hand); if (!er) had = true; else $("stMsg").textContent = er; } } catch (e2) {}
 		if (!had) $("start").hidden = false;
-		refresh(); renderer.setAnimationLoop(frame);
-		if (window.__spacersTest) window.__designer = { items: function () { return plain(); }, selected: function () { return sel; }, count: function () { return items.length; }, overlaps: function () { return overlaps().count; }, doc: toDoc, load: loadDoc, lib: function () { return lib.catalog.length; }, setView: function (ph) { orb.ph = ph; }, project: function (x, z) { var v = new THREE.Vector3(x, 0, z).project(camera), r = cv.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }, hist: function () { return hist.length; }, importFile: importFile, hasStruct: function () { return !!struct; }, templates: function () { return Object.keys(TEMPLATES); }, setSel: select };
+		refresh(); sunUpdate(); renderer.setAnimationLoop(frame);
+		var hm = /room=([a-z0-9]{4,12})/.exec(location.hash); if (hm) { $("shCode").value = hm[1]; shareJoin(hm[1]); }
+		if (window.__spacersTest) window.__designer = { items: function () { return plain(); }, selected: function () { return sel; }, count: function () { return items.length; }, overlaps: function () { return overlaps().count; }, doc: toDoc, load: loadDoc, lib: function () { return lib.catalog.length; }, setView: function (ph) { orb.ph = ph; }, project: function (x, z) { var v = new THREE.Vector3(x, 0, z).project(camera), r = cv.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }, hist: function () { return hist.length; }, importFile: importFile, sunAngles: sunAngles, sunOn: function (v) { $("sunOn").checked = v; sunUpdate(); }, route: function (a, b, w) { routeClear(); $("rCar").value = "0"; $("rW").value = w; rA = { x: a[0], z: a[1] }; rB = { x: b[0], z: b[1] }; routeRun(); return $("rTxt").textContent; }, shareJoin: shareJoin, shareText: function () { return $("shTxt").textContent; }, hasStruct: function () { return !!struct; }, templates: function () { return Object.keys(TEMPLATES); }, setSel: select };
 	}
 	fetch("assets/scenes/library.json").then(function (r) { return r.json(); }).then(start).catch(function (e) { msg("Could not load the prop library: " + e.message); });
 })();

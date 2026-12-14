@@ -42,7 +42,7 @@ input[type=number],input[type=search],select{width:100%;padding:5px;border:1px s
 <input id="q" type="search" placeholder="Search: bed, fryer, outlet..." />
 <div id="list"></div>
 </aside>
-<div id="stage"><canvas id="cv"></canvas><div id="msg">Pick a prop on the left, then click the floor to place it.</div></div>
+<div id="stage"><canvas id="cv"></canvas><div id="cmp" hidden style="position:absolute;inset:0;pointer-events:none"><div id="cmpLine" style="position:absolute;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 4px #0008"></div><span style="position:absolute;left:10px;top:10px;background:#fffd;padding:2px 8px;border-radius:6px">Before</span><span style="position:absolute;right:10px;top:10px;background:#fffd;padding:2px 8px;border-radius:6px">After</span><input id="cmpS" type="range" min="0" max="100" value="50" style="position:absolute;left:5%;width:90%;bottom:46px;pointer-events:auto" aria-label="Before and after" /></div><div id="msg">Pick a prop on the left, then click the floor to place it.</div></div>
 <aside class="right">
 <h3>Selected</h3>
 <div id="sel" class="note">Nothing selected. Click an object.</div>
@@ -60,6 +60,27 @@ input[type=number],input[type=search],select{width:100%;padding:5px;border:1px s
 <div class="row"><button id="exp">Download scene (JSON)</button><button id="obj">Download OBJ</button></div>
 <div class="row"><button id="imp">Open scene...</button><input id="impf" type="file" accept=".json,application/json" hidden /><button id="clr">Clear all</button></div>
 <div id="stats" class="note"></div>
+<h3>Sunlight</h3>
+<div class="row"><label for="sunOn"><input type="checkbox" id="sunOn" /> Show sun and shadows</label></div>
+<div id="sunBox" hidden>
+<div class="row"><label for="sunT">Time</label><input id="sunT" type="range" min="4" max="22" step="0.25" value="15" /></div>
+<div class="row"><label for="sunM">Month</label><select id="sunM"><option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option><option value="3">Apr</option><option value="4">May</option><option value="5">Jun</option><option value="6">Jul</option><option value="7">Aug</option><option value="8">Sep</option><option value="9">Oct</option><option value="10">Nov</option><option value="11">Dec</option></select></div>
+<div class="row"><label for="sunLat">Latitude</label><input id="sunLat" type="number" min="-66" max="66" step="0.5" value="51" /></div>
+<div class="row"><label for="sunN">North is</label><select id="sunN"><option value="0">Top of the plan</option><option value="90">Right</option><option value="180">Bottom</option><option value="270">Left</option></select></div>
+<p class="note" id="sunTxt"></p>
+<p class="note">The sun is worked out from latitude, month and clock time, with no roof, so it shows what the walls and props shade. Planning aid only: no trees, buildings outside, or windows.</p>
+</div>
+<h3>Route check</h3>
+<div class="row"><label for="rCar">Carrying</label><select id="rCar"><option value="0.6">Person (60 cm)</option><option value="0.8" selected>Wheelchair (80 cm)</option><option value="0.7">Trolley (70 cm)</option><option value="0.85">Pallet jack (85 cm)</option><option value="1.3">Forklift (130 cm)</option><option value="0">Custom...</option></select></div>
+<div class="row" id="rCustom" hidden><label for="rW">Width m</label><input id="rW" type="number" min="0.2" max="4" step="0.05" value="0.9" /></div>
+<div class="row"><button id="rPick">Pick start, then end</button><button id="rClear">Clear</button></div>
+<p class="note" id="rTxt">Pick a start and an end on the floor. The check uses walls and objects at floor level, and finds the widest way through.</p>
+<h3>Before and after</h3>
+<div class="row"><button id="bSave">Save this as "before"</button><label for="bOn" style="flex:1 1 100%"><input type="checkbox" id="bOn" /> Compare with before</label></div>
+<p class="note">With nothing saved, "before" is the bare structure with no props.</p>
+<h3>Share</h3>
+<div class="row"><button id="shShare">Share this design</button><input id="shCode" placeholder="Room code" maxlength="12" /><button id="shJoin">Join</button></div>
+<p class="note" id="shTxt">Two people in one design, laptop or headset. Changes arrive when someone finishes a move.</p>
 <h3>Keys</h3>
 <p class="note">Click to select, drag to move. Q/E turn 15° (Shift 90°). Arrows nudge. PageUp/PageDown raise/lower. L lock. D duplicate. Delete removes. Ctrl+Z / Ctrl+Y undo / redo. Esc stops placing. Right-drag or drag empty space to look around, wheel to zoom.</p>
 <h3>VR</h3>
@@ -82,6 +103,7 @@ input[type=number],input[type=search],select{width:100%;padding:5px;border:1px s
 </div></div>
 <script src="js/vendor/three.min.js"></script>
 <script src="js/dxf.js"></script>
+<script src="js/route.js"></script>
 <script src="js/scenejson.js"></script>
 <script src="js/surfaces.js"></script>
 <script src="js/designer.js"></script>

@@ -17,6 +17,7 @@ const Ai = require("./ai");
 const Problems = require("./problems");
 const Observations = require("./observations");
 const KEYS = require("./keys").make(process.env);
+const ROOMS = require("./rooms").make();
 const { checkMap } = require("./mapcheck");
 const Dxf = require("../public/js/dxf");
 const { DroneLayer } = require("./drone");
@@ -590,7 +591,14 @@ const server = makeServer(async (req, res) => {
 });
 
 server.on("upgrade", (req, socket, head) => {
-	if (new URL(req.url, "http://x").pathname !== "/ws") return socket.destroy();
+	let u; try { u = new URL(req.url, "http://x"); } catch { return socket.destroy(); }
+	const rm = /^\/rooms\/([a-z0-9]{4,12})$/.exec(u.pathname);
+	if (rm) {   // shared design room: anyone with the code can join; when keys are on, writing needs a key
+		if (KEYS.on && !KEYS.ok(u.searchParams.get("key") || "")) { socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n"); return socket.destroy(); }
+		if (tooMany(req, "rooms", 30)) { socket.write("HTTP/1.1 429 Too Many Requests\r\n\r\n"); return socket.destroy(); }
+		return wss.handleUpgrade(req, socket, head, ws => ROOMS.join(ws, rm[1]));
+	}
+	if (u.pathname !== "/ws") return socket.destroy();
 	wss.handleUpgrade(req, socket, head, ws => {
 		wss.emit("connection", ws);
 		ws.send(JSON.stringify(snapshot()));

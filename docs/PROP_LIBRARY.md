@@ -56,3 +56,12 @@ In a headset: trigger picks up or places, right stick left/right turns, right st
 ## Starting a design
 
 The Designer asks what to design on. A real map: the map the cars are building (`/api/map.json`), a Spacer map file (.json from the Lab or dashboard), a CAD drawing (.dxf), or the Lab's own map through its "Design on this map" button. Wall cells become the structure, unknown cells stay empty, and the Lab's shelves, crates, desks, chairs and plants arrive as one-cell props you can move. Or a starter template: empty room, studio flat, two-bedroom home, office, restaurant, school classroom, warehouse. Wall and floor looks can be changed on any structure. `tools/check_designer_start.js` checks it in a real browser.
+
+## Sunlight, route check, before and after, shared rooms
+
+- **Sunlight:** time, month, latitude and which way north points move a sun and soft shadows across the design. It is computed from latitude, month and clock time (solar time, no daylight-saving shift), with no roof, windows or outside buildings.
+- **Route check:** pick a start and an end, choose what is moving (person, wheelchair, trolley, pallet jack, forklift or a width). It finds the route with the widest narrowest point and says whether it fits, to within one grid cell (5 cm, or 10 cm in rooms over 30 m). It counts walls and anything at floor level up to 1.7 m. `public/js/route.js`.
+- **Before and after:** save a layout as "before" (or compare with the bare structure) and drag a slider between the two.
+- **Shared rooms:** "Share this design" makes a 6-character room code and a link (`designer.html#room=code`); two or more people (up to 8) in the same room see each other's layout when someone finishes a move. The server (`server/rooms.js`, path `/rooms/<code>`) only relays and keeps the last layout in memory. Last change wins; there are no live cursors. When API keys are on, joining needs the key.
+
+Browser checks: `tools/check_designer_features.js`.
