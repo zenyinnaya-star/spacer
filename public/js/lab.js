@@ -856,6 +856,29 @@ el('planUse').onclick=function(){
   el('planOut').textContent+=' Loaded as map D. The cars now explore it from scratch.'};
 
 /* ---------- DXF import and export ---------- */
+var lastDxf=null,m3={r:null,cam:null,scene:null,yaw:0.6,pitch:0.7,dist:10,tgt:null,obj:'',name:'model'};
+function m3Draw(){if(!m3.r)return;
+  var c=m3.cam,t=m3.tgt;c.position.set(t.x+m3.dist*Math.cos(m3.pitch)*Math.sin(m3.yaw),t.y+m3.dist*Math.sin(m3.pitch),t.z+m3.dist*Math.cos(m3.pitch)*Math.cos(m3.yaw));c.lookAt(t);m3.r.render(m3.scene,c)}
+function m3Show(segs,thick,label,fname){
+  var out=el('m3Out'),res=SceneJson.sceneFromSegments(segs,{thickness:thick});
+  if(!res.doc){out.textContent='There are no wall lines to model.';return}
+  var errs=SceneJson.validate(res.doc);if(errs.length){out.textContent='Could not build it: '+errs[0];return}
+  var cvs=el('m3');cvs.hidden=false;
+  if(!m3.r){m3.r=new THREE.WebGLRenderer({canvas:cvs,antialias:true});m3.cam=new THREE.PerspectiveCamera(40,cvs.width/cvs.height,0.1,500);
+    var drag=null;cvs.addEventListener('pointerdown',function(e){drag={x:e.clientX,y:e.clientY};cvs.setPointerCapture(e.pointerId)});
+    cvs.addEventListener('pointerup',function(){drag=null});
+    cvs.addEventListener('pointermove',function(e){if(!drag)return;m3.yaw-=(e.clientX-drag.x)*0.01;m3.pitch=Math.max(0.1,Math.min(1.5,m3.pitch+(e.clientY-drag.y)*0.01));drag={x:e.clientX,y:e.clientY};m3Draw()});
+    cvs.addEventListener('wheel',function(e){e.preventDefault();m3.dist=Math.max(1,Math.min(300,m3.dist*(e.deltaY>0?1.1:0.9)));m3Draw()},{passive:false})}
+  if(m3.scene){m3.scene.traverse(function(o){if(o.geometry)o.geometry.dispose()})}
+  m3.scene=new THREE.Scene();m3.r.setClearColor(0xf2f4f8,1);
+  m3.scene.add(new THREE.AmbientLight(0xffffff,0.75));var sun=new THREE.DirectionalLight(0xffffff,0.7);sun.position.set(-4,10,6);m3.scene.add(sun);
+  m3.scene.add(SceneJson.buildScene(THREE,res.doc));
+  m3.tgt=new THREE.Vector3(res.size[0]/2,0.8,res.size[1]/2);m3.dist=Math.max(res.size[0],res.size[1])*1.5+2;m3.obj=SceneJson.toObj(res.doc);m3.name=fname;
+  el('m3Obj').disabled=false;m3Draw();
+  out.textContent=label+': '+res.count+' walls, '+res.size[0].toFixed(1)+' x '+res.size[1].toFixed(1)+' m'+(res.skipped?' ('+res.skipped+' lines too short or beyond the 20,000 limit were left out)':'')+'. Drag to turn, scroll to zoom.'}
+el('m3Dxf').onclick=function(){if(lastDxf)m3Show(lastDxf.segments,0.12,'DXF',el('dxfFile').files[0]&&el('dxfFile').files[0].name.replace(/\.dxf$/i,'')||'drawing')};
+el('m3Map').onclick=function(){var rows=[];for(var y=0;y<H;y++){var r='';for(var x=0;x<W;x++)r+=truth[y*W+x]===1?'#':'.';rows.push(r)}m3Show(Dxf.gridToSegments(rows,CS),CS,'Current map','spacer-map')};
+el('m3Obj').onclick=function(){if(!m3.obj)return;var b=new Blob([m3.obj],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=m3.name+'.obj';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)};
 function dxfCanvas(r){
   var cw=960,ch=640,c=document.createElement('canvas');c.width=cw;c.height=ch;var g=c.getContext('2d');
   g.fillStyle='#fff';g.fillRect(0,0,cw,ch);g.strokeStyle='#000';g.lineWidth=16;g.lineCap='butt';
@@ -867,7 +890,7 @@ el('dxfFile').onchange=function(){var f=this.files[0];if(!f)return;
   rd.onerror=function(){el('planOut').textContent='That file could not be read.'};
   rd.onload=function(){
     try{
-      var r=Dxf.parseDxf(String(rd.result));
+      var r=Dxf.parseDxf(String(rd.result));lastDxf=r;el('m3Dxf').disabled=false;
       if(r.bounds.w<0.5&&r.bounds.h<0.5)throw new Error('The drawing is smaller than 0.5 m. Check the units.');
       el('planInvert').checked=false;
       planNote='DXF: '+r.segments.length+' wall lines, '+r.bounds.w.toFixed(1)+' x '+r.bounds.h.toFixed(1)+' m ('+r.units+(r.unitsAssumed?', assumed':'')+'). '
@@ -1068,7 +1091,7 @@ el('plainOn').onchange=function(){Words.apply(this.checked)};Words.apply(true);
 if(window.__spacersTest)window.__spacers={S:function(){return S},simStep:simStep,exportMap:exportMap,setView:setView,refresh:refresh,me:me,
   scene3d:function(){return{warehouse:whOn(),parts:whCount,cars:carParts.filter(Boolean).length,drone:!!droneParts,failed:modelFails.slice(),
     triangles:renderer.info.render.triangles,calls:renderer.info.render.calls,ghost:ghost.map(function(g){return g&&{x:g.x,y:g.y,open:!truth[Math.floor(g.y)*W+Math.floor(g.x)]}})}}};
-if(window.__spacers){window.__spacers.edit={cell:editCell,val:function(x,y){return truth[y*W+x]},h:function(x,y){return trueH[y*W+x]},undo:stepEdit,count:function(){return editLog.length},level:function(){return level}};window.__spacers.doors=function(){return doorObjs.map(function(d){return{x:+d.cx.toFixed(2),z:+d.cz.toFixed(2),open:+d.g.userData.open.toFixed(2),visible:d.g.visible}})};
+if(window.__spacers){window.__spacers.m3=function(){return{ready:!!m3.r,obj:m3.obj,out:el('m3Out').textContent}};window.__spacers.edit={cell:editCell,val:function(x,y){return truth[y*W+x]},h:function(x,y){return trueH[y*W+x]},undo:stepEdit,count:function(){return editLog.length},level:function(){return level}};window.__spacers.doors=function(){return doorObjs.map(function(d){return{x:+d.cx.toFixed(2),z:+d.cz.toFixed(2),open:+d.g.userData.open.toFixed(2),visible:d.g.visible}})};
   window.__spacers.xray=function(){var b=[];if(WH.walls)WH.walls.traverse(function(o){if(o.isMesh)b.push(o.material.opacity)});return{walls:walls.material.opacity,baked:b,ceil:ceil.visible}};
   window.__spacers.wiring=function(){return svcGroup?{visible:svcGroup.visible,layers:svcGroup.children.map(function(m){return m.name+':'+m.visible})}:null}}
 var last=performance.now(),acc=0,uiT=0,refT=0;

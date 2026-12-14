@@ -172,7 +172,53 @@
 		return doc;
 	}
 
-	var api = { validate: validate, bounds: bounds, buildPrefabs: buildPrefabs, buildScene: buildScene, modelSpec: modelSpec, applySpec: applySpec, sceneFromGrid: sceneFromGrid };
+	/** A 3D scene from wall lines, for a CAD drawing: { segments: [[x1,y1,x2,y2]] in metres, y up }. Each line becomes a wall box of the
+	 *  given thickness (default 0.12 m) and height (default 2.4 m); a floor slab sits under the lot. Plan north (+y) stays at the back
+	 *  of the model. Returns { doc, count, skipped, size:[x,z] }. Nothing is guessed: doors, windows and curves are not in the lines, so they are not here. */
+	function sceneFromSegments(segs, opts) {
+		opts = opts || {};
+		var t = opts.thickness > 0 ? opts.thickness : 0.12, h = opts.height > 0 ? opts.height : 2.4, MAX = 20000, m = 0.3;
+		var use = [], skipped = 0, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+		(segs || []).forEach(function (q) {
+			if (!Array.isArray(q) || q.length !== 4 || !q.every(num) || Math.hypot(q[2] - q[0], q[3] - q[1]) < 0.02 || use.length >= MAX) { skipped++; return; }
+			use.push(q);
+			x0 = Math.min(x0, q[0], q[2]); x1 = Math.max(x1, q[0], q[2]); y0 = Math.min(y0, q[1], q[3]); y1 = Math.max(y1, q[1], q[3]);
+		});
+		if (!use.length) return { doc: null, count: 0, skipped: skipped, size: [0, 0] };
+		var parts = use.map(function (q) {
+			var dx = q[2] - q[0], dz = -(q[3] - q[1]), L = Math.hypot(dx, dz);
+			return { shape: "box", size: [L + t, h, t], at: [(q[0] + q[2]) / 2 - x0 + m, h / 2, (y1 - (q[1] + q[3]) / 2) + m], turn: -Math.atan2(dz, dx), material: "wall" };
+		});
+		var W = x1 - x0 + 2 * m, D = y1 - y0 + 2 * m;
+		var doc = { format: "spacer-scene", version: 1, materials: { floor: "#c9ccd2", wall: "#8d93a0" },
+			prefabs: { floor: { parts: [{ shape: "box", size: [W, 0.02, D], at: [W / 2, -0.01, D / 2], material: "floor" }] }, walls: { parts: parts } },
+			place: [{ prefab: "floor", at: [0, 0, 0] }, { prefab: "walls", at: [0, 0, 0] }] };
+		return { doc: doc, count: use.length, skipped: skipped, size: [W, D] };
+	}
+
+	/** The scene as Wavefront OBJ text (opens in Blender and most 3D tools). Boxes only, quads, metres, y up. No 3D library needed. */
+	function toObj(doc) {
+		var out = ["# Spacer scene, metres, y up"], base = 0;
+		Object.keys(doc.prefabs).forEach(function (name) {
+			var placed = (doc.place || []).filter(function (p) { return p.prefab === name; });
+			placed.forEach(function (pl) {
+				out.push("o " + name);
+				doc.prefabs[name].parts.forEach(function (p) {
+					if (p.shape !== "box") return;
+					var hx = p.size[0] / 2, hy = p.size[1] / 2, hz = p.size[2] / 2, c = Math.cos(p.turn || 0), s = Math.sin(p.turn || 0);
+					[[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].forEach(function (k) {
+						var lx = k[0] * hx, lz = k[2] * hz, x = lx * c + lz * s, z = -lx * s + lz * c; // rotation about y, same as three.js rotateY
+						out.push("v " + [x + p.at[0] + pl.at[0], k[1] * hy + p.at[1] + pl.at[1], z + p.at[2] + pl.at[2]].map(function (n) { return +n.toFixed(4); }).join(" "));
+					});
+					[[1, 4, 3, 2], [5, 6, 7, 8], [1, 2, 6, 5], [2, 3, 7, 6], [3, 4, 8, 7], [4, 1, 5, 8]].forEach(function (f) { out.push("f " + f.map(function (i) { return base + i; }).join(" ")); });
+					base += 8;
+				});
+			});
+		});
+		return out.join("\n") + "\n";
+	}
+
+	var api = { sceneFromSegments: sceneFromSegments, toObj: toObj, validate: validate, bounds: bounds, buildPrefabs: buildPrefabs, buildScene: buildScene, modelSpec: modelSpec, applySpec: applySpec, sceneFromGrid: sceneFromGrid };
 	root.SceneJson = api;
 	if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
