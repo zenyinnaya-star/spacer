@@ -88,3 +88,12 @@ These are planning aids. Each pack names the kind of standard it is loosely insp
 ## Simple and advanced
 
 Both pages start simple. The Lab shows five panels (Simulation, Mission, Import a floor plan, Find a room, Export) and tucks the layout editing and long notes into "Edit the layout" and "More about this". A "Show advanced tools" tick adds the rest (wiring, counts and cost, commands, practice, sensors, robots, scoreboard, VR, savings, routes, telemetry, phone walk), each folded to one line. The Designer shows Selected, Edit and Save and open; the "Advanced tools" tick adds sunlight, route check, checks, before and after, and sharing. The choice is remembered per browser. If you opened the Lab from a "for me" guide, that guide's own panel list is used instead.
+
+## Ask Spacer (prompt box)
+
+The Lab's "Ask Spacer" card turns a sentence into the typed commands (add, move or remove a shelf, show wiring or network, x-ray, go to or route to a room). Order: the built-in phrase list first (free, offline), then an AI you connect, then the optional local model the server can run.
+
+- **Connect an AI (optional):** pick OpenAI-style (OpenAI, OpenRouter, Ollama, LM Studio, Hermes behind any of them) or Claude, give the model name and your own key. `public/js/askai.js` calls the provider straight from the browser. The key is never sent to Spacer's server, never logged, and lives only in that tab unless you tick "Remember"; "Forget the key" removes it everywhere. Plain http is refused except for a model on this computer, which needs no key.
+- The AI can only call the seven commands. Every call is re-checked by `Commands.fromToolCall`, at most 6 per request, and the Lab re-checks each shelf command against the map.
+- It cannot yet build anything beyond those commands (no new rooms or props from a prompt) and no connection scripts.
+- Tests: `server/test_askai.js` (fake providers) and `tools/check_askai.js` (browser, fake provider: key never reaches Spacer's server). **Not tried with a real provider or key.** A provider may block browser calls (CORS); a local server may need to allow this page.

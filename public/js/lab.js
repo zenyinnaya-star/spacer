@@ -1020,7 +1020,7 @@ var GUIDES={
 /* Simple or advanced: with no "for me" guide chosen, show only the basics, and let the rest be one tick away. */
 (function(){
   if(/for=([a-z]+)/.test(location.hash)&&window.GUIDE_VIEW){var r0=el('advRow');if(r0)r0.hidden=true;return}
-  var BASIC=['Simulation','Mission','Import a floor plan','Find a room','Export'],secs=[].slice.call(document.querySelectorAll('.lab-side > section.card')),box=el('advOn');
+  var BASIC=['Ask Spacer','Simulation','Mission','Import a floor plan','Find a room','Export'],secs=[].slice.call(document.querySelectorAll('.lab-side > section.card')),box=el('advOn');
   function keyOf(sec){var h=sec.querySelector('h2');return h?h.textContent.trim():''}
   secs.forEach(function(sec){var h=sec.querySelector('h2');if(!h||sec.id==='guide')return;var k=keyOf(sec);
     if(BASIC.indexOf(k)<0){sec.dataset.adv='1';sec.classList.add('fold');h.tabIndex=0;h.setAttribute('role','button');h.setAttribute('aria-expanded','false');
@@ -1116,10 +1116,31 @@ if(window.fetch)getJSON('api/command/status').then(function(d){aiOn=!!d.ai;aiWhy
   if(aiOn)el('cmdNote').textContent='Understands a short list of phrases, such as the ones below. Anything else goes to a model running on this computer (no online service, no key), which can only ask for these same commands.'}).catch(function(){});
 function aiContext(){var sh=[];for(var i=0;i<N;i++)if(truth[i]===3)sh.push([i%W,(i/W)|0]);
   return{W:W,H:H,cell:CS,rooms:ROOMS.map(function(r){return{name:r[0],cx:r[1],cy:r[2]}}),shelves:sh}}
+
+/* Connect an AI with the person's own key. The key lives in this tab (sessionStorage) unless they tick "remember"; it is only ever sent to the provider's address. */
+var AIK='spacer.ai.key',AIS='spacer.ai.cfg';
+function aiStore(){return el('aiKeep').checked?localStorage:sessionStorage}
+function aiSettings(){return{provider:el('aiProv').value,model:el('aiModel').value.trim(),base:el('aiBase').value.trim(),key:el('aiKey').value.trim()}}
+function aiSave(){try{var c={provider:el('aiProv').value,model:el('aiModel').value,base:el('aiBase').value,keep:el('aiKeep').checked};localStorage.setItem(AIS,JSON.stringify(c));
+  sessionStorage.removeItem(AIK);localStorage.removeItem(AIK);if(el('aiKey').value)aiStore().setItem(AIK,el('aiKey').value)}catch(e){}}
+function aiShow(){var p=el('aiProv').value;el('aiFields').hidden=!p;if(p&&window.AskAI&&!el('aiBase').value)el('aiBase').value=AskAI.DEFAULTS[p];
+  el('aiBase').placeholder=p&&window.AskAI?AskAI.DEFAULTS[p]:'';
+  var ok=p&&el('aiModel').value.trim()&&(el('aiKey').value.trim()||/^http:/.test(el('aiBase').value));el('aiState').textContent=!p?'':ok?'Ready. Sentences the phrase list does not know go to your AI.':'Add the model name and your key to turn it on.'}
+(function(){try{var c=JSON.parse(localStorage.getItem(AIS)||'null');if(c){el('aiProv').value=c.provider||'';el('aiModel').value=c.model||'';el('aiBase').value=c.base||'';el('aiKeep').checked=!!c.keep}
+  el('aiKey').value=sessionStorage.getItem(AIK)||(c&&c.keep?localStorage.getItem(AIK):'')||''}catch(e){}aiShow()})();
+el('aiProv').onchange=function(){var p=el('aiProv').value;el('aiBase').value=p&&window.AskAI?AskAI.DEFAULTS[p]:'';aiShow();aiSave()};
+['aiModel','aiBase','aiKey'].forEach(function(id){el(id).addEventListener('input',function(){aiShow();aiSave()})});
+el('aiKeep').onchange=aiSave;
+el('aiForget').onclick=function(){el('aiKey').value='';try{sessionStorage.removeItem(AIK);localStorage.removeItem(AIK)}catch(e){}el('aiKeep').checked=false;aiSave();aiShow();el('aiState').textContent='Key forgotten.'};
 function doCommandText(){
   var t=el('cmdIn').value,r=Commands.parse(t,{rooms:ROOMS.map(function(x){return x[0]}),cell:CS}),out=el('cmdOut');
   if(!r.error){out.textContent=r.commands.map(runCommand).join('\n');el('cmdIn').value='';return}
-  if(!aiOn||!t.trim()){out.textContent=r.error+'\nTry: '+r.examples.slice(0,4).join(' · ')+(aiWhy&&t.trim()?'\n(Free-form sentences are off: '+aiWhy+')':'');return}
+  if((!aiOn&&!aiSettings().provider)||!t.trim()){out.textContent=r.error+'\nTry: '+r.examples.slice(0,4).join(' · ')+(aiWhy&&t.trim()?'\n(Free-form sentences are off: '+aiWhy+')':'');return}
+  var ai=aiSettings();
+  if(ai.provider&&window.AskAI){out.textContent='Asking your AI...';
+    AskAI.ask({provider:ai.provider,model:ai.model,baseUrl:ai.base,key:ai.key,text:t,ctx:aiContext()}).then(function(d){
+      if(d.commands&&d.commands.length){out.textContent=(d.say?d.say+'\n':'')+d.commands.map(runCommand).join('\n');el('cmdIn').value=''}
+      else out.textContent=d.error||'The AI had nothing to suggest.'});return}
   out.textContent='Asking the model on this computer...';
   fetch('api/command',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:t,context:aiContext()})})
     .then(function(x){return x.json()}).then(function(d){
