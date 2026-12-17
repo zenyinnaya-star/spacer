@@ -97,3 +97,11 @@ The Lab's "Ask Spacer" card turns a sentence into the typed commands (add, move 
 - The AI can only call the seven commands. Every call is re-checked by `Commands.fromToolCall`, at most 6 per request, and the Lab re-checks each shelf command against the map.
 - It cannot yet build anything beyond those commands (no new rooms or props from a prompt) and no connection scripts.
 - Tests: `server/test_askai.js` (fake providers) and `tools/check_askai.js` (browser, fake provider: key never reaches Spacer's server). **Not tried with a real provider or key.** A provider may block browser calls (CORS); a local server may need to allow this page.
+
+## First minute and everyday tools
+
+- **Start here (Lab):** a first-visit strip over the already-loaded sample warehouse: Walk through it (Tour view), Move a shelf (turns on layout editing), Ask in a sentence (fills an example), Design your own room, and Tell us what you need (the problem form). "Hide this" remembers per browser.
+- **Will it fit? (Designer, Advanced):** pick a prop and a door opening (default 81 cm by 203 cm, change it). It checks whether the prop can be carried through, upright or tipped, with 5 cm to spare each side, and can set the route check to the prop's width. It does not check corners, stairs or turns, or weight.
+- **Share link:** after "Share this design", "Copy the link" copies `designer.html#room=code`. Anyone opening it joins that room. Rooms live in server memory and are forgotten an hour after the last person leaves, so this is for showing a friend now, not a permanent link.
+- Tests: `tools/check_firstminute.js` (browser).
+- **Not built:** scanning your own room with a phone. For now an ordinary person can photograph a floor plan and use the picture import, or draw an empty room of the right size in the Designer.

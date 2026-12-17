@@ -1017,10 +1017,18 @@ var GUIDES={
   var DV={personal:'3d',architect:'3d',business:'3d',student:'flat',robotics:'flat',developer:'3d'}[m[1]];window.GUIDE_VIEW=DV;
 })();
 
+/* First visit: one sample is already loaded, so offer one click to walk it, one to move something, one to ask, and a way to say what they need. */
+(function(){var w=el('welcome');if(!w)return;var KEY='spacer.lab.welcome';
+  function seen(){try{return localStorage.getItem(KEY)==='hide'}catch(e){return false}}
+  w.hidden=seen()||/for=/.test(location.hash);
+  el('wHide').onclick=function(){w.hidden=true;try{localStorage.setItem(KEY,'hide')}catch(e){}};
+  el('wTour').onclick=function(){var b=document.querySelector('.views button[data-v="tour"]');if(b)b.click();cv.scrollIntoView({block:'center'})};
+  el('wMove').onclick=function(){var m=el('clickMode');m.value='edit';m.dispatchEvent(new Event('change'));var d=m.closest('details');if(d)d.open=true;m.scrollIntoView({block:'center'});el('hint').textContent='Click a free spot on the map to put a shelf there, or click a shelf to take it off. Ctrl+Z undoes.'};
+  el('wAsk').onclick=function(){var i=el('cmdIn');i.scrollIntoView({block:'center'});i.focus();i.value='add a shelf at 5,3'}})();
 /* Simple or advanced: with no "for me" guide chosen, show only the basics, and let the rest be one tick away. */
 (function(){
   if(/for=([a-z]+)/.test(location.hash)&&window.GUIDE_VIEW){var r0=el('advRow');if(r0)r0.hidden=true;return}
-  var BASIC=['Ask Spacer','Simulation','Mission','Import a floor plan','Find a room','Export'],secs=[].slice.call(document.querySelectorAll('.lab-side > section.card')),box=el('advOn');
+  var BASIC=['Start here','Ask Spacer','Simulation','Mission','Import a floor plan','Find a room','Export'],secs=[].slice.call(document.querySelectorAll('.lab-side > section.card')),box=el('advOn');
   function keyOf(sec){var h=sec.querySelector('h2');return h?h.textContent.trim():''}
   secs.forEach(function(sec){var h=sec.querySelector('h2');if(!h||sec.id==='guide')return;var k=keyOf(sec);
     if(BASIC.indexOf(k)<0){sec.dataset.adv='1';sec.classList.add('fold');h.tabIndex=0;h.setAttribute('role','button');h.setAttribute('aria-expanded','false');

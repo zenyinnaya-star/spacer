@@ -81,6 +81,10 @@ details.sec{border-top:1px solid #e6eaf1;padding:6px 0}details.sec>summary{curso
 <div class="row"><label for="rCar">Carrying</label><select id="rCar"><option value="0.6">Person (60 cm)</option><option value="0.8" selected>Wheelchair (80 cm)</option><option value="0.7">Trolley (70 cm)</option><option value="0.85">Pallet jack (85 cm)</option><option value="1.3">Forklift (130 cm)</option><option value="0">Custom...</option></select></div>
 <div class="row" id="rCustom" hidden><label for="rW">Width m</label><input id="rW" type="number" min="0.2" max="4" step="0.05" value="0.9" /></div>
 <div class="row"><button id="rPick">Pick start, then end</button><button id="rClear">Clear</button></div>
+<div class="row"><label for="fitItem">Will it fit?</label><select id="fitItem"><option value="">Pick a prop...</option></select></div>
+<div class="row" id="fitRow" hidden><label for="fitDoor">Door opening, m</label><input id="fitDoor" type="number" min="0.4" max="3" step="0.01" value="0.81" /><label for="fitH">Height, m</label><input id="fitH" type="number" min="1" max="4" step="0.01" value="2.03" /></div>
+<div class="row"><button id="fitRoute" hidden>Use its width in the route check</button></div>
+<p class="note" id="fitTxt">Pick a prop (a sofa, a fridge, a bed) and the door opening. It checks whether it can be carried through, and can set the route check to its width.</p>
 <p class="note" id="rTxt">Pick a start and an end on the floor. The check uses walls and objects at floor level, and finds the widest way through.</p>
 </details>
 <details class="sec" data-adv="1"><summary>Checks</summary>
@@ -96,6 +100,7 @@ details.sec{border-top:1px solid #e6eaf1;padding:6px 0}details.sec>summary{curso
 </details>
 <details class="sec" data-adv="1"><summary>Share</summary>
 <div class="row"><button id="shShare">Share this design</button><input id="shCode" placeholder="Room code" maxlength="12" /><button id="shJoin">Join</button></div>
+<div class="row"><button id="shCopy" hidden>Copy the link</button></div>
 <p class="note" id="shTxt">Two people in one design, laptop or headset. Changes arrive when someone finishes a move.</p>
 </details>
 <details class="sec"><summary>Keys and headset</summary>

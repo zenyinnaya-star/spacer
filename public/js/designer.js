@@ -247,6 +247,25 @@
 	$("kPack").innerHTML = Object.keys(Checks.PACKS).map(function (k) { return '<option value="' + k + '">' + Checks.PACKS[k].title + "</option>"; }).join("");
 	$("kPack").onchange = checksDraw; $("kRun").onclick = checksRun; checksDraw();
 
+
+	/* ---------- will it fit through a door? ---------- */
+	var fitC = null;
+	function fitCheck(size, W, H, m) { // size = [width, height, depth]; m = room on each side
+		var w = size[0], h = size[1], dp = size[2], up = (w + m <= W && h + m <= H) || (dp + m <= W && h + m <= H);
+		var s = size.slice().sort(function (x, y) { return x - y; }), a = s[0] + m, b = s[1] + m, tip = (a <= W && b <= H) || (b <= W && a <= H); // carried lengthwise, any way up
+		return { ok: up || tip, how: up ? "upright" : (tip ? "tipped onto its side or back" : ""), smallest: s[0], middle: s[1], largest: s[2] };
+	}
+	function fitFill() { var sel = $("fitItem"); lib.catalog.forEach(function (c) { var o = document.createElement("option"); o.value = c.name; o.textContent = c.name.replace(/_/g, " "); sel.appendChild(o); }); }
+	function fitRun() {
+		var n = $("fitItem").value; $("fitRow").hidden = !n; $("fitRoute").hidden = !n; if (!n) { $("fitTxt").textContent = "Pick a prop (a sofa, a fridge, a bed) and the door opening."; return null; }
+		var c = lib.catalog.filter(function (x) { return x.name === n; })[0]; if (!c) return null; fitC = c;
+		var W = +$("fitDoor").value, H = +$("fitH").value, r = fitCheck([c.size[0], c.size[1], c.size[2] || 0.5], W, H, 0.05), cm = function (v) { return Math.round(v * 100) + " cm"; };
+		$("fitTxt").innerHTML = (r.ok ? "It fits through a " + cm(W) + " by " + cm(H) + " opening, " + r.how + " (with 5 cm of room on each side)." : '<span class="warn">It will not fit through a ' + cm(W) + " by " + cm(H) + " opening.</span>") + " Sides: " + cm(r.smallest) + ", " + cm(r.middle) + ", " + cm(r.largest) + ". Corners, stairs and turns in the hall are not checked: use the route check for the way there. Carried by two people it needs more room.";
+		return r;
+	}
+	["fitItem", "fitDoor", "fitH"].forEach(function (id) { $(id).onchange = fitRun; });
+	$("fitRoute").onclick = function () { if (!fitC) return; $("rCar").value = "0"; $("rCustom").hidden = false; $("rW").value = (Math.round((Math.min(fitC.size[0], fitC.size[2]) + 0.1) * 100) / 100).toString(); $("rTxt").textContent = "Route check set to " + $("rW").value + " m wide (its narrower side plus room for hands). Pick a start and an end."; if (rA && rB) routeRun(); };
+
 	/* ---------- before and after ---------- */
 	var beforeG = new THREE.Group(), beforeItems = null, cmp = false; beforeG.visible = false; scene.add(beforeG);
 	function buildBefore() { while (beforeG.children.length) beforeG.remove(beforeG.children[0]); (beforeItems || []).forEach(function (p) { if (!protos[p.prefab]) return; var m = protos[p.prefab].clone(); m.position.set(p.x, p.y, p.z); m.rotation.y = p.turn; m.traverse(function (o) { o.castShadow = o.receiveShadow = true; }); beforeG.add(m); }); }
@@ -272,7 +291,7 @@
 		mine.onopen = function () { got = true; };
 		mine.onmessage = function (ev) {
 			var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
-			if (m.type === "hello") { if (m.state) { applying = true; try { restore(m.state); hist = [m.state]; } catch (e) {} applying = false; } else { applying = false; shareSend(); } shareText("Room " + code + ": " + m.people + " here. Link: " + location.origin + location.pathname + "#room=" + code); }
+			if (m.type === "hello") { if (m.state) { applying = true; try { restore(m.state); hist = [m.state]; } catch (e) {} applying = false; } else { applying = false; shareSend(); } shareText("Room " + code + ": " + m.people + " here."); $("shCopy").hidden = false; }
 			else if (m.type === "people") shareText("Room " + code + ": " + m.people + " here.");
 			else if (m.type === "state") { applying = true; try { restore(m.data); hist.push(m.data); try { localStorage.setItem("spacer.designer.v1", m.data); } catch (e) {} } catch (e) {} applying = false; }
 			else if (m.type === "error") msg(m.error);
@@ -282,6 +301,7 @@
 		try { history.replaceState(null, "", "#room=" + code); } catch (e) {}
 	}
 	$("shShare").onclick = function () { var c = ""; for (var i = 0; i < 6; i++) c += "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]; $("shCode").value = c; shareJoin(c); };
+	$("shCopy").onclick = function () { var link = location.origin + location.pathname + "#room=" + shareCode; var done = function () { shareText("Link copied. Anyone who opens it joins room " + shareCode + " and sees the design. Rooms are forgotten after an hour with nobody in them."); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, function () { shareText("Copy this: " + link); }); else shareText("Copy this: " + link); };
 	$("shJoin").onclick = function () { shareJoin($("shCode").value); };
 
 	/* ---------- palette ---------- */
@@ -464,13 +484,13 @@
 		lib = doc; protos = SceneJson.buildPrefabs(THREE, lib);
 		lib.catalog.forEach(function (c) { bounds[c.name] = SceneJson.bounds(lib.prefabs[c.name]); });
 		var c = $("cat"); cats().forEach(function (k) { var o = document.createElement("option"); o.value = k; o.textContent = k[0].toUpperCase() + k.slice(1); c.appendChild(o); });
-		buildRoom(); drawList(); hist = [snapshot()]; buildStart(); var had = false;
+		fitFill(); buildRoom(); drawList(); hist = [snapshot()]; buildStart(); var had = false;
 		try { var s = localStorage.getItem("spacer.designer.v1"); if (s) { restore(s); hist = [s]; had = true; } } catch (e) {}
 		try { var hand = localStorage.getItem("spacer.designer.import"); if (hand) { localStorage.removeItem("spacer.designer.import"); var er = importFile("map.json", hand); if (!er) had = true; else $("stMsg").textContent = er; } } catch (e2) {}
 		if (!had) $("start").hidden = false;
 		refresh(); sunUpdate(); renderer.setAnimationLoop(frame);
 		var hm = /room=([a-z0-9]{4,12})/.exec(location.hash); if (hm) { $("shCode").value = hm[1]; shareJoin(hm[1]); }
-		if (window.__spacersTest) window.__designer = { items: function () { return plain(); }, selected: function () { return sel; }, count: function () { return items.length; }, overlaps: function () { return overlaps().count; }, doc: toDoc, load: loadDoc, lib: function () { return lib.catalog.length; }, setView: function (ph) { orb.ph = ph; }, project: function (x, z) { var v = new THREE.Vector3(x, 0, z).project(camera), r = cv.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }, hist: function () { return hist.length; }, importFile: importFile, sunAngles: sunAngles, adv: function (v) { $("advOn").checked = v; advApply(); }, checks: function (pk, set) { $("kPack").value = pk; checksDraw(); Object.keys(set || {}).forEach(function (k) { $("k_" + k).value = set[k]; }); return checksRun(); }, sunOn: function (v) { $("sunOn").checked = v; sunUpdate(); }, route: function (a, b, w) { routeClear(); $("rCar").value = "0"; $("rW").value = w; rA = { x: a[0], z: a[1] }; rB = { x: b[0], z: b[1] }; routeRun(); return $("rTxt").textContent; }, shareJoin: shareJoin, shareText: function () { return $("shTxt").textContent; }, hasStruct: function () { return !!struct; }, templates: function () { return Object.keys(TEMPLATES); }, setSel: select };
+		if (window.__spacersTest) window.__designer = { items: function () { return plain(); }, selected: function () { return sel; }, count: function () { return items.length; }, overlaps: function () { return overlaps().count; }, doc: toDoc, load: loadDoc, lib: function () { return lib.catalog.length; }, setView: function (ph) { orb.ph = ph; }, project: function (x, z) { var v = new THREE.Vector3(x, 0, z).project(camera), r = cv.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }, hist: function () { return hist.length; }, importFile: importFile, sunAngles: sunAngles, fit: function (n, w, h) { $("fitItem").value = n; $("fitDoor").value = w; $("fitH").value = h; fitRun(); return $("fitTxt").textContent; }, adv: function (v) { $("advOn").checked = v; advApply(); }, checks: function (pk, set) { $("kPack").value = pk; checksDraw(); Object.keys(set || {}).forEach(function (k) { $("k_" + k).value = set[k]; }); return checksRun(); }, sunOn: function (v) { $("sunOn").checked = v; sunUpdate(); }, route: function (a, b, w) { routeClear(); $("rCar").value = "0"; $("rW").value = w; rA = { x: a[0], z: a[1] }; rB = { x: b[0], z: b[1] }; routeRun(); return $("rTxt").textContent; }, shareJoin: shareJoin, shareText: function () { return $("shTxt").textContent; }, hasStruct: function () { return !!struct; }, templates: function () { return Object.keys(TEMPLATES); }, setSel: select };
 	}
 	fetch("assets/scenes/library.json").then(function (r) { return r.json(); }).then(start).catch(function (e) { msg("Could not load the prop library: " + e.message); });
 })();
