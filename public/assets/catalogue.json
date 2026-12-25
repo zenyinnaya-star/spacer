@@ -1,0 +1,26 @@
+{
+ "format": "spacer-catalogue",
+ "version": 1,
+ "currency": "USD",
+ "contingency_pct": 10,
+ "note": "STARTER PRICES to show the idea. They are not quotes. Replace each price with a real one from your supplier before using the total for anything.",
+ "items": {
+  "shelf_bay":   { "name": "Shelf bay (0.5 m wide)", "unit": "each", "price": 180,  "section": "On the floor" },
+  "crate":       { "name": "Crate or pallet box",     "unit": "each", "price": 40,   "section": "On the floor" },
+  "desk":        { "name": "Desk",                    "unit": "each", "price": 220,  "section": "On the floor" },
+  "chair":       { "name": "Chair",                   "unit": "each", "price": 90,   "section": "On the floor" },
+  "plant":       { "name": "Plant",                   "unit": "each", "price": 25,   "section": "On the floor" },
+  "aisle_marking": { "name": "Aisle floor marking",   "unit": "m",    "price": 4,    "section": "Building" },
+  "wall_finish": { "name": "Wall surface (per metre of wall)", "unit": "m", "price": 55, "section": "Building" },
+  "door":        { "name": "Doorway door",            "unit": "each", "price": 350,  "section": "Building" },
+  "panel":       { "name": "Electrical panel",        "unit": "each", "price": 450,  "section": "Wiring" },
+  "light":       { "name": "Ceiling light",           "unit": "each", "price": 65,   "section": "Wiring" },
+  "outlet":      { "name": "Wall outlet",             "unit": "each", "price": 28,   "section": "Wiring" },
+  "charger":     { "name": "Car charger",             "unit": "each", "price": 120,  "section": "Wiring" },
+  "access-point":{ "name": "Wi-Fi access point",      "unit": "each", "price": 140,  "section": "Wiring" },
+  "rack":        { "name": "Network rack",            "unit": "each", "price": 300,  "section": "Wiring" },
+  "junction":    { "name": "Junction box",            "unit": "each", "price": 12,   "section": "Wiring" },
+  "cable_electrical": { "name": "Electrical cable and conduit", "unit": "m", "price": 6, "section": "Wiring" },
+  "cable_data":  { "name": "Network cable",           "unit": "m",    "price": 2,    "section": "Wiring" }
+ }
+}

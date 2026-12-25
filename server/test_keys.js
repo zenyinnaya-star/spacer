@@ -1,0 +1,12 @@
+"use strict";
+const assert = require("node:assert"), Keys = require("./keys");
+const none = Keys.make({});
+assert.strictEqual(none.on, false); assert.strictEqual(none.ok(undefined), true, "no keys set = open, as before");
+const one = Keys.make({ API_KEY: "s3cret" });
+assert.strictEqual(one.on, true); assert.strictEqual(one.ok("s3cret"), true); assert.strictEqual(one.ok("nope"), false); assert.strictEqual(one.ok(undefined), false);
+const many = Keys.make({ API_KEY: "shared", API_KEYS: "r1:aaa, r2:bbb,phone:ccc:with:colons ,," });
+assert.deepStrictEqual(many.names, ["shared", "r1", "r2", "phone"]);
+assert.strictEqual(many.who("bbb"), "r2"); assert.strictEqual(many.who("ccc:with:colons"), "phone"); assert.strictEqual(many.who("shared"), "shared");
+assert.strictEqual(many.ok("aaa"), true); assert.strictEqual(many.ok(""), false); assert.strictEqual(many.ok("aa"), false);
+const gone = Keys.make({ API_KEYS: "r2:bbb" }); assert.strictEqual(gone.ok("aaa"), false, "a key left out of the list stops working");
+console.log("key tests passed");

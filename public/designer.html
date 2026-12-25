@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Spacer Designer</title>
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,Segoe UI,Roboto,sans-serif;color:#1d2433;background:#f2f4f8;height:100vh;display:flex;flex-direction:column}
+header{display:flex;gap:14px;align-items:center;padding:8px 14px;background:#fff;border-bottom:1px solid #dde2ea}header a{color:#2a5db0;text-decoration:none}header b{font-size:16px}
+main{flex:1;display:grid;grid-template-columns:270px 1fr 280px;min-height:0}
+aside{background:#fff;overflow:auto;padding:10px;border-right:1px solid #dde2ea}aside.right{border-right:0;border-left:1px solid #dde2ea}
+#stage{position:relative;min-width:0}#cv{width:100%;height:100%;display:block;touch-action:none}
+h3{margin:12px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6578}
+button,select,input{font:inherit}button{padding:5px 9px;border:1px solid #c5cddb;background:#f7f9fc;border-radius:6px;cursor:pointer}button:hover{background:#e9eefb}button.on{background:#2a5db0;color:#fff;border-color:#2a5db0}
+input[type=number],input[type=search],select{width:100%;padding:5px;border:1px solid #c5cddb;border-radius:6px}
+#list{display:flex;flex-direction:column;gap:3px;margin-top:6px}#list button{text-align:left;display:flex;justify-content:space-between}#list small{color:#6a7487}
+.row{display:flex;gap:6px;margin:4px 0;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row label{flex:0 0 58px;color:#5a6578}
+#msg{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.92);padding:6px 10px;border-radius:8px;max-width:70%}
+#start[hidden]{display:none!important}.note{color:#5a6578;font-size:12px}.warn{color:#b3261e}
+@media(max-width:900px){main{grid-template-columns:1fr}aside{max-height:35vh}}
+.chk{font-size:12px;padding:4px 6px;margin:3px 0;border-radius:6px;background:#f4f6f9}.chk.warn{background:#fdecea;color:#8a2a24}.chk.ok{background:#eaf6ee;color:#1d5c33}.chk.info{color:#555}
+details.sec{border-top:1px solid #e6eaf1;padding:6px 0}details.sec>summary{cursor:pointer;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5a6578;font-weight:600;padding:4px 0}body:not(.adv) [data-adv]{display:none}
+</style>
+</head>
+<body>
+<header><b>Spacer Designer</b><a href="lab.html">Lab</a><a href="index.html">Home</a><label style="margin-left:auto"><input type="checkbox" id="advOn" /> Advanced tools</label></header>
+<main>
+<aside>
+<h3>Start</h3>
+<div class="row"><button id="restart">Choose a start again</button></div>
+<div id="structlook" hidden>
+<div class="row"><label for="swall">Walls</label><select id="swall"><option value="plain">Plain colour</option><option value="concrete" selected>Concrete</option><option value="brick">Brick</option><option value="plaster">Painted plaster</option><option value="panel">Wood panelling</option><option value="tile">Tile</option></select></div>
+<div class="row"><label for="sfloor">Floor</label><select id="sfloor"><option value="plain">Plain colour</option><option value="concrete_lines">Concrete with lines</option><option value="concrete">Concrete</option><option value="wood">Wood boards</option><option value="tile">Tile</option><option value="carpet">Carpet</option></select></div>
+</div>
+<details class="sec"><summary>Room size and snapping</summary>
+<p class="note">Room size applies to a plain floor.</p>
+<div class="row"><label for="rw">Width m</label><input id="rw" type="number" min="3" max="80" step="0.5" value="14" /></div>
+<div class="row"><label for="rd">Depth m</label><input id="rd" type="number" min="3" max="80" step="0.5" value="9" /></div>
+<div class="row"><label for="rwalls"><input type="checkbox" id="rwalls" checked /> Outer walls</label></div>
+<div class="row"><label for="snap">Snap to</label></div>
+<select id="snap"><option value="0">Free</option><option value="0.05">5 cm</option><option value="0.1" selected>10 cm</option><option value="0.25">25 cm</option><option value="0.5">50 cm</option></select>
+</details>
+<h3>Props</h3>
+<select id="cat"></select>
+<input id="q" type="search" placeholder="Search: bed, fryer, outlet..." />
+<div id="list"></div>
+</aside>
+<div id="stage"><canvas id="cv"></canvas><div id="cmp" hidden style="position:absolute;inset:0;pointer-events:none"><div id="cmpLine" style="position:absolute;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 4px #0008"></div><span style="position:absolute;left:10px;top:10px;background:#fffd;padding:2px 8px;border-radius:6px">Before</span><span style="position:absolute;right:10px;top:10px;background:#fffd;padding:2px 8px;border-radius:6px">After</span><input id="cmpS" type="range" min="0" max="100" value="50" style="position:absolute;left:5%;width:90%;bottom:46px;pointer-events:auto" aria-label="Before and after" /></div><div id="msg">Pick a prop on the left, then click the floor to place it.</div></div>
+<aside class="right">
+<h3>Selected</h3>
+<div id="sel" class="note">Nothing selected. Click an object.</div>
+<div id="fields" hidden>
+<div class="row"><label for="fx">X m</label><input id="fx" type="number" step="0.05" /></div>
+<div class="row"><label for="fz">Z m</label><input id="fz" type="number" step="0.05" /></div>
+<div class="row"><label for="fy">Height</label><input id="fy" type="number" step="0.05" /></div>
+<div class="row"><label for="ft">Turn °</label><input id="ft" type="number" step="5" /></div>
+<div class="row"><button id="rl">Turn -15°</button><button id="rr">Turn +15°</button><button id="r90">+90°</button></div>
+<div class="row"><button id="lock">Lock in place</button><button id="dup">Duplicate</button><button id="del">Delete</button></div>
+</div>
+<details class="sec" open><summary>Edit</summary>
+<div class="row"><button id="undo">Undo</button><button id="redo">Redo</button><button id="top">Top view</button><button id="angle">Angled view</button></div>
+</details>
+<details class="sec" open><summary>Save and open</summary>
+<div class="row"><button id="exp">Download scene (JSON)</button><button id="obj">Download OBJ</button></div>
+<div class="row"><button id="imp">Open scene...</button><input id="impf" type="file" accept=".json,application/json" hidden /><button id="clr">Clear all</button></div>
+<div id="stats" class="note"></div>
+</details>
+<details class="sec" data-adv="1"><summary>Sunlight</summary>
+<div class="row"><label for="sunOn"><input type="checkbox" id="sunOn" /> Show sun and shadows</label></div>
+<div id="sunBox" hidden>
+<div class="row"><label for="sunT">Time</label><input id="sunT" type="range" min="4" max="22" step="0.25" value="15" /></div>
+<div class="row"><label for="sunM">Month</label><select id="sunM"><option value="0">Jan</option><option value="1">Feb</option><option value="2">Mar</option><option value="3">Apr</option><option value="4">May</option><option value="5">Jun</option><option value="6">Jul</option><option value="7">Aug</option><option value="8">Sep</option><option value="9">Oct</option><option value="10">Nov</option><option value="11">Dec</option></select></div>
+<div class="row"><label for="sunLat">Latitude</label><input id="sunLat" type="number" min="-66" max="66" step="0.5" value="51" /></div>
+<div class="row"><label for="sunN">North is</label><select id="sunN"><option value="0">Top of the plan</option><option value="90">Right</option><option value="180">Bottom</option><option value="270">Left</option></select></div>
+<p class="note" id="sunTxt"></p>
+<p class="note">The sun is worked out from latitude, month and clock time, with no roof, so it shows what the walls and props shade. Planning aid only: no trees, buildings outside, or windows.</p>
+</div>
+</details>
+<details class="sec" data-adv="1"><summary>Route check</summary>
+<div class="row"><label for="rCar">Carrying</label><select id="rCar"><option value="0.6">Person (60 cm)</option><option value="0.8" selected>Wheelchair (80 cm)</option><option value="0.7">Trolley (70 cm)</option><option value="0.85">Pallet jack (85 cm)</option><option value="1.3">Forklift (130 cm)</option><option value="0">Custom...</option></select></div>
+<div class="row" id="rCustom" hidden><label for="rW">Width m</label><input id="rW" type="number" min="0.2" max="4" step="0.05" value="0.9" /></div>
+<div class="row"><button id="rPick">Pick start, then end</button><button id="rClear">Clear</button></div>
+<div class="row"><label for="fitItem">Will it fit?</label><select id="fitItem"><option value="">Pick a prop...</option></select></div>
+<div class="row" id="fitRow" hidden><label for="fitDoor">Door opening, m</label><input id="fitDoor" type="number" min="0.4" max="3" step="0.01" value="0.81" /><label for="fitH">Height, m</label><input id="fitH" type="number" min="1" max="4" step="0.01" value="2.03" /></div>
+<div class="row"><button id="fitRoute" hidden>Use its width in the route check</button></div>
+<p class="note" id="fitTxt">Pick a prop (a sofa, a fridge, a bed) and the door opening. It checks whether it can be carried through, and can set the route check to its width.</p>
+<p class="note" id="rTxt">Pick a start and an end on the floor. The check uses walls and objects at floor level, and finds the widest way through.</p>
+</details>
+<details class="sec" data-adv="1"><summary>Checks</summary>
+<div class="row"><label for="kPack">Check for</label><select id="kPack"></select></div>
+<div id="kSet"></div>
+<div class="row"><button id="kRun">Run the checks</button></div>
+<p class="note" id="kStd"></p>
+<div id="kOut"></div>
+</details>
+<details class="sec" data-adv="1"><summary>Before and after</summary>
+<div class="row"><button id="bSave">Save this as "before"</button><label for="bOn" style="flex:1 1 100%"><input type="checkbox" id="bOn" /> Compare with before</label></div>
+<p class="note">With nothing saved, "before" is the bare structure with no props.</p>
+</details>
+<details class="sec" data-adv="1"><summary>Share</summary>
+<div class="row"><button id="shShare">Share this design</button><input id="shCode" placeholder="Room code" maxlength="12" /><button id="shJoin">Join</button></div>
+<div class="row"><button id="shCopy" hidden>Copy the link</button></div>
+<p class="note" id="shTxt">Two people in one design, laptop or headset. Changes arrive when someone finishes a move.</p>
+</details>
+<details class="sec"><summary>Keys and headset</summary>
+<p class="note">Click to select, drag to move. Q/E turn 15° (Shift 90°). Arrows nudge. PageUp/PageDown raise/lower. L lock. D duplicate. Delete removes. Ctrl+Z / Ctrl+Y undo / redo. Esc stops placing. Right-drag or drag empty space to look around, wheel to zoom.</p>
+<button id="vr" hidden>Enter VR</button>
+<p class="note" id="vrnote">Headset: trigger picks up or places. Right stick left/right turns, up/down changes prop. Grip locks. Left stick walks. B/Y deletes, X undoes, A redoes.</p>
+</details>
+</aside>
+</main>
+<div id="start" style="position:fixed;inset:0;background:rgba(20,26,40,.55);display:flex;align-items:center;justify-content:center;z-index:5" hidden>
+<div style="background:#fff;border-radius:12px;padding:20px;max-width:760px;width:94%;max-height:90vh;overflow:auto">
+<h2 style="margin:0 0 4px">What do you want to design on?</h2>
+<p class="note">Choose a real mapped floor, or a ready-made starter. You can change it later.</p>
+<h3>A real map</h3>
+<div class="row"><button id="stSrv">Use the map the cars are building now</button><button id="stFile">Open a map or drawing file...</button></div>
+<p class="note">Files: a Spacer map (.json, from the Lab or the dashboard) or a CAD drawing (.dxf). The walls come in as the structure, then you place props on top. Unmapped (unknown) cells are left empty.</p>
+<input id="stFileIn" type="file" accept=".json,.dxf" hidden />
+<h3>A starter template</h3>
+<div id="tpls" class="row"></div>
+<p id="stMsg" class="note"></p>
+<div class="row"><button id="stClose">Cancel</button></div>
+</div></div>
+<script src="js/vendor/three.min.js"></script>
+<script src="js/dxf.js"></script>
+<script src="js/route.js"></script>
+<script src="js/checks.js"></script>
+<script src="js/scenejson.js"></script>
+<script src="js/surfaces.js"></script>
+<script src="js/designer.js"></script>
+</body>
+</html>

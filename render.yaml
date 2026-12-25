@@ -1,0 +1,11 @@
+# Render blueprint: one web service with a small disk so the map history and form answers survive restarts.
+services:
+  - type: web
+    name: spacer
+    runtime: docker
+    plan: starter          # a disk needs a paid plan; free plans lose the data on every restart
+    healthCheckPath: /api/config
+    disk: { name: spacer-data, mountPath: /data, sizeGB: 1 }
+    envVars:
+      - key: API_KEYS      # set in the dashboard, e.g. r1:abc,r2:def,phone:xyz  (never commit real keys)
+        sync: false

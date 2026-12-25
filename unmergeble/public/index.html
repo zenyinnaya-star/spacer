@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Spacer</title>
+		<link rel="icon" type="image/png" href="assets/favicon.png" />
+		<meta name="description" content="Two small autonomous cars map an indoor floor with ultrasonic sensors only, no cameras, and draw the floor plan live in the browser." />
+		<link rel="stylesheet" href="css/app.css" />
+	</head>
+	<body>
+		<div class="app">
+			<aside class="rail" aria-label="Main">
+				<a class="logo" href="index.html" aria-label="Spacer home"><img src="assets/logo.png" alt="Spacer" width="48" height="48" /></a>
+				<nav>
+					<a class="on" aria-current="page" href="index.html" aria-label="Home" title="Home">
+						<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
+					</a>
+					<a href="dashboard.html" aria-label="Live dashboard" title="Live dashboard">
+						<svg viewBox="0 0 24 24">
+							<rect x="3" y="3" width="7" height="7" rx="1.5" />
+							<rect x="14" y="3" width="7" height="7" rx="1.5" />
+							<rect x="3" y="14" width="7" height="7" rx="1.5" />
+							<rect x="14" y="14" width="7" height="7" rx="1.5" />
+						</svg>
+					</a>
+					<a href="index.html#how" aria-label="How it works" title="How it works">
+						<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2" /></svg>
+					</a>
+					<a href="index.html#system" aria-label="System" title="System">
+						<svg viewBox="0 0 24 24">
+							<path d="M4 16V12l2-5h12l2 5v4M4 16h16M4 16v2M20 16v2" />
+							<circle cx="8" cy="14" r="1" />
+							<circle cx="16" cy="14" r="1" />
+						</svg>
+					</a>
+					<a href="index.html#safety" aria-label="Safety" title="Safety">
+						<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></svg>
+					</a>
+					<a href="index.html#roadmap" aria-label="Roadmap" title="Roadmap">
+						<svg viewBox="0 0 24 24">
+							<rect x="3" y="5" width="18" height="14" rx="2" />
+							<path d="M3 9l9 6 9-6" />
+						</svg>
+					</a>
+					<a href="index.html#team" aria-label="Team" title="Team">
+						<svg viewBox="0 0 24 24">
+							<circle cx="9" cy="8" r="3.5" />
+							<path d="M2.5 20c.6-3.5 3.2-5.5 6.5-5.5s5.9 2 6.5 5.5M16 5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.5 5.2" />
+						</svg>
+					</a>
+				</nav>
+			</aside>
+
+			<div class="main">
+				<div class="page-bar" aria-hidden="true"><i></i></div>
+				<header class="bar">
+					<label class="search">
+						<svg viewBox="0 0 24 24">
+							<circle cx="11" cy="11" r="7" />
+							<path d="M20 20l-4-4" />
+						</svg>
+						<input type="search" placeholder="Search" aria-label="Search" />
+					</label>
+					<span class="kbd">&#8984; + Space</span>
+					<span class="grow"></span>
+					<a class="btn solid slim" href="dashboard.html">Open dashboard</a>
+					<div class="me">
+						<span class="av">ZM</span>
+						<span class="who">
+							<b>Zabdiel M.</b>
+							<small>@spacer_team</small>
+						</span>
+					</div>
+				</header>
+
+				<main class="grid">
+					<section class="film" id="top" aria-label="Spacer introduction">
+						<div class="film-stick">
+							<div class="stage">
+								<video muted playsinline preload="auto" aria-hidden="true">
+									<source src="assets/scan.mp4" type="video/mp4" />
+									<source src="https://d8j0ntlcm91z4.cloudfront.net/user_3IsYXWzYUFU3QK4KqwKxUFg4dUU/hf_20261026_211917_edbd46cf-60a2-4462-8868-ef2ff30e6186.mp4" type="video/mp4" />
+								</video>
+								<div class="shade"></div>
+								<div class="film-bar"><i></i></div>
+								<div class="copy">
+									<p class="eyebrow h-line">Autonomous floor mapping &middot; Demo December 15</p>
+									<h1>
+										<span class="h-line">Two cars.</span>
+										<span class="h-line acc">No cameras.</span>
+										<span class="h-line">One floor plan.</span>
+									</h1>
+									<p class="lede h-line">Two small autonomous cars map an indoor floor using ultrasonic sensors only, and a live dashboard draws the plan as they discover it.</p>
+									<div class="cta h-line">
+										<a class="btn solid" href="dashboard.html">Open dashboard</a>
+										<a class="btn ghost" href="#problem">Keep scrolling</a>
+									</div>
+								</div>
+								<p class="cap" data-from="0.30" data-to="0.54">Both cars leave the same point.</p>
+								<p class="cap" data-from="0.54" data-to="0.78">Each scan becomes a wall.</p>
+								<p class="cap" data-from="0.78" data-to="1.02">One floor plan, built live.</p>
+								<p class="hint">Scroll</p>
+							</div>
+						</div>
+					</section>
+					<section class="card reveal span12 facts">
+						<h2>At a glance</h2>
+						<dl>
+							<div>
+								<dt>Sensing</dt>
+								<dd>Ultrasonic distance sensors, wheel encoders</dd>
+							</div>
+							<div>
+								<dt>Link</dt>
+								<dd>Wi-Fi from each Raspberry Pi to one server</dd>
+							</div>
+							<div>
+								<dt>Output</dt>
+								<dd>2.5D floor map in the browser, saved and replayable</dd>
+							</div>
+							<div>
+								<dt>Demo</dt>
+								<dd>A real floor or a cardboard labyrinth</dd>
+							</div>
+						</dl>
+					</section>
+					<section class="card reveal span8" id="problem">
+						<h2>Mapping a room without looking at it</h2>
+						<p>Most indoor mapping leans on cameras. Spacer takes the other route and works from distance measurements alone. The cars never capture an image of the space they map.</p>
+						<p>Both cars leave the same point. When the route forks or the way forward is blocked, they split, one left and one right, and keep sending coordinates and ultrasonic distances to the dashboard.</p>
+					</section>
+					<section class="card reveal span4 accent">
+						<h2>What 2.5D means here</h2>
+						<p>The server keeps a flat floor plan and the dashboard raises the walls into an isometric view you can rotate. It is a visual reconstruction of the same grid, not a full 3D scan.</p>
+					</section>
+					<section class="card reveal span12 meet" id="cars">
+						<h2>Meet the cars</h2>
+						<p class="muted">Two identical cars. A Raspberry Pi, three ultrasonic sensors, Wi-Fi to the server, and an SD card for local logs. Only the ID differs.</p>
+						<img class="scene" src="assets/art/hero-scene.svg" alt="Illustration: car 1 and car 2 exploring a floor plan, each with ultrasonic cones, unexplored space fading out on the right" loading="lazy" />
+						<div class="duo">
+							<figure class="carfig r1">
+								<img src="assets/art/car-r1-side.svg" alt="Car R1, side view" loading="lazy" />
+								<figcaption>
+									<b>R1</b>
+									<span>Mint trail on the map</span>
+								</figcaption>
+							</figure>
+							<figure class="carfig r2">
+								<img src="assets/art/car-r2-side.svg" alt="Car R2, side view" loading="lazy" />
+								<figcaption>
+									<b>R2</b>
+									<span>Orange trail on the map</span>
+								</figcaption>
+							</figure>
+						</div>
+						<ul class="spec">
+							<li>
+								<img src="assets/art/sonar.svg" alt="" width="22" height="22" />
+								Ultrasonic distance sensors
+							</li>
+							<li>Raspberry Pi</li>
+							<li>Wi-Fi to server</li>
+							<li>Wheel encoders</li>
+							<li>SD card logging</li>
+						</ul>
+					</section>
+					<section class="card reveal span12" id="gallery">
+						<h2>Gallery</h2>
+						<div class="gal">
+							<figure class="shot reveal g-wide">
+								<img
+									src="assets/shot1.png"
+									data-remote="https://d8j0ntlcm91z4.cloudfront.net/user_3IsYXWzYUFU3QK4KqwKxUFg4dUU/hf_20261026_214922_ece4bf43-6f3f-40c4-bf0f-08f94d49892b.png"
+									alt="The floor, rebuilt in 2.5D"
+									loading="lazy"
+									onerror="
+										if (this.dataset.remote && this.src.indexOf('cloudfront') < 0) {
+											this.src = this.dataset.remote;
+										} else {
+											this.closest('figure').hidden = true;
+										}
+									" />
+								<figcaption>The floor, rebuilt in 2.5D</figcaption>
+							</figure>
+							<figure class="shot reveal">
+								<img
+									src="assets/shot2.png"
+									data-remote="https://d8j0ntlcm91z4.cloudfront.net/user_3IsYXWzYUFU3QK4KqwKxUFg4dUU/hf_20261026_214922_3820704c-42c8-491a-8002-d30aac87b9ca.png"
+									alt="The car: Raspberry Pi and ultrasonic sensors"
+									loading="lazy"
+									onerror="
+										if (this.dataset.remote && this.src.indexOf('cloudfront') < 0) {
+											this.src = this.dataset.remote;
+										} else {
+											this.closest('figure').hidden = true;
+										}
+									" />
+								<figcaption>The car: Raspberry Pi and ultrasonic sensors</figcaption>
+							</figure>
+							<figure class="shot reveal">
+								<img
+									src="assets/shot3.png"
+									data-remote="https://d8j0ntlcm91z4.cloudfront.net/user_3IsYXWzYUFU3QK4KqwKxUFg4dUU/hf_20261026_214922_72e243a5-cd2f-43b8-b0c8-a50159ddee6d.png"
+									alt="Unexplored space fades out"
+									loading="lazy"
+									onerror="
+										if (this.dataset.remote && this.src.indexOf('cloudfront') < 0) {
+											this.src = this.dataset.remote;
+										} else {
+											this.closest('figure').hidden = true;
+										}
+									" />
+								<figcaption>Unexplored space fades out</figcaption>
+							</figure>
+							<figure class="shot reveal g-wide">
+								<img
+									src="assets/shot4.png"
+									data-remote="https://d8j0ntlcm91z4.cloudfront.net/user_3IsYXWzYUFU3QK4KqwKxUFg4dUU/hf_20261026_214922_b76a304e-594c-4e27-b551-22ca21811148.png"
+									alt="Two cars, one shared map"
+									loading="lazy"
+									onerror="
+										if (this.dataset.remote && this.src.indexOf('cloudfront') < 0) {
+											this.src = this.dataset.remote;
+										} else {
+											this.closest('figure').hidden = true;
+										}
+									" />
+								<figcaption>Two cars, one shared map</figcaption>
+							</figure>
+						</div>
+					</section>
+					<section class="card reveal span12" id="how">
+						<h2>How a scan becomes a wall</h2>
+						<p class="muted">Raw readings never go straight onto the map. Each scan is cleaned, converted to coordinates, and placed in the shared frame using the car's estimated pose.</p>
+						<ol class="steps">
+							<li>
+								<i>1</i>
+								<b>Ultrasonic ping</b>
+								<span>A few distance readings at fixed angles</span>
+							</li>
+							<li>
+								<i>2</i>
+								<b>Filter noise</b>
+								<span>Smooth jitter in the raw distances</span>
+							</li>
+							<li>
+								<i>3</i>
+								<b>Drop invalid</b>
+								<span>Discard dropouts and out-of-range returns</span>
+							</li>
+							<li>
+								<i>4</i>
+								<b>To Cartesian</b>
+								<span>Polar readings become x and y points</span>
+							</li>
+							<li>
+								<i>5</i>
+								<b>Apply pose</b>
+								<span>Rotate by heading, shift by the car's X and Y</span>
+							</li>
+							<li>
+								<i>6</i>
+								<b>Occupancy grid</b>
+								<span>Each 5 cm cell is marked wall or free</span>
+							</li>
+						</ol>
+					</section>
+					<section class="card reveal span7">
+						<h3>The maths</h3>
+						<pre class="code">
+x = r * cos(theta)
+y = r * sin(theta)
+
+global = pose.xy + R(pose.heading) * local
+units  = metres internally, mm on the dashboard
+axes   = +X right, +Y up, origin at the start point</pre
+						>
+					</section>
+					<section class="card reveal span5">
+						<h3>Where pose comes from</h3>
+						<p>Wheel encoders, corrected against what the ultrasonic sensors see. Encoders alone drift because of wheel slip, uneven floors, and small motor differences.</p>
+						<div class="key">
+							<span>
+								<i class="sq" style="background: var(--map); box-shadow: inset 0 0 0 1px var(--line)"></i>
+								unknown -1
+							</span>
+							<span>
+								<i class="sq" style="background: var(--r1t)"></i>
+								free 0
+							</span>
+							<span>
+								<i class="sq" style="background: var(--wall)"></i>
+								wall 1
+							</span>
+						</div>
+					</section>
+					<section class="card reveal span12" id="system">
+						<h2>How the pieces connect</h2>
+						<div class="diagram">
+							<svg class="dia" viewBox="0 0 780 600" role="img" aria-label="Car 1 and car 2 use the same hardware and talk to a server. The server stores data in SQLite and feeds the dashboard. A user opens the dashboard by URL. The dashboard shows real-time position and a 2.5D reconstruction, and both lead to a floor map export.">
+								<defs>
+									<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="ahp" d="M0,0 L10,5 L0,10z" /></marker>
+								</defs>
+								<rect class="box" x="290" y="10" width="200" height="100" rx="14" />
+								<text class="sv-h" x="306" y="36">HARDWARE</text>
+								<text class="sv-m" x="306" y="58">Ultrasonic</text>
+								<text class="sv-m" x="306" y="77">Wi-Fi</text>
+								<text class="sv-m" x="306" y="96">SD card</text>
+								<rect class="box" x="50" y="130" width="160" height="56" rx="14" />
+								<text class="sv-h" x="66" y="163.0">CAR 1</text>
+								<rect x="50" y="130" width="7" height="56" rx="3" style="fill: var(--r1)" />
+								<rect class="box" x="570" y="130" width="160" height="56" rx="14" />
+								<text class="sv-h" x="586" y="163.0">CAR 2</text>
+								<rect x="570" y="130" width="7" height="56" rx="3" style="fill: var(--r2)" />
+								<rect class="box" x="310" y="210" width="160" height="56" rx="14" />
+								<text class="sv-h" x="326" y="243.0">SERVER</text>
+								<rect class="box" x="580" y="210" width="170" height="56" rx="14" />
+								<text class="sv-h" x="596" y="243.0">SQLITE</text>
+								<text class="sv-m" x="596" y="256">real-time</text>
+								<rect class="box" x="310" y="330" width="160" height="56" rx="14" />
+								<text class="sv-h" x="326" y="363.0">DASHBOARD</text>
+								<rect class="box" x="50" y="330" width="130" height="52" rx="14" />
+								<text class="sv-h" x="66" y="361.0">USER</text>
+								<rect class="box" x="30" y="440" width="160" height="48" rx="14" />
+								<text class="sv-h" x="46" y="469.0">ENVIRONMENT</text>
+								<rect class="box" x="230" y="440" width="170" height="52" rx="14" />
+								<text class="sv-h" x="246" y="471.0">REAL-TIME POSITION</text>
+								<rect class="box" x="470" y="430" width="200" height="62" rx="14" />
+								<text class="sv-h" x="486" y="466.0">2.5D RECONSTRUCTION</text>
+								<rect class="box" x="400" y="530" width="220" height="48" rx="14" />
+								<text class="sv-h" x="416" y="559.0">FLOOR MAP EXPORT</text>
+								<path class="ln" pathLength="1" d="M130 130 V52 H288" marker-end="url(#ah)" />
+								<path class="ln" pathLength="1" d="M650 130 V52 H492" marker-end="url(#ah)" />
+								<path class="ln dsh" d="M210 158 H260 V238 H308" marker-start="url(#ah)" marker-end="url(#ah)" />
+								<path class="ln dsh" d="M570 158 H520 V224 H472" marker-start="url(#ah)" marker-end="url(#ah)" />
+								<path class="ln" pathLength="1" d="M470 238 H578" marker-start="url(#ah)" marker-end="url(#ah)" />
+								<path class="ln" pathLength="1" d="M390 266 V328" marker-start="url(#ah)" marker-end="url(#ah)" />
+								<path class="ln" pathLength="1" d="M180 358 H308" marker-end="url(#ah)" />
+								<text class="sv-m" x="186" y="348">URL</text>
+								<text class="sv-m" x="186" y="378">Pi connect</text>
+								<path class="ln" pathLength="1" d="M110 440 V384" marker-end="url(#ah)" />
+								<path class="ln" pathLength="1" d="M350 386 V438" marker-end="url(#ah)" />
+								<path class="ln" pathLength="1" d="M470 372 H560 V428" marker-end="url(#ah)" />
+								<path class="ln" pathLength="1" d="M315 492 V554 H398" marker-end="url(#ah)" />
+								<path class="ln" pathLength="1" d="M560 492 V528" marker-end="url(#ah)" />
+							</svg>
+						</div>
+						<div class="trio">
+							<div>
+								<h3>Engine and display stay apart</h3>
+								<p class="muted">The mapping engine runs on the server. The browser only draws state, so a UI change cannot break a map.</p>
+							</div>
+							<div>
+								<h3>One codebase, two cars</h3>
+								<p class="muted">Both cars run the same software with different config. Same chassis, wheels, sensor position, and coordinate convention.</p>
+							</div>
+							<div>
+								<h3>Heartbeat or stop</h3>
+								<p class="muted">Each car sends a heartbeat. If the server stops hearing it, the car stops its motors.</p>
+							</div>
+						</div>
+					</section>
+					<section class="card reveal span5">
+						<h3>Telemetry message</h3>
+						<p class="muted">The protocol is fixed before the cars connect, so the simulator and the real cars can feed the same mapping engine.</p>
+						<div class="chips" aria-label="Message types">
+							<span>TELEMETRY</span>
+							<span>READINGS</span>
+							<span>COMMAND</span>
+							<span>STATUS</span>
+							<span>HEARTBEAT</span>
+							<span>MAP_UPDATE</span>
+							<span>MISSION</span>
+							<span>ERROR</span>
+						</div>
+					</section>
+					<section class="card reveal span7">
+						<pre class="code">
+{
+  "type": "telemetry",
+  "robot_id": "R1",
+  "timestamp": 1734289200,
+  "pose": { "x": 2.41, "y": 1.27, "theta": 0.82 },
+  "battery": 82,
+  "status": "exploring",
+  "ultrasonic": { "angles_deg": [-40, 0, 40], "distances_mm": [820, 640, 1100] }
+}</pre
+						>
+					</section>
+					<section class="card reveal span6" id="explore">
+						<h2>Who goes where</h2>
+						<p>The shared map has three states: free, wall, unknown. A frontier is a free cell that touches unknown space. Each car heads for its cheapest frontier.</p>
+						<p>
+							Nothing says R1 takes the left branch. The split comes from the costs: distance to the frontier, plus a penalty for sitting close to the other car's target.
+							<a class="lnk" href="dashboard.html">Watch it on the dashboard.</a>
+						</p>
+					</section>
+					<section class="card reveal span6">
+						<pre class="code">
+// used by the simulation (units: grid cells)
+cost(f) = path_length(car -> f)
+        + 2.5 * max(0, 14 - distance(f, other_target))
+
+each car -> frontier with the lowest cost
+no frontier left -> mission complete</pre
+						>
+					</section>
+					<section class="card reveal span12" id="safety">
+						<h2>Built to stop</h2>
+						<p class="muted">Every failure has a planned response, and each one gets tested on purpose before demo day.</p>
+						<div class="tscroll">
+							<table class="stop">
+								<thead>
+									<tr>
+										<th scope="col">What goes wrong</th>
+										<th scope="col">What the car does</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<td>Wi-Fi link to server lost</td>
+										<td>Stops the motors after a timeout. It never keeps driving.</td>
+									</tr>
+									<tr>
+										<td>Ultrasonic sensor not responding</td>
+										<td>Raises a warning and stops.</td>
+									</tr>
+									<tr>
+										<td>Car stuck, no movement</td>
+										<td>Reverses and tries another path.</td>
+									</tr>
+									<tr>
+										<td>Pose confidence drops</td>
+										<td>Slows or stops, then attempts a correction against the next readings.</td>
+									</tr>
+									<tr>
+										<td>Obstacle too close</td>
+										<td>Emergency stop.</td>
+									</tr>
+									<tr>
+										<td>Battery low</td>
+										<td>Stops and reports.</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+						<p class="muted">Also on every car: a speed cap, a maximum exploration distance, a startup motor lock, manual override, and a physical power switch.</p>
+					</section>
+					<section class="card reveal span12 titlebar" id="roadmap">
+						<h2>Build order</h2>
+						<p class="muted">Twelve stages, each with a gate. The next stage starts only after the previous one passes its test. If the MVP works reliably and nothing after it does, the project is still a success. The last week is test, fix, calibrate. No new features.</p>
+					</section>
+					<section class="card reveal span3 stage">
+						<div class="head">
+							<h3>Foundation</h3>
+							<span class="pillbtn">MVP</span>
+						</div>
+						<ol>
+							<li>
+								<b>Hardware</b>
+								<span>Gate: Both cars built to the same spec</span>
+							</li>
+							<li>
+								<b>Sensors</b>
+								<span>Gate: Clean ultrasonic readings on the Pi</span>
+							</li>
+							<li>
+								<b>Motor control</b>
+								<span>Gate: Drives straight, turns, stops on command</span>
+							</li>
+						</ol>
+					</section>
+					<section class="card reveal span3 stage">
+						<div class="head">
+							<h3>One car</h3>
+							<span class="pillbtn">MVP</span>
+						</div>
+						<ol>
+							<li>
+								<b>Localization</b>
+								<span>Gate: Pose holds up over a full lap</span>
+							</li>
+							<li>
+								<b>Single-car mapping</b>
+								<span>Gate: The cardboard maze comes out recognizable</span>
+							</li>
+							<li>
+								<b>Live dashboard</b>
+								<span>Gate: Map and car position update in the browser</span>
+							</li>
+						</ol>
+					</section>
+					<section class="card reveal span3 stage">
+						<div class="head">
+							<h3>Two cars</h3>
+							<span class="pillbtn">MVP</span>
+						</div>
+						<ol>
+							<li>
+								<b>Wi-Fi link</b>
+								<span>Gate: Telemetry flows, car stops when the server is unreachable</span>
+							</li>
+							<li>
+								<b>Second car</b>
+								<span>Gate: Same software, ROBOT_ID = R2, same behaviour</span>
+							</li>
+							<li>
+								<b>Map fusion</b>
+								<span>Gate: Both cars write to one shared map</span>
+							</li>
+						</ol>
+					</section>
+					<section class="card reveal span3 stage">
+						<div class="head">
+							<h3>Autonomy</h3>
+							<span class="pillbtn">Full demo</span>
+						</div>
+						<ol>
+							<li>
+								<b>Exploration</b>
+								<span>Gate: Cars take different frontiers, little duplicate work</span>
+							</li>
+							<li>
+								<b>Replay</b>
+								<span>Gate: A saved mission plays back without the cars</span>
+							</li>
+							<li>
+								<b>Logistics</b>
+								<span>Gate: A* route between chosen waypoints</span>
+							</li>
+						</ol>
+					</section>
+					<section class="card reveal span6">
+						<h3>Replay</h3>
+						<p class="muted">Every mission saves timestamp, x, y, heading, and car ID. The dashboard plays that file back as an animation, so replay needs no physical cars. The cars can also drive the mapped path again.</p>
+					</section>
+					<section class="card reveal span6">
+						<h3>Logistics routing</h3>
+						<p class="muted">The finished map becomes a navigation graph. Pick destinations, run A* between them, and order the stops for an efficient delivery route in a warehouse-style layout.</p>
+					</section>
+					<section class="card reveal span12" id="targets">
+						<h2>What counts as done</h2>
+						<div class="nums">
+							<div>
+								<strong>&ge; 90%</strong>
+								<span>Map coverage</span>
+							</div>
+							<div>
+								<strong>8 / 10</strong>
+								<span>Full demo runs without failure</span>
+							</div>
+							<div>
+								<strong>0</strong>
+								<span>Cameras</span>
+							</div>
+							<div>
+								<strong>5 cm</strong>
+								<span>Map cell size</span>
+							</div>
+						</div>
+						<p class="muted">Every test records actual and estimated dimensions, position error, heading error, coverage, completion time, and collisions. Three environments come first: a plain rectangle, then rooms with corridors and dead ends, then the demo maze with branches, obstacles, and narrow passages.</p>
+					</section>
+					<section class="card reveal span12 titlebar" id="team">
+						<h2>Team</h2>
+					</section>
+					<section class="card reveal span4 person">
+						<span class="av big">DS</span>
+						<h3>Daniil Sakov</h3>
+						<p class="muted">Robotics and hardware</p>
+						<p>
+							<small>Owns</small>
+							Motors and controller, encoders, ultrasonic sensors, Raspberry Pi, calibration
+						</p>
+						<p>
+							<small>Delivers</small>
+							A reliable autonomous car platform
+						</p>
+					</section>
+					<section class="card reveal span4 person">
+						<span class="av big">ZM</span>
+						<h3>Zabdiel Maduakolam</h3>
+						<p class="muted">Software, mapping, integration</p>
+						<p>
+							<small>Owns</small>
+							Localization, occupancy grid, map fusion, backend, message protocol
+						</p>
+						<p>
+							<small>Delivers</small>
+							A working pipeline from cars to backend to map
+						</p>
+					</section>
+					<section class="card reveal span4 person">
+						<span class="av big">OA</span>
+						<h3>Olanrewaju Ajayi</h3>
+						<p class="muted">Algorithms and testing</p>
+						<p>
+							<small>Owns</small>
+							Frontier exploration, two-car coordination, map validation, route planning, test method
+						</p>
+						<p>
+							<small>Delivers</small>
+							Smart exploration and measured mapping accuracy
+						</p>
+					</section>
+				</main>
+				<footer class="foot2">
+					<span>Spacer &middot; Demo day December 15</span>
+					<span>Daniil Sakov &middot; Zabdiel Maduakolam &middot; Olanrewaju Ajayi</span>
+				</footer>
+			</div>
+		</div>
+		<script src="js/site.js"></script>
+	</body>
+</html>

@@ -1,0 +1,2027 @@
+{
+ "format": "spacer-services",
+ "version": 1,
+ "note": "Example electrical and data layer for the Level C warehouse. Watts, breaker sizes and positions are EXAMPLE values to show the idea, not an electrician's design. Metres, y up, x east, z south.",
+ "cell": 0.5,
+ "circuits": {
+  "C1": {
+   "panel": "P1",
+   "label": "Lights, west half",
+   "breaker_a": 20,
+   "volts": 120
+  },
+  "C2": {
+   "panel": "P1",
+   "label": "Lights, east half",
+   "breaker_a": 20,
+   "volts": 120
+  },
+  "C3": {
+   "panel": "P1",
+   "label": "Outlets and network rack",
+   "breaker_a": 20,
+   "volts": 120
+  },
+  "C4": {
+   "panel": "P1",
+   "label": "Car chargers",
+   "breaker_a": 20,
+   "volts": 120
+  }
+ },
+ "fittings": [
+  {
+   "id": "P1",
+   "kind": "panel",
+   "system": "electrical",
+   "at": [
+    0.52,
+    1.4,
+    4.25
+   ],
+   "cell": [
+    1,
+    8
+   ],
+   "label": "Main panel"
+  },
+  {
+   "id": "J0",
+   "kind": "junction",
+   "system": "electrical",
+   "at": [
+    0.55,
+    2.4,
+    4.25
+   ]
+  },
+  {
+   "id": "T0",
+   "kind": "junction",
+   "system": "electrical",
+   "at": [
+    0.55,
+    2.4,
+    2.25
+   ]
+  },
+  {
+   "id": "JC2",
+   "kind": "junction",
+   "system": "electrical",
+   "at": [
+    1.25,
+    2.4,
+    2.25
+   ]
+  },
+  {
+   "id": "JC6",
+   "kind": "junction",
+   "system": "electrical",
+   "at": [
+    3.25,
+    2.4,
+    2.25
+   ]
+  },
+  {
+   "id": "JC10",
+   "kind": "junction",
+   "system": "electrical",
+   "at": [
+    5.25,
+    2.4,
+    2.25
+   ]
+  },
+  {
+   "id": "JC14",
+   "kind": "junction",
+   "system": "electrical",
+   "at": [
+    7.25,
+    2.4,
+    2.25
+   ]
+  },
+  {
+   "id": "JC18",
+   "kind": "junction",
+   "system": "electrical",
+   "at": [
+    9.25,
+    2.4,
+    2.25
+   ]
+  },
+  {
+   "id": "JC21",
+   "kind": "junction",
+   "system": "electrical",
+   "at": [
+    10.75,
+    2.4,
+    2.25
+   ]
+  },
+  {
+   "id": "LT_2_4",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    1.25,
+    2.3,
+    2.25
+   ],
+   "watts": 60,
+   "circuit": "C1"
+  },
+  {
+   "id": "LT_2_1",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    1.25,
+    2.3,
+    0.75
+   ],
+   "watts": 60,
+   "circuit": "C1"
+  },
+  {
+   "id": "LT_2_8",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    1.25,
+    2.3,
+    4.25
+   ],
+   "watts": 60,
+   "circuit": "C1"
+  },
+  {
+   "id": "LT_2_12",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    1.25,
+    2.3,
+    6.25
+   ],
+   "watts": 60,
+   "circuit": "C1"
+  },
+  {
+   "id": "LT_2_14",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    1.25,
+    2.3,
+    7.25
+   ],
+   "watts": 60,
+   "circuit": "C1"
+  },
+  {
+   "id": "LT_6_4",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    3.25,
+    2.3,
+    2.25
+   ],
+   "watts": 60,
+   "circuit": "C1"
+  },
+  {
+   "id": "LT_6_1",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    3.25,
+    2.3,
+    0.75
+   ],
+   "watts": 60,
+   "circuit": "C1"
+  },
+  {
+   "id": "LT_6_8",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    3.25,
+    2.3,
+    4.25
+   ],
+   "watts": 60,
+   "circuit": "C1"
+  },
+  {
+   "id": "LT_6_12",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    3.25,
+    2.3,
+    6.25
+   ],
+   "watts": 60,
+   "circuit": "C1"
+  },
+  {
+   "id": "LT_6_14",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    3.25,
+    2.3,
+    7.25
+   ],
+   "watts": 60,
+   "circuit": "C1"
+  },
+  {
+   "id": "LT_10_4",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    5.25,
+    2.3,
+    2.25
+   ],
+   "watts": 60,
+   "circuit": "C1"
+  },
+  {
+   "id": "LT_10_1",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    5.25,
+    2.3,
+    0.75
+   ],
+   "watts": 60,
+   "circuit": "C1"
+  },
+  {
+   "id": "LT_10_8",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    5.25,
+    2.3,
+    4.25
+   ],
+   "watts": 60,
+   "circuit": "C1"
+  },
+  {
+   "id": "LT_10_12",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    5.25,
+    2.3,
+    6.25
+   ],
+   "watts": 60,
+   "circuit": "C1"
+  },
+  {
+   "id": "LT_10_14",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    5.25,
+    2.3,
+    7.25
+   ],
+   "watts": 60,
+   "circuit": "C1"
+  },
+  {
+   "id": "LT_14_4",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    7.25,
+    2.3,
+    2.25
+   ],
+   "watts": 60,
+   "circuit": "C2"
+  },
+  {
+   "id": "LT_14_1",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    7.25,
+    2.3,
+    0.75
+   ],
+   "watts": 60,
+   "circuit": "C2"
+  },
+  {
+   "id": "LT_14_8",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    7.25,
+    2.3,
+    4.25
+   ],
+   "watts": 60,
+   "circuit": "C2"
+  },
+  {
+   "id": "LT_14_12",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    7.25,
+    2.3,
+    6.25
+   ],
+   "watts": 60,
+   "circuit": "C2"
+  },
+  {
+   "id": "LT_14_14",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    7.25,
+    2.3,
+    7.25
+   ],
+   "watts": 60,
+   "circuit": "C2"
+  },
+  {
+   "id": "LT_18_4",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    9.25,
+    2.3,
+    2.25
+   ],
+   "watts": 60,
+   "circuit": "C2"
+  },
+  {
+   "id": "LT_18_1",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    9.25,
+    2.3,
+    0.75
+   ],
+   "watts": 60,
+   "circuit": "C2"
+  },
+  {
+   "id": "LT_18_8",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    9.25,
+    2.3,
+    4.25
+   ],
+   "watts": 60,
+   "circuit": "C2"
+  },
+  {
+   "id": "LT_18_12",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    9.25,
+    2.3,
+    6.25
+   ],
+   "watts": 60,
+   "circuit": "C2"
+  },
+  {
+   "id": "LT_18_14",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    9.25,
+    2.3,
+    7.25
+   ],
+   "watts": 60,
+   "circuit": "C2"
+  },
+  {
+   "id": "LT_21_4",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    10.75,
+    2.3,
+    2.25
+   ],
+   "watts": 60,
+   "circuit": "C2"
+  },
+  {
+   "id": "LT_21_1",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    10.75,
+    2.3,
+    0.75
+   ],
+   "watts": 60,
+   "circuit": "C2"
+  },
+  {
+   "id": "LT_21_8",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    10.75,
+    2.3,
+    4.25
+   ],
+   "watts": 60,
+   "circuit": "C2"
+  },
+  {
+   "id": "LT_21_12",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    10.75,
+    2.3,
+    6.25
+   ],
+   "watts": 60,
+   "circuit": "C2"
+  },
+  {
+   "id": "LT_21_14",
+   "kind": "light",
+   "system": "electrical",
+   "at": [
+    10.75,
+    2.3,
+    7.25
+   ],
+   "watts": 60,
+   "circuit": "C2"
+  },
+  {
+   "id": "OUT1",
+   "kind": "outlet",
+   "system": "electrical",
+   "at": [
+    0.52,
+    0.4,
+    1.25
+   ],
+   "cell": [
+    1,
+    2
+   ],
+   "watts": 180,
+   "circuit": "C3",
+   "label": "Outlet 1"
+  },
+  {
+   "id": "OUT2",
+   "kind": "outlet",
+   "system": "electrical",
+   "at": [
+    0.52,
+    0.4,
+    3.25
+   ],
+   "cell": [
+    1,
+    6
+   ],
+   "watts": 180,
+   "circuit": "C3",
+   "label": "Outlet 2"
+  },
+  {
+   "id": "OUT3",
+   "kind": "outlet",
+   "system": "electrical",
+   "at": [
+    0.52,
+    0.4,
+    6.25
+   ],
+   "cell": [
+    1,
+    12
+   ],
+   "watts": 180,
+   "circuit": "C3",
+   "label": "Outlet 3"
+  },
+  {
+   "id": "OUT4",
+   "kind": "outlet",
+   "system": "electrical",
+   "at": [
+    11.48,
+    0.4,
+    1.25
+   ],
+   "cell": [
+    22,
+    2
+   ],
+   "watts": 180,
+   "circuit": "C3",
+   "label": "Outlet 4"
+  },
+  {
+   "id": "OUT5",
+   "kind": "outlet",
+   "system": "electrical",
+   "at": [
+    11.48,
+    0.4,
+    4.25
+   ],
+   "cell": [
+    22,
+    8
+   ],
+   "watts": 180,
+   "circuit": "C3",
+   "label": "Outlet 5"
+  },
+  {
+   "id": "OUT6",
+   "kind": "outlet",
+   "system": "electrical",
+   "at": [
+    11.48,
+    0.4,
+    6.25
+   ],
+   "cell": [
+    22,
+    12
+   ],
+   "watts": 180,
+   "circuit": "C3",
+   "label": "Outlet 6"
+  },
+  {
+   "id": "OUT7",
+   "kind": "outlet",
+   "system": "electrical",
+   "at": [
+    4.75,
+    0.4,
+    0.52
+   ],
+   "cell": [
+    9,
+    1
+   ],
+   "watts": 180,
+   "circuit": "C3",
+   "label": "Outlet 7"
+  },
+  {
+   "id": "OUT8",
+   "kind": "outlet",
+   "system": "electrical",
+   "at": [
+    4.75,
+    0.4,
+    7.48
+   ],
+   "cell": [
+    9,
+    14
+   ],
+   "watts": 180,
+   "circuit": "C3",
+   "label": "Outlet 8"
+  },
+  {
+   "id": "CHG1",
+   "kind": "charger",
+   "system": "electrical",
+   "at": [
+    0.52,
+    0.3,
+    1.75
+   ],
+   "cell": [
+    1,
+    3
+   ],
+   "watts": 150,
+   "circuit": "C4",
+   "label": "Charger R1"
+  },
+  {
+   "id": "CHG2",
+   "kind": "charger",
+   "system": "electrical",
+   "at": [
+    0.52,
+    0.3,
+    2.25
+   ],
+   "cell": [
+    1,
+    4
+   ],
+   "watts": 150,
+   "circuit": "C4",
+   "label": "Charger R2"
+  },
+  {
+   "id": "RACK",
+   "kind": "rack",
+   "system": "data",
+   "at": [
+    0.52,
+    1.0,
+    3.75
+   ],
+   "cell": [
+    1,
+    7
+   ],
+   "watts": 60,
+   "circuit": "C3",
+   "label": "Network rack"
+  },
+  {
+   "id": "AP1",
+   "kind": "access-point",
+   "system": "data",
+   "at": [
+    3.25,
+    2.3,
+    1.75
+   ],
+   "watts": 0,
+   "label": "Access point west"
+  },
+  {
+   "id": "AP2",
+   "kind": "access-point",
+   "system": "data",
+   "at": [
+    9.25,
+    2.3,
+    1.75
+   ],
+   "watts": 0,
+   "label": "Access point east"
+  }
+ ],
+ "lines": [
+  {
+   "id": "W0",
+   "system": "electrical",
+   "from": "P1",
+   "to": "J0",
+   "path": [
+    [
+     0.52,
+     1.4,
+     4.25
+    ],
+    [
+     0.55,
+     2.4,
+     4.25
+    ]
+   ],
+   "circuits": [
+    "C1",
+    "C2",
+    "C3",
+    "C4"
+   ]
+  },
+  {
+   "id": "W1",
+   "system": "electrical",
+   "from": "J0",
+   "to": "T0",
+   "path": [
+    [
+     0.55,
+     2.4,
+     4.25
+    ],
+    [
+     0.55,
+     2.4,
+     2.25
+    ]
+   ],
+   "circuits": [
+    "C1",
+    "C2",
+    "C3",
+    "C4"
+   ]
+  },
+  {
+   "id": "WT2",
+   "system": "electrical",
+   "from": "T0",
+   "to": "JC2",
+   "path": [
+    [
+     0.55,
+     2.4,
+     2.25
+    ],
+    [
+     1.25,
+     2.4,
+     2.25
+    ]
+   ],
+   "circuits": [
+    "C1",
+    "C2",
+    "C3",
+    "C4"
+   ]
+  },
+  {
+   "id": "WT6",
+   "system": "electrical",
+   "from": "JC2",
+   "to": "JC6",
+   "path": [
+    [
+     1.25,
+     2.4,
+     2.25
+    ],
+    [
+     3.25,
+     2.4,
+     2.25
+    ]
+   ],
+   "circuits": [
+    "C1",
+    "C2",
+    "C3",
+    "C4"
+   ]
+  },
+  {
+   "id": "WT10",
+   "system": "electrical",
+   "from": "JC6",
+   "to": "JC10",
+   "path": [
+    [
+     3.25,
+     2.4,
+     2.25
+    ],
+    [
+     5.25,
+     2.4,
+     2.25
+    ]
+   ],
+   "circuits": [
+    "C1",
+    "C2",
+    "C3",
+    "C4"
+   ]
+  },
+  {
+   "id": "WT14",
+   "system": "electrical",
+   "from": "JC10",
+   "to": "JC14",
+   "path": [
+    [
+     5.25,
+     2.4,
+     2.25
+    ],
+    [
+     7.25,
+     2.4,
+     2.25
+    ]
+   ],
+   "circuits": [
+    "C2",
+    "C3",
+    "C4"
+   ]
+  },
+  {
+   "id": "WT18",
+   "system": "electrical",
+   "from": "JC14",
+   "to": "JC18",
+   "path": [
+    [
+     7.25,
+     2.4,
+     2.25
+    ],
+    [
+     9.25,
+     2.4,
+     2.25
+    ]
+   ],
+   "circuits": [
+    "C2",
+    "C3",
+    "C4"
+   ]
+  },
+  {
+   "id": "WT21",
+   "system": "electrical",
+   "from": "JC18",
+   "to": "JC21",
+   "path": [
+    [
+     9.25,
+     2.4,
+     2.25
+    ],
+    [
+     10.75,
+     2.4,
+     2.25
+    ]
+   ],
+   "circuits": [
+    "C2",
+    "C3",
+    "C4"
+   ]
+  },
+  {
+   "id": "WL_2_4",
+   "system": "electrical",
+   "from": "JC2",
+   "to": "LT_2_4",
+   "path": [
+    [
+     1.25,
+     2.4,
+     2.25
+    ],
+    [
+     1.25,
+     2.4,
+     2.25
+    ],
+    [
+     1.25,
+     2.3,
+     2.25
+    ]
+   ],
+   "circuits": [
+    "C1"
+   ]
+  },
+  {
+   "id": "WL_2_1",
+   "system": "electrical",
+   "from": "LT_2_4",
+   "to": "LT_2_1",
+   "path": [
+    [
+     1.25,
+     2.4,
+     2.25
+    ],
+    [
+     1.25,
+     2.4,
+     0.75
+    ],
+    [
+     1.25,
+     2.3,
+     0.75
+    ]
+   ],
+   "circuits": [
+    "C1"
+   ]
+  },
+  {
+   "id": "WL_2_8",
+   "system": "electrical",
+   "from": "JC2",
+   "to": "LT_2_8",
+   "path": [
+    [
+     1.25,
+     2.4,
+     2.25
+    ],
+    [
+     1.25,
+     2.4,
+     4.25
+    ],
+    [
+     1.25,
+     2.3,
+     4.25
+    ]
+   ],
+   "circuits": [
+    "C1"
+   ]
+  },
+  {
+   "id": "WL_2_12",
+   "system": "electrical",
+   "from": "LT_2_8",
+   "to": "LT_2_12",
+   "path": [
+    [
+     1.25,
+     2.4,
+     4.25
+    ],
+    [
+     1.25,
+     2.4,
+     6.25
+    ],
+    [
+     1.25,
+     2.3,
+     6.25
+    ]
+   ],
+   "circuits": [
+    "C1"
+   ]
+  },
+  {
+   "id": "WL_2_14",
+   "system": "electrical",
+   "from": "LT_2_12",
+   "to": "LT_2_14",
+   "path": [
+    [
+     1.25,
+     2.4,
+     6.25
+    ],
+    [
+     1.25,
+     2.4,
+     7.25
+    ],
+    [
+     1.25,
+     2.3,
+     7.25
+    ]
+   ],
+   "circuits": [
+    "C1"
+   ]
+  },
+  {
+   "id": "WL_6_4",
+   "system": "electrical",
+   "from": "JC6",
+   "to": "LT_6_4",
+   "path": [
+    [
+     3.25,
+     2.4,
+     2.25
+    ],
+    [
+     3.25,
+     2.4,
+     2.25
+    ],
+    [
+     3.25,
+     2.3,
+     2.25
+    ]
+   ],
+   "circuits": [
+    "C1"
+   ]
+  },
+  {
+   "id": "WL_6_1",
+   "system": "electrical",
+   "from": "LT_6_4",
+   "to": "LT_6_1",
+   "path": [
+    [
+     3.25,
+     2.4,
+     2.25
+    ],
+    [
+     3.25,
+     2.4,
+     0.75
+    ],
+    [
+     3.25,
+     2.3,
+     0.75
+    ]
+   ],
+   "circuits": [
+    "C1"
+   ]
+  },
+  {
+   "id": "WL_6_8",
+   "system": "electrical",
+   "from": "JC6",
+   "to": "LT_6_8",
+   "path": [
+    [
+     3.25,
+     2.4,
+     2.25
+    ],
+    [
+     3.25,
+     2.4,
+     4.25
+    ],
+    [
+     3.25,
+     2.3,
+     4.25
+    ]
+   ],
+   "circuits": [
+    "C1"
+   ]
+  },
+  {
+   "id": "WL_6_12",
+   "system": "electrical",
+   "from": "LT_6_8",
+   "to": "LT_6_12",
+   "path": [
+    [
+     3.25,
+     2.4,
+     4.25
+    ],
+    [
+     3.25,
+     2.4,
+     6.25
+    ],
+    [
+     3.25,
+     2.3,
+     6.25
+    ]
+   ],
+   "circuits": [
+    "C1"
+   ]
+  },
+  {
+   "id": "WL_6_14",
+   "system": "electrical",
+   "from": "LT_6_12",
+   "to": "LT_6_14",
+   "path": [
+    [
+     3.25,
+     2.4,
+     6.25
+    ],
+    [
+     3.25,
+     2.4,
+     7.25
+    ],
+    [
+     3.25,
+     2.3,
+     7.25
+    ]
+   ],
+   "circuits": [
+    "C1"
+   ]
+  },
+  {
+   "id": "WL_10_4",
+   "system": "electrical",
+   "from": "JC10",
+   "to": "LT_10_4",
+   "path": [
+    [
+     5.25,
+     2.4,
+     2.25
+    ],
+    [
+     5.25,
+     2.4,
+     2.25
+    ],
+    [
+     5.25,
+     2.3,
+     2.25
+    ]
+   ],
+   "circuits": [
+    "C1"
+   ]
+  },
+  {
+   "id": "WL_10_1",
+   "system": "electrical",
+   "from": "LT_10_4",
+   "to": "LT_10_1",
+   "path": [
+    [
+     5.25,
+     2.4,
+     2.25
+    ],
+    [
+     5.25,
+     2.4,
+     0.75
+    ],
+    [
+     5.25,
+     2.3,
+     0.75
+    ]
+   ],
+   "circuits": [
+    "C1"
+   ]
+  },
+  {
+   "id": "WL_10_8",
+   "system": "electrical",
+   "from": "JC10",
+   "to": "LT_10_8",
+   "path": [
+    [
+     5.25,
+     2.4,
+     2.25
+    ],
+    [
+     5.25,
+     2.4,
+     4.25
+    ],
+    [
+     5.25,
+     2.3,
+     4.25
+    ]
+   ],
+   "circuits": [
+    "C1"
+   ]
+  },
+  {
+   "id": "WL_10_12",
+   "system": "electrical",
+   "from": "LT_10_8",
+   "to": "LT_10_12",
+   "path": [
+    [
+     5.25,
+     2.4,
+     4.25
+    ],
+    [
+     5.25,
+     2.4,
+     6.25
+    ],
+    [
+     5.25,
+     2.3,
+     6.25
+    ]
+   ],
+   "circuits": [
+    "C1"
+   ]
+  },
+  {
+   "id": "WL_10_14",
+   "system": "electrical",
+   "from": "LT_10_12",
+   "to": "LT_10_14",
+   "path": [
+    [
+     5.25,
+     2.4,
+     6.25
+    ],
+    [
+     5.25,
+     2.4,
+     7.25
+    ],
+    [
+     5.25,
+     2.3,
+     7.25
+    ]
+   ],
+   "circuits": [
+    "C1"
+   ]
+  },
+  {
+   "id": "WL_14_4",
+   "system": "electrical",
+   "from": "JC14",
+   "to": "LT_14_4",
+   "path": [
+    [
+     7.25,
+     2.4,
+     2.25
+    ],
+    [
+     7.25,
+     2.4,
+     2.25
+    ],
+    [
+     7.25,
+     2.3,
+     2.25
+    ]
+   ],
+   "circuits": [
+    "C2"
+   ]
+  },
+  {
+   "id": "WL_14_1",
+   "system": "electrical",
+   "from": "LT_14_4",
+   "to": "LT_14_1",
+   "path": [
+    [
+     7.25,
+     2.4,
+     2.25
+    ],
+    [
+     7.25,
+     2.4,
+     0.75
+    ],
+    [
+     7.25,
+     2.3,
+     0.75
+    ]
+   ],
+   "circuits": [
+    "C2"
+   ]
+  },
+  {
+   "id": "WL_14_8",
+   "system": "electrical",
+   "from": "JC14",
+   "to": "LT_14_8",
+   "path": [
+    [
+     7.25,
+     2.4,
+     2.25
+    ],
+    [
+     7.25,
+     2.4,
+     4.25
+    ],
+    [
+     7.25,
+     2.3,
+     4.25
+    ]
+   ],
+   "circuits": [
+    "C2"
+   ]
+  },
+  {
+   "id": "WL_14_12",
+   "system": "electrical",
+   "from": "LT_14_8",
+   "to": "LT_14_12",
+   "path": [
+    [
+     7.25,
+     2.4,
+     4.25
+    ],
+    [
+     7.25,
+     2.4,
+     6.25
+    ],
+    [
+     7.25,
+     2.3,
+     6.25
+    ]
+   ],
+   "circuits": [
+    "C2"
+   ]
+  },
+  {
+   "id": "WL_14_14",
+   "system": "electrical",
+   "from": "LT_14_12",
+   "to": "LT_14_14",
+   "path": [
+    [
+     7.25,
+     2.4,
+     6.25
+    ],
+    [
+     7.25,
+     2.4,
+     7.25
+    ],
+    [
+     7.25,
+     2.3,
+     7.25
+    ]
+   ],
+   "circuits": [
+    "C2"
+   ]
+  },
+  {
+   "id": "WL_18_4",
+   "system": "electrical",
+   "from": "JC18",
+   "to": "LT_18_4",
+   "path": [
+    [
+     9.25,
+     2.4,
+     2.25
+    ],
+    [
+     9.25,
+     2.4,
+     2.25
+    ],
+    [
+     9.25,
+     2.3,
+     2.25
+    ]
+   ],
+   "circuits": [
+    "C2"
+   ]
+  },
+  {
+   "id": "WL_18_1",
+   "system": "electrical",
+   "from": "LT_18_4",
+   "to": "LT_18_1",
+   "path": [
+    [
+     9.25,
+     2.4,
+     2.25
+    ],
+    [
+     9.25,
+     2.4,
+     0.75
+    ],
+    [
+     9.25,
+     2.3,
+     0.75
+    ]
+   ],
+   "circuits": [
+    "C2"
+   ]
+  },
+  {
+   "id": "WL_18_8",
+   "system": "electrical",
+   "from": "JC18",
+   "to": "LT_18_8",
+   "path": [
+    [
+     9.25,
+     2.4,
+     2.25
+    ],
+    [
+     9.25,
+     2.4,
+     4.25
+    ],
+    [
+     9.25,
+     2.3,
+     4.25
+    ]
+   ],
+   "circuits": [
+    "C2"
+   ]
+  },
+  {
+   "id": "WL_18_12",
+   "system": "electrical",
+   "from": "LT_18_8",
+   "to": "LT_18_12",
+   "path": [
+    [
+     9.25,
+     2.4,
+     4.25
+    ],
+    [
+     9.25,
+     2.4,
+     6.25
+    ],
+    [
+     9.25,
+     2.3,
+     6.25
+    ]
+   ],
+   "circuits": [
+    "C2"
+   ]
+  },
+  {
+   "id": "WL_18_14",
+   "system": "electrical",
+   "from": "LT_18_12",
+   "to": "LT_18_14",
+   "path": [
+    [
+     9.25,
+     2.4,
+     6.25
+    ],
+    [
+     9.25,
+     2.4,
+     7.25
+    ],
+    [
+     9.25,
+     2.3,
+     7.25
+    ]
+   ],
+   "circuits": [
+    "C2"
+   ]
+  },
+  {
+   "id": "WL_21_4",
+   "system": "electrical",
+   "from": "JC21",
+   "to": "LT_21_4",
+   "path": [
+    [
+     10.75,
+     2.4,
+     2.25
+    ],
+    [
+     10.75,
+     2.4,
+     2.25
+    ],
+    [
+     10.75,
+     2.3,
+     2.25
+    ]
+   ],
+   "circuits": [
+    "C2"
+   ]
+  },
+  {
+   "id": "WL_21_1",
+   "system": "electrical",
+   "from": "LT_21_4",
+   "to": "LT_21_1",
+   "path": [
+    [
+     10.75,
+     2.4,
+     2.25
+    ],
+    [
+     10.75,
+     2.4,
+     0.75
+    ],
+    [
+     10.75,
+     2.3,
+     0.75
+    ]
+   ],
+   "circuits": [
+    "C2"
+   ]
+  },
+  {
+   "id": "WL_21_8",
+   "system": "electrical",
+   "from": "JC21",
+   "to": "LT_21_8",
+   "path": [
+    [
+     10.75,
+     2.4,
+     2.25
+    ],
+    [
+     10.75,
+     2.4,
+     4.25
+    ],
+    [
+     10.75,
+     2.3,
+     4.25
+    ]
+   ],
+   "circuits": [
+    "C2"
+   ]
+  },
+  {
+   "id": "WL_21_12",
+   "system": "electrical",
+   "from": "LT_21_8",
+   "to": "LT_21_12",
+   "path": [
+    [
+     10.75,
+     2.4,
+     4.25
+    ],
+    [
+     10.75,
+     2.4,
+     6.25
+    ],
+    [
+     10.75,
+     2.3,
+     6.25
+    ]
+   ],
+   "circuits": [
+    "C2"
+   ]
+  },
+  {
+   "id": "WL_21_14",
+   "system": "electrical",
+   "from": "LT_21_12",
+   "to": "LT_21_14",
+   "path": [
+    [
+     10.75,
+     2.4,
+     6.25
+    ],
+    [
+     10.75,
+     2.4,
+     7.25
+    ],
+    [
+     10.75,
+     2.3,
+     7.25
+    ]
+   ],
+   "circuits": [
+    "C2"
+   ]
+  },
+  {
+   "id": "WF_OUT1",
+   "system": "electrical",
+   "from": "JC2",
+   "to": "OUT1",
+   "path": [
+    [
+     1.25,
+     2.4,
+     2.25
+    ],
+    [
+     0.52,
+     2.4,
+     1.25
+    ],
+    [
+     0.52,
+     2.4,
+     1.25
+    ],
+    [
+     0.52,
+     0.4,
+     1.25
+    ]
+   ],
+   "circuits": [
+    "C3"
+   ]
+  },
+  {
+   "id": "WF_OUT2",
+   "system": "electrical",
+   "from": "JC2",
+   "to": "OUT2",
+   "path": [
+    [
+     1.25,
+     2.4,
+     2.25
+    ],
+    [
+     0.52,
+     2.4,
+     3.25
+    ],
+    [
+     0.52,
+     2.4,
+     3.25
+    ],
+    [
+     0.52,
+     0.4,
+     3.25
+    ]
+   ],
+   "circuits": [
+    "C3"
+   ]
+  },
+  {
+   "id": "WF_OUT3",
+   "system": "electrical",
+   "from": "JC2",
+   "to": "OUT3",
+   "path": [
+    [
+     1.25,
+     2.4,
+     2.25
+    ],
+    [
+     0.52,
+     2.4,
+     6.25
+    ],
+    [
+     0.52,
+     2.4,
+     6.25
+    ],
+    [
+     0.52,
+     0.4,
+     6.25
+    ]
+   ],
+   "circuits": [
+    "C3"
+   ]
+  },
+  {
+   "id": "WF_OUT4",
+   "system": "electrical",
+   "from": "JC21",
+   "to": "OUT4",
+   "path": [
+    [
+     10.75,
+     2.4,
+     2.25
+    ],
+    [
+     11.48,
+     2.4,
+     1.25
+    ],
+    [
+     11.48,
+     2.4,
+     1.25
+    ],
+    [
+     11.48,
+     0.4,
+     1.25
+    ]
+   ],
+   "circuits": [
+    "C3"
+   ]
+  },
+  {
+   "id": "WF_OUT5",
+   "system": "electrical",
+   "from": "JC21",
+   "to": "OUT5",
+   "path": [
+    [
+     10.75,
+     2.4,
+     2.25
+    ],
+    [
+     11.48,
+     2.4,
+     4.25
+    ],
+    [
+     11.48,
+     2.4,
+     4.25
+    ],
+    [
+     11.48,
+     0.4,
+     4.25
+    ]
+   ],
+   "circuits": [
+    "C3"
+   ]
+  },
+  {
+   "id": "WF_OUT6",
+   "system": "electrical",
+   "from": "JC21",
+   "to": "OUT6",
+   "path": [
+    [
+     10.75,
+     2.4,
+     2.25
+    ],
+    [
+     11.48,
+     2.4,
+     6.25
+    ],
+    [
+     11.48,
+     2.4,
+     6.25
+    ],
+    [
+     11.48,
+     0.4,
+     6.25
+    ]
+   ],
+   "circuits": [
+    "C3"
+   ]
+  },
+  {
+   "id": "WF_OUT7",
+   "system": "electrical",
+   "from": "JC10",
+   "to": "OUT7",
+   "path": [
+    [
+     5.25,
+     2.4,
+     2.25
+    ],
+    [
+     4.75,
+     2.4,
+     0.52
+    ],
+    [
+     4.75,
+     2.4,
+     0.52
+    ],
+    [
+     4.75,
+     0.4,
+     0.52
+    ]
+   ],
+   "circuits": [
+    "C3"
+   ]
+  },
+  {
+   "id": "WF_OUT8",
+   "system": "electrical",
+   "from": "JC10",
+   "to": "OUT8",
+   "path": [
+    [
+     5.25,
+     2.4,
+     2.25
+    ],
+    [
+     4.75,
+     2.4,
+     7.48
+    ],
+    [
+     4.75,
+     2.4,
+     7.48
+    ],
+    [
+     4.75,
+     0.4,
+     7.48
+    ]
+   ],
+   "circuits": [
+    "C3"
+   ]
+  },
+  {
+   "id": "WF_CHG1",
+   "system": "electrical",
+   "from": "JC2",
+   "to": "CHG1",
+   "path": [
+    [
+     1.25,
+     2.4,
+     2.25
+    ],
+    [
+     0.52,
+     2.4,
+     1.75
+    ],
+    [
+     0.52,
+     2.4,
+     1.75
+    ],
+    [
+     0.52,
+     0.3,
+     1.75
+    ]
+   ],
+   "circuits": [
+    "C4"
+   ]
+  },
+  {
+   "id": "WF_CHG2",
+   "system": "electrical",
+   "from": "JC2",
+   "to": "CHG2",
+   "path": [
+    [
+     1.25,
+     2.4,
+     2.25
+    ],
+    [
+     0.52,
+     2.4,
+     2.25
+    ],
+    [
+     0.52,
+     2.4,
+     2.25
+    ],
+    [
+     0.52,
+     0.3,
+     2.25
+    ]
+   ],
+   "circuits": [
+    "C4"
+   ]
+  },
+  {
+   "id": "D1",
+   "system": "data",
+   "from": "RACK",
+   "to": "AP1",
+   "path": [
+    [
+     0.52,
+     1.0,
+     3.75
+    ],
+    [
+     0.52,
+     2.3,
+     3.75
+    ],
+    [
+     0.52,
+     2.3,
+     1.75
+    ],
+    [
+     3.25,
+     2.3,
+     1.75
+    ]
+   ]
+  },
+  {
+   "id": "D2",
+   "system": "data",
+   "from": "AP1",
+   "to": "AP2",
+   "path": [
+    [
+     3.25,
+     2.3,
+     1.75
+    ],
+    [
+     9.25,
+     2.3,
+     1.75
+    ]
+   ]
+  }
+ ]
+}

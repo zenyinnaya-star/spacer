@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Spacer Lab</title>
+		<link rel="icon" type="image/png" href="assets/favicon.png" />
+		<meta name="description" content="Browser simulation of the Spacer system: two cars and a drone map a floor, then you tour it in 3D." />
+		<link rel="stylesheet" href="css/app.css" />
+		<link rel="stylesheet" href="css/site.css" />
+		<link rel="stylesheet" href="css/lab.css" />
+	</head>
+	<body>
+		<div class="app">
+			<!-- sidebar -->
+			<aside class="rail" aria-label="Main">
+				<a class="logo" href="index.html" aria-label="Spacer home"><img src="assets/logo.png" alt="Spacer" width="48" height="48" /></a>
+				<nav>
+					<a href="index.html" aria-label="Home" title="Home">
+						<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
+					</a>
+					<a href="dashboard.html" aria-label="Live dashboard" title="Live dashboard">
+						<svg viewBox="0 0 24 24">
+							<rect x="3" y="3" width="7" height="7" rx="1.5" />
+							<rect x="14" y="3" width="7" height="7" rx="1.5" />
+							<rect x="3" y="14" width="7" height="7" rx="1.5" />
+							<rect x="14" y="14" width="7" height="7" rx="1.5" />
+						</svg>
+					</a>
+					<a class="on" aria-current="page" href="lab.html" aria-label="Lab" title="Lab (simulation, 3D tour)">
+						<svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5" /></svg>
+					</a>
+					<a href="index.html#how" aria-label="How it works" title="How it works">
+						<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2" /></svg>
+					</a>
+					<a href="index.html#system" aria-label="System" title="System">
+						<svg viewBox="0 0 24 24">
+							<path d="M4 16V12l2-5h12l2 5v4M4 16h16M4 16v2M20 16v2" />
+							<circle cx="8" cy="14" r="1" />
+							<circle cx="16" cy="14" r="1" />
+						</svg>
+					</a>
+					<a href="index.html#safety" aria-label="Safety" title="Safety">
+						<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></svg>
+					</a>
+					<a href="index.html#roadmap" aria-label="Roadmap" title="Roadmap">
+						<svg viewBox="0 0 24 24">
+							<rect x="3" y="5" width="18" height="14" rx="2" />
+							<path d="M3 9l9 6 9-6" />
+						</svg>
+					</a>
+					<a href="index.html#team" aria-label="Team" title="Team">
+						<svg viewBox="0 0 24 24">
+							<circle cx="9" cy="8" r="3.5" />
+							<path d="M2.5 20c.6-3.5 3.2-5.5 6.5-5.5s5.9 2 6.5 5.5M16 5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.5 5.2" />
+						</svg>
+					</a>
+				</nav>
+			</aside>
+
+			<div class="main">
+				<!-- top bar -->
+				<header class="bar">
+					<label class="search">
+						<svg viewBox="0 0 24 24">
+							<circle cx="11" cy="11" r="7" />
+							<path d="M20 20l-4-4" />
+						</svg>
+						<input type="search" placeholder="Search" aria-label="Search" />
+					</label>
+					<span class="kbd">&#8984; + Space</span>
+					<span class="grow"></span>
+					<button class="ibtn" id="bReset2" type="button" aria-label="Reset simulation" title="Reset simulation">
+						<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" /></svg>
+					</button>
+					<button class="ibtn dot" type="button" aria-label="Notifications">
+						<svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4" /></svg>
+					</button>
+				</header>
+
+				<main class="grid lab-grid">
+					<section class="card stagecard" aria-label="3D floor map">
+						<canvas id="gl" aria-label="3D map view"></canvas>
+						<div class="views" role="group" aria-label="View">
+							<button data-v="flat" aria-pressed="false">Flat</button>
+							<button data-v="iso" aria-pressed="false">2.5D</button>
+							<button data-v="3d" aria-pressed="true">3D</button>
+							<button data-v="tour" aria-pressed="false">Tour</button>
+						</div>
+						<div class="labhint" id="hint">Drag to orbit, scroll to zoom.</div>
+						<div class="labnotes">
+							<p id="patrolNote" hidden>Demo patrol: the cars and drone are looping for show. This is not mapping data.</p>
+							<p id="modelNote" role="status" hidden></p>
+						</div>
+						<div class="legend">
+							<span><i style="background: var(--r1)"></i>R1</span><span><i style="background: var(--r2)"></i>R2</span><span><i style="background: var(--drone)"></i>Drone</span>
+							<span><i style="background: var(--wallHigh)"></i>Height measured</span><span><i style="background: var(--assumed)"></i>Height assumed</span>
+						</div>
+						<div class="pad" id="pad" aria-label="Tour controls">
+							<button class="tl" data-k="lookL" aria-label="Look left">&#10226;</button>
+							<button class="fwd" data-k="fwd" aria-label="Move forward">&#9650;</button>
+							<button class="tr" data-k="lookR" aria-label="Look right">&#10227;</button>
+							<button class="lft" data-k="left" aria-label="Step left">&#9664;</button>
+							<button class="bck" data-k="back" aria-label="Move back">&#9660;</button>
+							<button class="rgt" data-k="right" aria-label="Step right">&#9654;</button>
+						</div>
+					</section>
+
+					<div class="lab-side">
+						<section class="card welcome" id="welcome" hidden>
+							<h2>Start here</h2>
+							<p class="note">A sample warehouse is already loaded. Try one thing:</p>
+							<div class="welcomebtns">
+								<button class="b" type="button" id="wTour">Walk through it</button>
+								<button class="b" type="button" id="wMove">Move a shelf</button>
+								<button class="b" type="button" id="wAsk">Ask in a sentence</button>
+								<a class="b" href="designer.html">Design your own room</a>
+								<a class="b" href="problems.html">Tell us what you need</a>
+							</div>
+							<button class="b linklike" type="button" id="wHide">Hide this</button>
+						</section>
+						<div class="advrow" id="advRow"><label><input type="checkbox" id="advOn" /> Show advanced tools</label><span class="note">Wiring, costs, commands, robots, sensors and more.</span></div>
+						<section class="card guide" id="guide" hidden>
+							<h2 id="guideTitle">Guide</h2>
+							<p class="note" id="guideIntro"></p>
+							<ol id="guideSteps" class="gsteps"></ol>
+							<p class="note" id="guideNot"></p>
+							<div class="row"><a class="b" href="start.html">Change who I am</a><button class="b" id="guideAll" type="button">Show all panels</button><button class="b" id="guideHide" type="button">Hide guide</button></div>
+						</section>
+
+						<section class="card honest">
+							<h2>Simulation</h2>
+							<p class="note" id="honestNote">Every sensor reading here is simulated. The cars and Raspberry Pis burned, so this lab stands in for them.</p>
+							<details class="more"><summary>More about this</summary><p class="note">Objects such as chairs and shelves are built from a JSON scene file in your browser. Their names come from the simulation; a real classifier would set them. The same server message format will take real robots later.</p></details>
+							<div class="row"><label><input type="checkbox" id="plainOn" checked /> Plain words (untick for the technical wording)</label></div>
+						</section>
+
+						<section class="card">
+							<h2>Mission</h2>
+							<div class="row">
+								<button class="b p" id="run" type="button">Pause</button>
+								<button class="b" id="reset" type="button">Reset</button>
+								<button class="b danger" id="kill" type="button">Kill R2</button>
+								<select id="speed" aria-label="Simulation speed"><option value="1">1x</option><option value="2" selected>2x</option><option value="4">4x</option></select>
+							</div>
+							<div class="row"><label><input type="checkbox" id="heat" /> Traffic heat map</label></div>
+							<details class="more"><summary>Edit the layout</summary>
+<div class="row">
+								<label for="clickMode">Click the map to</label>
+								<select id="clickMode"><option value="none">do nothing</option><option value="stops">add or remove delivery stops</option><option value="edit">change the layout</option></select>
+								<select id="editTool" aria-label="What to place"><option value="3">shelf</option><option value="1">wall</option><option value="2">crate</option><option value="4">desk</option><option value="5">chair</option><option value="6">plant</option></select>
+							</div>
+							<div class="row"><button class="b" id="undoEdit" type="button" disabled>Undo layout change</button><button class="b" id="redoEdit" type="button" disabled>Redo</button></div>
+							<div class="row"><button class="b" id="layoutCopy" type="button">Show layout as text</button><button class="b" id="layoutLoad" type="button">Load layout from text</button></div>
+							<textarea id="layoutText" rows="6" spellcheck="false" aria-label="Layout as text" placeholder="Rows of # . b s d c p (wall, floor, crate, shelf, desk, chair, plant). 24 characters by 16 rows, outer edge all wall."></textarea>
+							<pre id="layoutOut"></pre>
+							<div class="row"><button class="b" id="checkMap" type="button">Check the map</button></div>
+							<pre id="checkOut">Checks what the cars have mapped: cut-off areas, tight corners, open edges.</pre>
+							</details>
+						</section>
+
+						<section class="card">
+							<h2>Wiring and x-ray</h2>
+							<p class="note">Example wiring for map C: lights, outlets, car chargers and Wi-Fi, drawn behind the walls. The numbers are examples, not an electrician's design.</p>
+							<div class="row"><label><input type="checkbox" id="wireOn" /> Show the wiring</label></div>
+							<div class="row"><label><input type="checkbox" id="dataOn" /> Show the network cables</label></div>
+							<div class="row"><label><input type="checkbox" id="xrayOn" /> See through the walls (x-ray)</label></div>
+							<div class="row"><button class="b" id="checkWiring" type="button">Check the wiring</button></div>
+							<pre id="wireOut">Checks that every light, outlet and charger is wired to the panel, not overloaded, and not blocked by a shelf.</pre>
+						</section>
+
+						<section class="card">
+							<h2>Counts and cost</h2>
+							<p class="note">Counts what is on the map and in the wiring, then prices it from assets/catalogue.json. The prices in that file are starter numbers, not quotes.</p>
+							<label class="row" for="cCont">Extra for surprises, % <input type="number" id="cCont" value="10" min="0" max="100" step="1" /></label>
+							<div class="row"><button class="b p" id="countBtn" type="button">Count and price</button><button class="b" id="countCsv" type="button">Copy as CSV</button></div>
+							<div class="row"><button class="b" id="areaUse" type="button">Use this floor area in the savings estimate</button></div>
+							<pre id="countOut">Press Count and price.</pre>
+						</section>
+
+						<section class="card">
+							<h2>Ask Spacer</h2>
+							<p class="note" id="cmdNote">Say what you want in a sentence. It understands a short list of phrases on its own. Connect an AI below and it can understand anything you write.</p>
+							<div class="row"><input type="text" id="cmdIn" placeholder="put a shelf at 5,3, then show me the wiring" aria-label="Command" style="flex: 1" /><button class="b p" id="cmdRun" type="button">Do it</button></div>
+							<pre id="cmdOut">add a shelf at 5,3 · move the shelf from 3,2 to 6,2 · remove the shelf at 5,3 · show the wiring · x-ray on · take me to the cold room · plan a route to the loading bay</pre>
+							<details class="more" id="aiBox"><summary>Connect an AI (optional)</summary>
+								<p class="note">Your key goes from this browser straight to the provider you pick. It is never sent to Spacer's server. By default it lives only in this tab and is gone when you close it. Nothing is stored unless you tick the box. The AI can only ask for the same checked commands the buttons use.</p>
+								<div class="row"><label for="aiProv">Kind</label><select id="aiProv"><option value="">Off (phrases only)</option><option value="openai">OpenAI-style (OpenAI, OpenRouter, Ollama, LM Studio, Hermes...)</option><option value="anthropic">Claude</option></select></div>
+								<div id="aiFields" hidden>
+									<div class="row"><label for="aiModel">Model name</label><input type="text" id="aiModel" placeholder="the model's name from your provider" autocomplete="off" spellcheck="false" /></div>
+									<div class="row"><label for="aiBase">Address</label><input type="text" id="aiBase" autocomplete="off" spellcheck="false" /></div>
+									<div class="row"><label for="aiKey">Your key</label><input type="password" id="aiKey" autocomplete="off" spellcheck="false" placeholder="paste it here" /></div>
+									<div class="row"><label><input type="checkbox" id="aiKeep" /> Remember the key in this browser (off is safer)</label></div>
+									<div class="row"><button class="b" id="aiForget" type="button">Forget the key</button></div>
+									<p class="note" id="aiState"></p>
+								</div>
+							</details>
+						</section>
+
+						<section class="card">
+							<h2>Practice</h2>
+							<p class="note">Try your own exploration logic on easy to hard maps. The score and run log show whether it helped.</p>
+							<label class="row" for="level">Map
+								<select id="level"><option value="A">A Rectangle (easy)</option><option value="B">B Rooms and corridors (medium)</option><option value="C" selected>C Warehouse (hard)</option></select>
+							</label>
+							<label class="row" for="strat">How the cars choose where to go
+								<select id="strat"><option value="nearest" selected>Nearest frontier (default)</option><option value="farthest">Farthest frontier</option><option value="random">Random frontier</option><option value="custom">My own code</option></select>
+							</label>
+							<div id="customBox" hidden>
+								<textarea id="custom" rows="9" spellcheck="false" aria-label="Your pick function" style="width:100%;font:12px/1.4 var(--mono);border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card2);color:var(--ink)"></textarea>
+								<p class="note">Your code runs in this browser tab only. A loop that never ends will freeze the tab.</p>
+							</div>
+							<div class="row"><button class="b p" id="applyPractice" type="button">Start run</button></div>
+							<pre id="practiceOut">Pick a map and a strategy, then start a run.</pre>
+						</section>
+
+						<section class="card">
+							<h2>Import a floor plan</h2>
+							<p class="note">Upload a picture of a floor plan, a hand drawing or a blueprint with dark walls on a light background. It becomes a map the cars explore. The picture stays in your browser.</p>
+							<div class="row"><input type="file" id="planFile" accept="image/*" aria-label="Floor plan picture" /></div>
+							<div class="row"><label for="dxfFile" class="note">Or a CAD drawing (ASCII DXF, straight walls only)</label><input type="file" id="dxfFile" accept=".dxf" aria-label="DXF drawing" /></div>
+							<div class="row"><button class="b" id="planSample" type="button">Try a sample plan</button></div>
+							<label class="row" for="planSens">Wall sensitivity <input type="range" id="planSens" min="2" max="30" value="4" /></label>
+							<label class="row" for="planInvert"><input type="checkbox" id="planInvert" /> Light lines on a dark background</label>
+							<canvas id="planPrev" width="240" height="160" style="width:100%;max-width:300px;border:1px solid var(--line);border-radius:12px" aria-label="Preview of the imported map"></canvas>
+							<div class="row"><button class="b p" id="planUse" type="button" disabled>Use as map D</button></div>
+							<pre id="planOut">Pick a picture or try the sample.</pre>
+							<h3>3D model, built automatically</h3>
+							<p class="note">Load a CAD drawing (DXF) or a picture above and a 3D model is built here at once. You can turn it around and download it as an OBJ file for Blender or any 3D tool. Walls are 2.4 m tall. To place furniture and fittings yourself, open the <a href="designer.html">Designer</a>. A drawing holds lines only, so heights, windows and furniture are not in it.</p>
+							<div class="row"><label for="m3Dress"><input type="checkbox" id="m3Dress" checked /> Dress it: floor that follows the walls, trim, door frames at wall gaps, ceiling lights</label></div>
+							<div class="row"><label for="m3Wall">Walls</label> <select id="m3Wall"><option value="concrete" selected>Concrete</option><option value="brick">Brick</option><option value="plaster">Painted plaster</option><option value="panel">Wood panelling</option><option value="tile">Tile</option><option value="plain">Plain colour</option></select>
+								<label for="m3Floor">Floor</label> <select id="m3Floor"><option value="concrete_lines" selected>Concrete with painted lines</option><option value="concrete">Concrete</option><option value="wood">Wood boards</option><option value="tile">Tile</option><option value="carpet">Carpet</option><option value="plain">Plain colour</option></select></div>
+							<div class="row"><label for="m3Shadow"><input type="checkbox" id="m3Shadow" checked /> Soft shadows</label></div>
+							<div class="row"><label for="m3Props"><input type="checkbox" id="m3Props" checked /> Add example shelves and crates (invented to look like a warehouse, not read from your drawing)</label></div>
+							<div class="row"><button class="b" id="m3Dxf" type="button" disabled>Model of the loaded DXF</button><button class="b" id="m3Map" type="button">Model of the current map</button></div>
+							<canvas id="m3" width="640" height="440" hidden style="width:100%;max-width:340px;border:1px solid var(--line);border-radius:12px;touch-action:none" aria-label="3D model preview, drag to turn, scroll to zoom"></canvas>
+							<div class="row"><button class="b" id="m3Obj" type="button" disabled>Download as OBJ</button></div>
+							<pre id="m3Out">Load a DXF above, or model the map in the Lab.</pre>
+						</section>
+
+						<section class="card">
+							<h2>Sensors</h2>
+							<div class="ctl"><label for="noise">LiDAR noise</label><input type="range" id="noise" min="0" max="1" step="0.05" value="0.2" /><output id="noiseV">0.20</output></div>
+							<div class="row"><label><input type="checkbox" id="droneOn" checked /> Drone height layer</label></div>
+							<div class="row"><label for="src">Drone source</label>
+								<select id="src"><option value="sdk">Commercial (SDK pose + height)</option><option value="toy">Toy (video estimate)</option></select></div>
+							<p class="note" id="droneNote">Cars see walls only. The drone adds height per cell, so boxes and shelves drop from the assumed 2.5 m to their real height.</p>
+						</section>
+
+						<section class="card">
+							<h2>Robots</h2>
+							<div class="bots" id="bots"></div>
+						</section>
+
+						<section class="card">
+							<h2>Scoreboard</h2>
+							<div class="lab-stats">
+								<div><b id="sCov">0%</b><span>floor mapped</span><div class="bar2"><u id="sCovBar"></u></div></div>
+								<div><b id="sTime">00:00</b><span>mission time</span></div>
+								<div><b id="sDist">0.0 m</b><span>distance, R1 + R2</span></div>
+								<div><b id="sH">0%</b><span>heights measured</span></div>
+								<div><b id="sF1">-</b><span>walls matching the plan</span></div>
+								<div><b id="sFP">0</b><span>false walls</span></div>
+								<div><b id="sHE">-</b><span>height error</span></div>
+							</div>
+							<pre id="runLog">Finish a run to log its accuracy. Change the noise slider and run again to compare.</pre>
+							<div class="row"><button class="b" id="copyLog" type="button">Copy run log (CSV)</button></div>
+						</section>
+
+						<section class="card">
+							<h2>Find a room</h2>
+							<div class="row">
+								<input type="text" id="roomIn" list="rooms" placeholder="Try Cold room" aria-label="Room name" style="flex: 1" />
+								<datalist id="rooms"><option value="Entrance"><option value="Storage"><option value="Office"><option value="Aisle B"><option value="Cold room"><option value="Loading bay"><option value="Exit"></datalist>
+							</div>
+							<div class="row"><button class="b" id="roomGo" type="button">Show route</button><button class="b p" id="roomWalk" type="button">Walk me there</button></div>
+							<pre id="roomOut">Rooms appear once the cars have mapped them.</pre>
+						</section>
+
+						<section class="card">
+							<h2>VR (Meta Quest 2)</h2>
+							<div class="row"><button class="b p" id="vrBtn" type="button" hidden>Enter VR</button></div>
+							<p class="note" id="vrNote" hidden>VR needs a headset browser on this page over https. Open this page in the Quest browser and the Enter VR button appears. Left stick moves, right stick turns. Not yet tested on a headset.</p>
+						</section>
+
+						<section class="card">
+							<h2>Savings estimate</h2>
+							<div class="lab-stats">
+								<div><b id="vYear">$0</b><span>saved per year</span></div>
+								<div><b id="vPay">-</b><span>payback</span></div>
+							</div>
+							<pre id="vOut"></pre>
+							<details open><summary>Assumptions (edit these)</summary>
+								<div class="cost">
+									<label for="cArea">Floor area, m²</label><input type="number" id="cArea" value="5000" min="50" step="100" />
+									<label for="cSites">Sites</label><input type="number" id="cSites" value="10" min="1" step="1" />
+									<label for="cRemap">Re-maps per site per year</label><input type="number" id="cRemap" value="12" min="1" step="1" />
+									<label for="cManual">Manual survey, m² per hour</label><input type="number" id="cManual" value="250" min="10" step="10" />
+									<label for="cWage">Labour cost, $ per hour</label><input type="number" id="cWage" value="35" min="10" step="1" />
+									<label for="cRuns">Delivery runs per day, per site (2 robots vs 1)</label><input type="number" id="cRuns" value="20" min="0" step="5" />
+									<label for="cRunMin">Minutes per run, one robot</label><input type="number" id="cRunMin" value="20" min="1" step="1" />
+									<label for="cCost">System cost per site, $</label><input type="number" id="cCost" value="15000" min="0" step="1000" />
+								</div>
+							</details>
+							<p class="note">Mapping speed and the time saved by two robots come from this simulation. Everything else is a placeholder to replace with a customer's real figures.</p>
+						</section>
+
+						<section class="card">
+							<h2>Delivery routes</h2>
+							<div class="row"><button class="b p" id="plan" type="button">Plan routes</button><button class="b" id="clearStops" type="button">Clear stops</button></div>
+							<pre id="routeOut">Plans after the floor is mapped.</pre>
+							<p class="note">Routes use only cells the cars have mapped. The depot is the R1 start. Time assumes 1.3 m/s.</p>
+						</section>
+
+						<section class="card">
+							<h2>Telemetry</h2>
+							<pre id="tele"></pre>
+							<p class="note">Same message shape for any source: simulator, real car or drone adapter.</p>
+						</section>
+
+						<section class="card">
+							<h2>Phone walk</h2>
+							<p class="note">Walk with your phone and watch your path appear. It counts steps and reads the compass, so the path drifts and it does not see walls. Tap Wall, Obstacle or Door while you walk and it builds an estimated room you can view flat, 2.5D and 3D.</p>
+							<p class="note">Scan this with the phone camera (same Wi-Fi). Do not type localhost, that means the laptop itself.</p>
+							<canvas id="phoneQr" width="200" height="200" style="width:200px;height:200px;border:1px solid var(--line);border-radius:12px;background:#fff" aria-label="QR code for the phone page"></canvas>
+							<p class="note">Address: <b id="phoneUrl">/phone.html</b></p>
+							<div class="row"><a class="b p" href="phone.html" style="text-decoration:none">Open the phone page</a><a class="b" href="dashboard.html#phone-card" style="text-decoration:none">See it on the dashboard</a><a class="b" href="walked.html" style="text-decoration:none">Walked space (2.5D, 3D)</a></div>
+							<pre id="phoneLive">No phone connected yet.</pre>
+						</section>
+
+						<section class="card">
+							<h2>Export</h2>
+							<div class="row"><button class="b" id="copy" type="button">Copy map JSON</button><span class="note" id="copyMsg"></span></div>
+							<div class="row"><button class="b" id="dxfDown" type="button">Download walls as DXF</button><span class="note" id="dxfMsg"></span></div>
+							<button type="button" id="toDesigner">Design on this map</button> <span class="note">Opens the Designer with this map as the structure.</span>
+							<details><summary>Show JSON</summary><textarea id="json" readonly aria-label="Map JSON"></textarea></details>
+							<p class="note">The DXF holds the wall lines in metres on layer A-WALL and opens in any CAD viewer. Feed the JSON to tools/blender_build.py for a 3D model, or tools/make_report.py for the PDF report.</p>
+						</section>
+					</div>
+				</main>
+			</div>
+		</div>
+		<script src="js/vendor/three.min.js"></script>
+		<script src="js/vendor/GLTFLoader.js"></script>
+		<script src="js/vendor/qrcode.js"></script>
+		<script src="js/dxf.js"></script>
+		<script src="js/layout.js"></script>
+		<script src="js/mapcheck.js"></script>
+		<script src="js/scenejson.js"></script>
+		<script src="js/dress.js"></script>
+		<script src="js/surfaces.js"></script>
+		<script src="js/services.js"></script>
+		<script src="js/counts.js"></script>
+		<script src="js/commands.js"></script>
+		<script src="js/askai.js"></script>
+		<script src="js/words.js"></script>
+		<script src="js/lab.js"></script>
+		<script src="js/motion.js"></script>
+		<script src="js/nav.js"></script>
+	</body>
+</html>
