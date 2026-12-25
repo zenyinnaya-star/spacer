@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Spacer Dashboard</title>
+		<link rel="icon" type="image/png" href="assets/favicon.png" />
+		<meta name="description" content="Live floor map, car status and mission log for the two-car Spacer mapping demo." />
+		<link rel="stylesheet" href="css/app.css" />
+	</head>
+	<body>
+		<div class="app">
+			<!-- sidebar -->
+			<aside class="rail" aria-label="Main">
+				<a class="logo" href="index.html" aria-label="Spacer home"><img src="assets/logo.png" alt="Spacer" width="48" height="48" /></a>
+				<nav>
+					<a href="index.html" aria-label="Home" title="Home">
+						<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
+					</a>
+					<a class="on" aria-current="page" href="dashboard.html" aria-label="Live dashboard" title="Live dashboard">
+						<svg viewBox="0 0 24 24">
+							<rect x="3" y="3" width="7" height="7" rx="1.5" />
+							<rect x="14" y="3" width="7" height="7" rx="1.5" />
+							<rect x="3" y="14" width="7" height="7" rx="1.5" />
+							<rect x="14" y="14" width="7" height="7" rx="1.5" />
+						</svg>
+					</a>
+					<a href="index.html#how" aria-label="How it works" title="How it works">
+						<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2" /></svg>
+					</a>
+					<a href="index.html#system" aria-label="System" title="System">
+						<svg viewBox="0 0 24 24">
+							<path d="M4 16V12l2-5h12l2 5v4M4 16h16M4 16v2M20 16v2" />
+							<circle cx="8" cy="14" r="1" />
+							<circle cx="16" cy="14" r="1" />
+						</svg>
+					</a>
+					<a href="index.html#safety" aria-label="Safety" title="Safety">
+						<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></svg>
+					</a>
+					<a href="index.html#roadmap" aria-label="Roadmap" title="Roadmap">
+						<svg viewBox="0 0 24 24">
+							<rect x="3" y="5" width="18" height="14" rx="2" />
+							<path d="M3 9l9 6 9-6" />
+						</svg>
+					</a>
+					<a href="index.html#team" aria-label="Team" title="Team">
+						<svg viewBox="0 0 24 24">
+							<circle cx="9" cy="8" r="3.5" />
+							<path d="M2.5 20c.6-3.5 3.2-5.5 6.5-5.5s5.9 2 6.5 5.5M16 5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.5 5.2" />
+						</svg>
+					</a>
+				</nav>
+			</aside>
+
+			<div class="main">
+				<!-- top bar -->
+				<header class="bar">
+					<label class="search">
+						<svg viewBox="0 0 24 24">
+							<circle cx="11" cy="11" r="7" />
+							<path d="M20 20l-4-4" />
+						</svg>
+						<input type="search" placeholder="Search" aria-label="Search" />
+					</label>
+					<span class="kbd">&#8984; + Space</span>
+					<span class="grow"></span>
+					<button class="ibtn" id="bNew2" type="button" aria-label="New mission" title="New mission">
+						<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" /></svg>
+					</button>
+					<button class="ibtn dot" type="button" aria-label="Notifications">
+						<svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4" /></svg>
+					</button>
+					<div class="me">
+						<span class="av">ZM</span>
+						<span class="who">
+							<b>Zabdiel M.</b>
+							<small>@spacer_team</small>
+						</span>
+					</div>
+				</header>
+
+				<main class="grid">
+					<!-- live map -->
+					<section class="card map" id="map-card" aria-label="Live floor map">
+						<div class="head">
+							<div>
+								<h2>Floor map</h2>
+								<p class="big">
+									<span id="cov">0%</span>
+									<em class="up" id="covd">&#8593; 0.0%</em>
+								</p>
+							</div>
+							<div class="tools">
+								<span class="srv" id="srv" data-state="off">
+									<i></i>
+									<span id="srvt">Connecting</span>
+								</span>
+							</div>
+						</div>
+						<div class="canvas-wrap">
+							<canvas id="map" width="1110" height="630" role="img" aria-label="Two cars building a floor plan from ultrasonic readings sent to the server. Green marks cells found by car 1, orange marks cells found by car 2."></canvas>
+							<div class="tip" id="tip" hidden></div>
+						</div>
+						<div class="foot">
+							<span class="muted">
+								Mission
+								<b id="mission">001</b>
+								&middot;
+								<span id="gridinfo">waiting for server</span>
+							</span>
+							<span class="legend">
+								<label>
+									<input type="checkbox" id="bBeams" checked />
+									<i class="sq w"></i>
+									Ultrasonic cones
+								</label>
+								<label>
+									<input type="checkbox" id="bFront" checked />
+									<i class="sq f"></i>
+									Frontiers
+								</label>
+								<span>
+									<i class="sq a"></i>
+									Car 1 mapped
+								</span>
+								<span>
+									<i class="sq b"></i>
+									Car 2 mapped
+								</span>
+							</span>
+						</div>
+					</section>
+
+					<!-- cars -->
+					<section class="card cars" id="cars-card" aria-label="Cars">
+						<div class="head">
+							<h2>My cars</h2>
+							<span class="pillbtn" id="mtime">00:00</span>
+						</div>
+						<div class="deck" id="deck">
+							<button class="strip" type="button" id="strip-other" aria-label="Show other car">
+								<b id="so-id">R2</b>
+								<span id="so-st">scanning</span>
+							</button>
+							<div class="front" id="front-card">
+								<img class="carart" id="f-art" src="assets/art/car-r1.svg" alt="" width="75" height="112" />
+								<div class="fhead">
+									<b id="f-id">R1</b>
+									<span class="pill" id="f-st">scanning</span>
+								</div>
+								<p class="lbl">Driven</p>
+								<p class="bal">
+									<span id="f-d">0.0 m</span>
+									<em class="up" id="f-b">&#8593; 100%</em>
+								</p>
+								<dl class="pose">
+									<div>
+										<dt>X</dt>
+										<dd id="f-x">0.00 m</dd>
+									</div>
+									<div>
+										<dt>Y</dt>
+										<dd id="f-y">0.00 m</dd>
+									</div>
+									<div>
+										<dt>Heading</dt>
+										<dd id="f-h">0&deg;</dd>
+									</div>
+								</dl>
+							</div>
+						</div>
+						<div class="two ctl">
+							<button class="btn solid" id="bStart" type="button">Start</button>
+							<button class="btn ghost" id="bPause" type="button">Pause</button>
+							<button class="btn ghost" id="bStop" type="button">Stop</button>
+							<button class="btn ghost" id="bNew" type="button">Reset map</button>
+						</div>
+						<div class="head sub">
+							<h3>Recent events</h3>
+							<span class="muted">Live</span>
+						</div>
+						<ul class="events" id="log" aria-live="off"></ul>
+					</section>
+
+					<!-- real-time position -->
+					<section class="card pos" id="pos-card" aria-label="Real-time position">
+						<div class="head">
+							<div>
+								<h2>Real-time position (GPS)</h2>
+								<p class="muted">Estimated indoors, in metres from the start point</p>
+							</div>
+						</div>
+						<div class="fixes">
+							<div class="fix" data-car="R1">
+								<b>R1</b>
+								<dl>
+									<div>
+										<dt>X</dt>
+										<dd id="p1x">0.00</dd>
+									</div>
+									<div>
+										<dt>Y</dt>
+										<dd id="p1y">0.00</dd>
+									</div>
+									<div>
+										<dt>Heading</dt>
+										<dd id="p1h">0&deg;</dd>
+									</div>
+								</dl>
+							</div>
+							<div class="fix" data-car="R2">
+								<b>R2</b>
+								<dl>
+									<div>
+										<dt>X</dt>
+										<dd id="p2x">0.00</dd>
+									</div>
+									<div>
+										<dt>Y</dt>
+										<dd id="p2y">0.00</dd>
+									</div>
+									<div>
+										<dt>Heading</dt>
+										<dd id="p2h">0&deg;</dd>
+									</div>
+								</dl>
+							</div>
+						</div>
+						<p class="muted">
+							Gap between the cars:
+							<b id="gap" class="ink">0.00 m</b>
+						</p>
+					</section>
+
+					<!-- coverage bars -->
+					<section class="card cov" id="coverage-card" aria-label="Coverage over time">
+						<div class="head">
+							<div>
+								<h2>Coverage</h2>
+								<p class="big sm">
+									<span id="cov2">0%</span>
+									<em class="up" id="covlabel">of free floor</em>
+								</p>
+							</div>
+							<span class="pillbtn">Every 5 s</span>
+						</div>
+						<div class="bars" id="bars" role="img" aria-label="Coverage at 5 second steps"></div>
+					</section>
+
+					<!-- 2.5D reconstruction -->
+					<section class="card iso" id="iso-card" aria-label="2.5D space reconstruction">
+						<div class="head">
+							<div>
+								<h2>2.5D space reconstruction</h2>
+								<p class="muted">The flat floor map, with walls raised. Drag to rotate.</p>
+							</div>
+							<div class="seg" role="group" aria-label="Rotate view">
+								<button type="button" id="bRotL" aria-label="Rotate left">&#8634;</button>
+								<button type="button" id="bRotR" aria-label="Rotate right">&#8635;</button>
+								<button type="button" id="bRotReset">Reset</button>
+							</div>
+						</div>
+						<div class="canvas-wrap"><canvas id="iso" width="1000" height="420" role="img" aria-label="Raised 3D-style view of the floor map built so far"></canvas></div>
+					</section>
+
+					<!-- connection -->
+					<section class="card link" id="link-card" aria-label="Car connection">
+						<div class="head">
+							<div>
+								<h2>Car connection</h2>
+								<p class="muted">Wi-Fi to server, stored in SQLite, pushed here live</p>
+							</div>
+						</div>
+						<div class="pipeline" aria-hidden="true">
+							<span>Cars</span>
+							<i></i>
+							<span>Server</span>
+							<i></i>
+							<span>SQLite</span>
+							<i></i>
+							<span>Dashboard</span>
+						</div>
+						<div class="linkcars">
+							<div class="lc" data-car="R1">
+								<div class="lh">
+									<b>R1</b>
+									<img class="mini" src="assets/art/car-r1.svg" alt="" height="34" />
+									<span class="pill" id="l1s">connected</span>
+								</div>
+								<p class="muted">
+									<span id="l1n">0</span>
+									readings &middot; last
+									<span id="l1a">0.0</span>
+									s ago
+								</p>
+								<div class="sect" id="s1" role="img" aria-label="Car 1 latest ultrasonic readings by direction"></div>
+								<dl class="dirs">
+									<div>
+										<dt>Front</dt>
+										<dd id="d1f">-</dd>
+									</div>
+									<div>
+										<dt>Right</dt>
+										<dd id="d1r">-</dd>
+									</div>
+									<div>
+										<dt>Back</dt>
+										<dd id="d1b">-</dd>
+									</div>
+									<div>
+										<dt>Left</dt>
+										<dd id="d1l">-</dd>
+									</div>
+								</dl>
+							</div>
+							<div class="lc" data-car="R2">
+								<div class="lh">
+									<b>R2</b>
+									<img class="mini" src="assets/art/car-r2.svg" alt="" height="34" />
+									<span class="pill" id="l2s">connected</span>
+								</div>
+								<p class="muted">
+									<span id="l2n">0</span>
+									readings &middot; last
+									<span id="l2a">0.0</span>
+									s ago
+								</p>
+								<div class="sect" id="s2" role="img" aria-label="Car 2 latest ultrasonic readings by direction"></div>
+								<dl class="dirs">
+									<div>
+										<dt>Front</dt>
+										<dd id="d2f">-</dd>
+									</div>
+									<div>
+										<dt>Right</dt>
+										<dd id="d2r">-</dd>
+									</div>
+									<div>
+										<dt>Back</dt>
+										<dd id="d2b">-</dd>
+									</div>
+									<div>
+										<dt>Left</dt>
+										<dd id="d2l">-</dd>
+									</div>
+								</dl>
+							</div>
+						</div>
+					</section>
+
+					<!-- stats -->
+					<section class="card stats" aria-label="Mission stats">
+						<div class="head"><h2>Mission</h2></div>
+						<dl>
+							<div>
+								<dt>Distance</dt>
+								<dd id="dist">0.0 m</dd>
+							</div>
+							<div>
+								<dt>Frontiers</dt>
+								<dd id="front">0</dd>
+							</div>
+							<div>
+								<dt>Obstacle cells</dt>
+								<dd id="obst">0</dd>
+							</div>
+							<div>
+								<dt>R1 mapped</dt>
+								<dd id="ct1">0%</dd>
+							</div>
+							<div>
+								<dt>R2 mapped</dt>
+								<dd id="ct2">0%</dd>
+							</div>
+						</dl>
+						<div class="split" aria-hidden="true">
+							<i id="sp1"></i>
+							<i id="sp2"></i>
+						</div>
+						<code class="tele" id="tele"></code>
+					</section>
+
+					<!-- exports -->
+					<section class="card exports" id="export-card" aria-label="Exports">
+						<div class="head">
+							<div>
+								<h2>Export</h2>
+								<p class="muted">
+									<span id="rows">0</span>
+									readings saved this mission
+								</p>
+							</div>
+						</div>
+						<div class="filters">
+							<label>
+								Car
+								<select id="xCar">
+									<option value="all">Both cars</option>
+									<option value="R1">R1</option>
+									<option value="R2">R2</option>
+								</select>
+							</label>
+							<label>
+								From (s)
+								<input id="xFrom" type="number" min="0" step="1" placeholder="0" />
+							</label>
+							<label>
+								To (s)
+								<input id="xTo" type="number" min="0" step="1" placeholder="end" />
+							</label>
+						</div>
+						<button class="btn solid" id="bCsv" type="button">Readings + car paths (CSV)</button>
+						<button class="btn ghost" id="bRJson" type="button">Readings + car paths (JSON)</button>
+						<div class="two">
+							<button class="btn ghost" id="bPng" type="button">Floor map (PNG)</button>
+							<a class="btn ghost" id="bJson" href="/api/map.json">Floor map (JSON)</a>
+						</div>
+					</section>
+
+					<!-- logistics route -->
+					<section class="card route" id="route-card" aria-label="Logistics route">
+						<div class="head">
+							<div>
+								<h2>Logistics route</h2>
+								<p class="muted">Click free floor on the map to add stops. The server finds the shortest order with A*.</p>
+							</div>
+							<span class="pillbtn" id="rInfo">0 stops</span>
+						</div>
+						<ol class="stops" id="rList"></ol>
+						<div class="two">
+							<button class="btn solid" id="bRoute" type="button">Optimize route</button>
+							<button class="btn ghost" id="bRouteClear" type="button">Clear stops</button>
+						</div>
+						<p class="muted" id="rMsg">No route yet.</p>
+					</section>
+
+					<!-- replay -->
+					<section class="card replay" id="replay-card" aria-label="Replay">
+						<div class="head">
+							<div>
+								<h2>Replay</h2>
+								<p class="muted">Plays back the saved car paths of this mission.</p>
+							</div>
+							<span class="pillbtn" id="rpTime">00:00 / 00:00</span>
+						</div>
+						<input type="range" id="rpBar" min="0" max="1000" value="0" aria-label="Replay position" />
+						<div class="two">
+							<button class="btn solid" id="bReplay" type="button">Replay</button>
+							<label class="spd">
+								Speed
+								<select id="rpSpeed">
+									<option value="1">1x</option>
+									<option value="2" selected>2x</option>
+									<option value="5">5x</option>
+									<option value="10">10x</option>
+								</select>
+							</label>
+						</div>
+					</section>
+				</main>
+			</div>
+		</div>
+		<script src="js/app.js"></script>
+	</body>
+</html>

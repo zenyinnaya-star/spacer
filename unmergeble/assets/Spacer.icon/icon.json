@@ -1,0 +1,33 @@
+{
+	"fill": {
+		"solid": "display-p3:0.19604,0.19604,0.19604,1.00000"
+	},
+	"groups": [
+		{
+			"layers": [
+				{
+					"blend-mode": "darken",
+					"fill": "none",
+					"image-name": "Spacer.png",
+					"name": "Spacer",
+					"position": {
+						"scale": 1,
+						"translation-in-points": [0, 0]
+					}
+				}
+			],
+			"shadow": {
+				"kind": "neutral",
+				"opacity": 0.5
+			},
+			"translucency": {
+				"enabled": true,
+				"value": 0.3
+			}
+		}
+	],
+	"supported-platforms": {
+		"circles": ["watchOS"],
+		"squares": "shared"
+	}
+}
