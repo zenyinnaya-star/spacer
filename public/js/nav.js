@@ -55,16 +55,7 @@
 			if (b) { b.classList.add("tn-btn"); end.appendChild(b); }
 		});
 		var me = bar.querySelector(".me");
-		var cta = bar.querySelector(".btn");
-		if (cta) { cta.classList.add("tn-cta"); end.appendChild(cta); }
 		bar.parentNode.removeChild(bar);
-	}
-	if (path !== "lab.html" && !end.querySelector(".tn-cta")) {
-		var c = document.createElement("a");
-		c.className = "btn solid slim tn-cta";
-		c.href = "lab.html";
-		c.textContent = "Open the Lab";
-		end.insertBefore(c, end.firstChild);
 	}
 	if (rail) rail.parentNode.removeChild(rail);
 
