@@ -1,0 +1,45 @@
+/* Ask AI dock (Lab and Dashboard). Same look as the Designer chat. */
+.ad-fab { position: fixed; right: 20px; bottom: 20px; z-index: 900; min-height: 48px; padding: 0 22px; border: 1px solid var(--dark, #191a23); border-radius: 999px; background: var(--dark, #191a23); color: #fff; font: 700 15px/1 "Space Grotesk", system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 0 var(--blue, #2563eb); }
+.ad-fab:hover { background: var(--blue, #2563eb); box-shadow: 0 4px 0 var(--dark, #191a23); }
+.ad-fab:focus-visible, .ad-panel button:focus-visible, .ad-panel input:focus-visible, .ad-panel select:focus-visible, .ad-panel summary:focus-visible { outline: 3px solid var(--blue, #2563eb); outline-offset: 2px; }
+.ad-panel { position: fixed; right: 20px; bottom: 20px; z-index: 901; width: min(420px, calc(100vw - 32px)); height: min(640px, calc(100vh - 40px)); display: flex; flex-direction: column; gap: 10px; padding: 16px; background: #f3f3f3; color: var(--dark, #191a23); border: 1px solid var(--dark, #191a23); border-radius: 28px; box-shadow: 0 6px 0 var(--dark, #191a23); font-family: "Space Grotesk", system-ui, sans-serif; }
+.ad-panel[hidden], .ad-fab[hidden], .ad-pane[hidden] { display: none; }
+.ad-panel * { box-sizing: border-box; font-family: inherit; }
+.ad-head { display: flex; justify-content: space-between; align-items: center; }
+.ad-head h2 { margin: 0; font-size: 22px; font-weight: 500; }
+.ad-x, .ad-btns button, .ad-srv-h button { min-height: 36px; padding: 0 14px; border: 1px solid var(--dark, #191a23); border-radius: 999px; background: #fff; color: var(--dark, #191a23); font-weight: 600; cursor: pointer; }
+.ad-dark { min-height: 44px; padding: 0 20px; border: 1px solid var(--dark, #191a23); border-radius: 999px; background: var(--dark, #191a23); color: #fff; font-weight: 700; cursor: pointer; }
+.ad-dark:hover { background: var(--blue, #2563eb); }
+.ad-tabs { display: flex; gap: 6px; }
+.ad-tabs button { flex: 1; min-height: 40px; border: 1px solid var(--dark, #191a23); border-radius: 999px; background: #fff; font-weight: 700; cursor: pointer; color: var(--dark, #191a23); }
+.ad-tabs button[aria-selected="true"] { background: var(--dark, #191a23); color: #fff; }
+.ad-n { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--blue, #2563eb); color: #fff; font-size: 12px; }
+.ad-pane { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1; overflow: hidden; }
+.ad-pane:nth-of-type(2) { overflow: auto; }
+.ad-conn { background: #fff; border: 1px solid var(--dark, #191a23); border-radius: 16px; padding: 4px 14px; overflow: auto; max-height: 62%; }
+.ad-conn > summary, .ad-more > summary { cursor: pointer; font-weight: 700; min-height: 40px; display: flex; align-items: center; gap: 8px; }
+.ad-more > summary { font-weight: 500; font-size: 14px; }
+.ad-panel label { display: block; font-size: 14px; font-weight: 600; margin: 8px 0 4px; }
+.ad-panel input[type="text"], .ad-panel input[type="password"], .ad-panel select { width: 100%; min-height: 44px; border: 1px solid var(--dark, #191a23); border-radius: 999px; padding: 0 16px; background: #fff; color: var(--dark, #191a23); font-size: 15px; }
+.ad-note { font-size: 13px; color: #45464f; margin: 8px 0; }
+.ad-btns { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 0; }
+.ad-btns .ad-dark { min-height: 36px; }
+.ad-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 3px 10px; border: 1px solid var(--dark, #191a23); border-radius: 999px; background: #fff; white-space: nowrap; }
+.ad-badge i { width: 10px; height: 10px; border-radius: 50%; background: #d97757; display: inline-block; }
+.ad-model { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--dark, #191a23); border-radius: 999px; padding: 4px 6px 4px 12px; }
+.ad-model[hidden] { display: none; }
+.ad-model select { border: 0; background: transparent; min-height: 36px; font-weight: 600; padding: 0 8px; }
+.ad-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.ad-log { flex: 1; min-height: 120px; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px; }
+.ad-m { max-width: 88%; padding: 10px 14px; border: 1px solid var(--dark, #191a23); border-radius: 18px; background: #fff; font-size: 14px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ad-m.me { align-self: flex-end; background: var(--blue, #2563eb); color: #fff; border-color: var(--blue, #2563eb); }
+.ad-m.err { background: #fff1f0; border-color: #b42318; color: #7a1a12; }
+.ad-form { display: flex; gap: 8px; }
+.ad-form input { flex: 1; }
+.ad-check { display: flex; gap: 8px; align-items: center; }
+.ad-srv { border: 1px solid var(--dark, #191a23); border-radius: 18px; background: #fff; padding: 10px 14px; margin-top: 10px; }
+.ad-srv-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ad-tool { display: flex; gap: 8px; align-items: center; font-weight: 400; min-height: 28px; }
+@media (max-width: 600px) { .ad-panel { right: 8px; left: 8px; bottom: 8px; width: auto; height: min(78vh, 640px); } .ad-fab { right: 12px; bottom: 12px; } }
+@media (prefers-reduced-motion: no-preference) { .ad-panel:not([hidden]) { animation: adIn .18s ease-out; } @keyframes adIn { from { transform: translateY(12px); opacity: 0; } } }
+.ad-n[hidden] { display: none; }

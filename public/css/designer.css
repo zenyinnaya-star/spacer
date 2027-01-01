@@ -135,3 +135,4 @@ details.sec > summary:hover { color: var(--dz-blue); }
 .dc-srv-h button { border: 1px solid var(--dz-dark); border-radius: 999px; background: #fff; min-height: 32px; padding: 0 12px; cursor: pointer; }
 .dc-tool { display: flex; gap: 8px; align-items: center; font-size: 14px; min-height: 28px; }
 .dc-ask { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.dc-n[hidden] { display: none; }

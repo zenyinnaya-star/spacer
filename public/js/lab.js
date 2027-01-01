@@ -1171,5 +1171,6 @@ function frame(now){
   stepPatrol(dt);updWalls(dt);extrasFrame(dt);sync(dt);placeCamera(dt);vrAudio(dt);
   uiT+=dt;if(uiT>0.25){uiT=0;ui();el('tele').textContent=teleText()}
   renderer.render(scene,camera);}
+window.LabAI={context:aiContext,run:runCommand};
 refresh();ui();el('tele').textContent=teleText();renderer.setAnimationLoop(frame);
 })();
