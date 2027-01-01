@@ -16,15 +16,39 @@
 	<body>
 		<div class="app">
 			<main class="pv">
-				<!-- hero -->
-				<section class="pv-hero" id="top">
-					<div class="pv-hero-copy">
-						<h1>Mapping buildings without a single camera</h1>
-						<p>Spacer turns distance readings from small robots and drones into a live floor plan, a 3D walk-through and delivery routes. Everything in the Lab is simulated until the real hardware is back.</p>
-						<p class="pv-btns"><a class="btn solid" href="start.html">Start here</a> <a class="btn" href="lab.html">Open the Lab</a></p>
-					</div>
-					<img class="pv-hero-art" src="assets/art/pv-hero.svg" alt="Two cars mapping a floor plan" width="620" height="460" />
-				</section>
+				<!-- hero: the original scroll film -->
+<section class="film" id="top" aria-label="Spacer introduction">
+						<div class="film-stick">
+							<div class="stage">
+								<video muted playsinline preload="auto" aria-hidden="true">
+									<source src="assets/scan.mp4" type="video/mp4" />
+									<source src="https://d8j0ntlcm91z4.cloudfront.net/user_3IsYXWzYUFU3QK4KqwKxUFg4dUU/hf_20261026_211917_edbd46cf-60a2-4462-8868-ef2ff30e6186.mp4" type="video/mp4" />
+								</video>
+								<div class="shade"></div>
+								<img class="hero-art" src="assets/art/hero-plan.svg" alt="" width="640" height="460" />
+								<div class="film-bar"><i></i></div>
+								<div class="copy">
+									<p class="eyebrow h-line">Indoor maps for any building &middot; Demo December 15</p>
+									<h1>
+										<span class="h-line">Any robot.</span>
+										<span class="h-line acc">No cameras.</span>
+										<span class="h-line">One live floor plan.</span>
+									</h1>
+									<p class="lede h-line">Robots and drones map an indoor space from distance readings, and Spacer turns them into a live floor plan, a 3D walk-through and a delivery route. Everything on the Lab page is simulated until real hardware is back.</p>
+									<div class="cta h-line">
+										<a class="btn solid" href="start.html">Start here</a>
+										<a class="btn ghost" href="lab.html">Open the Lab</a>
+										<a class="btn ghost" href="dashboard.html">Live dashboard</a>
+										<a class="btn ghost" href="#problem">Keep scrolling</a>
+									</div>
+								</div>
+								<p class="cap" data-from="0.30" data-to="0.54">Both cars leave the same point.</p>
+								<p class="cap" data-from="0.54" data-to="0.78">Each scan becomes a wall.</p>
+								<p class="cap" data-from="0.78" data-to="1.02">One floor plan, built live.</p>
+								<p class="hint">Scroll</p>
+							</div>
+						</div>
+					</section>
 
 				<ul class="pv-logos" aria-label="Built with">
 					<li>Raspberry Pi</li><li>Node.js</li><li>SQLite</li><li>WebSocket</li><li>HC-SR04</li><li>Wi-Fi</li>
@@ -120,6 +144,9 @@
 				<p>Demo day December 15 &middot; Daniil Sakov &middot; Zabdiel Maduakolam &middot; Olanrewaju Ajayi</p>
 			</footer>
 		</div>
+		<script src="js/hero.js"></script>
+		<script src="js/site.js"></script>
+		<script src="js/motion.js"></script>
 		<script src="js/nav.js"></script>
 	</body>
 </html>
