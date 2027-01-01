@@ -2,6 +2,89 @@
 
 **Live site: https://spacer-2uwp.onrender.com**
 
+Spacer maps the inside of a building with cheap hardware, shows the map live, and lets you design and test a space before anyone walks into it. Cars, a drone or just a phone can be the mapper. You can work by hand (Manual) or tell an AI what you want (AI).
+
+## The problem
+
+Most buildings have no usable map. Old floor plans are wrong or missing, and a proper LiDAR scan needs expensive gear and a trained operator. Without a map you cannot plan a route, place shelves, check that a bed fits through a door, or send a robot anywhere safely.
+
+Spacer solves that in three steps:
+
+1. **Map it.** Two small cars (Raspberry Pi, ultrasonic sensor) explore a floor and share one map. A drone adds heights. If you have no cars or no drone, walk the room with a phone: it counts steps and reads the compass. A phone with LiDAR gives better depth, but it is a bonus, not a requirement.
+2. **See it.** The Dashboard draws the map live as the cars build it, with Start, Pause, Stop and a safety stop if a car goes quiet.
+3. **Use it.** The Lab (a simulated warehouse) and the Designer (build a room, place props, run the cars through it) let you plan routes, test layouts and try what-ifs before real hardware is involved.
+
+## How it fits together
+
+![Spacer architecture: cars, drone and phone send readings over Wi-Fi to one Node server, which builds the map, stores it in SQLite and pushes it to the browser pages](docs/architecture.svg)
+
+Everything is on one Wi-Fi network. Cars, the drone and the phone post readings to the Node server. The server builds the 5 cm map, plans where each car goes next, stores every reading in SQLite, and pushes updates to the browser over a WebSocket. The browser only draws.
+
+## What is in it
+
+Each page has two modes, switched with the Manual / AI bar: **Manual** is buttons and panels, **AI** docks a chat next to the 3D map.
+
+### Lab: simulated warehouse
+
+Two cars and a drone map a warehouse in the browser, no hardware needed. Views: flat, 2.5D, 3D and a first-person tour. Also routes, what-if shelves and a savings estimate.
+
+| Manual | AI |
+| --- | --- |
+| ![Lab, manual mode](docs/screenshots/lab-manual.png) | ![Lab, AI mode](docs/screenshots/lab-ai.png) |
+
+In AI mode you type things like "put a shelf at 5,3, then take me to the cold room". The AI can only use the Lab's own commands, and each one is checked before it runs.
+
+### Dashboard: the live map
+
+The real server's map, the cars' positions and paths, battery, events, and Start / Pause / Stop / Reset. "Connect devices" gives copy-paste lines to put a real car or drone on the same Wi-Fi, and a red Stop All Cars button. "Open map in Lab" sends the live map to the Lab as map D.
+
+| Manual | AI |
+| --- | --- |
+| ![Dashboard, manual mode](docs/screenshots/dashboard-manual.png) | ![Dashboard, AI mode](docs/screenshots/dashboard-ai.png) |
+
+![Dashboard, Connect devices](docs/screenshots/dashboard-connect-devices.png)
+
+The Dashboard AI answers questions about the live map and cars and can write Python car scripts in a code block for you to copy. It cannot send anything to the cars itself.
+
+### Designer: build a room, then map it
+
+Pick a starter (empty room, studio flat, two-bedroom home, office) or a real mapped floor, place props, then run the simulated cars through it to check they can map it. Scenes save as `spacer-scene` JSON.
+
+| Manual | AI |
+| --- | --- |
+| ![Designer, manual mode](docs/screenshots/designer-manual.png) | ![Designer, AI mode](docs/screenshots/designer-ai.png) |
+
+In AI mode you say "start from the office and put four desks in a row" and the AI places the props.
+
+### Using your own AI
+
+Bring your own key for Claude, OpenAI, Mistral, Groq, OpenRouter or any OpenAI-style address. Press Connect to list the models on your account, then pick one. The key stays in your browser tab, is never saved, is never sent to Spacer's server and is cleared when you close the tab. The Connections tab lets the chat use tools from an MCP server you add (https only; it asks before each external tool runs).
+
+### Command line
+
+Build and map a room from a terminal. See [Command line](#command-line) below.
+
+## Tech stack
+
+| Part | What it uses | How it works |
+| --- | --- | --- |
+| Server | Node.js 22.13+, `ws`, built-in `node:sqlite` | One process: HTTP API, WebSocket push, static pages. `server/mapper.js` turns readings into a 5 cm grid, `server/nav.js` picks frontiers and plans paths (A\*, 2-opt for stop order). Only dependency is `ws`. |
+| Database | SQLite | Every reading, mission and path is stored, so a mission can be replayed and exported as CSV or JSON. |
+| Cars | Raspberry Pi, Python (standard library plus `gpiod`), HC-SR04 ultrasonic on an SG90 servo, 2x 28BYJ-48 steppers | Sweeps the sensor, counts steps for position, posts to `/api/readings`, and stops on any reply other than `go` or when the server is unreachable. |
+| Drone | Node or Python adapters | Posts height readings to `/api/drone/telemetry`. SDK readings are trusted more than video estimates. |
+| Phone | Browser page (`phone.html`) | Counts steps and reads the compass, posts an estimated walk. Drifts, so it is marked as an estimate. |
+| Dashboard | Plain HTML, CSS and JavaScript | Draws what the server pushes over the WebSocket. |
+| Lab and Designer | Three.js, plain JavaScript | 3D scene in the browser. The car engine (`public/js/carcore.js`) is shared by the Designer and the command line. |
+| AI | Browser `fetch` straight to your provider | Only a fixed set of tool calls can run, with clamped values. No key is stored or proxied. |
+| MCP | `public/js/mcp.js` (browser client) and `tools/mcp_stdio.js` (server) | Lets an AI read Spacer's state and use its tools. |
+| Command line | `tools/spacer.js` | Headless version of the Designer and simulator. |
+| Tests | `npm test` | Chain of `server/test_*.js` checks. |
+
+## Illustrations
+
+The site's drawings are hand-made SVGs in `public/assets/art/`: the cars (`car-r1.svg`, `car-r2.svg`), the drone (`pv-drone.svg`), the room plan (`pv-plan.svg`), the route (`pv-route.svg`), the sonar beam (`sonar.svg`), the safety shield (`pv-shield.svg`), the Lab (`pv-lab.svg`) and the hero scenes. The logos of AI providers are not drawn; if you want them in the provider badge, add the official files to `public/assets/logos/` (see the README there).
+
+
 Two cars (Raspberry Pi, Wi-Fi, ultrasonic sensors) post readings to a Node server. The server builds the map, stores everything in SQLite and pushes it to the dashboard. The browser only draws. How to run:
 
 ```bash
