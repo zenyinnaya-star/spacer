@@ -7,7 +7,8 @@
 		["index.html", "Home"],
 		["start.html", "Start"],
 		["lab.html", "Lab"],
-		["dashboard.html", "Dashboard"]
+		["dashboard.html", "Dashboard"],
+		["designer.html", "Designer"]
 	];
 	var FOR = [
 		["for-architect.html", "Architects", "Turn a floor plan into a walkable 3D space"],
