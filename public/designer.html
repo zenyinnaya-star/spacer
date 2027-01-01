@@ -40,7 +40,7 @@ details.sec{border-top:1px solid #e6eaf1;padding:6px 0}details.sec>summary{curso
 <details class="dc-conn"><summary>Connect your AI</summary>
 <p class="note">Use your own key. It stays in this box, is never saved and never goes through Spacer. It is cleared when you leave the page.</p>
 <label for="dcProv">Type</label><select id="dcProv"><option value="openai">OpenAI style (OpenAI, OpenRouter, local)</option><option value="anthropic">Claude</option></select>
-<label for="dcModel">Model</label><input id="dcModel" type="text" autocomplete="off" placeholder="model name" />
+<label for="dcModel">Model</label><input id="dcModel" type="text" list="dcModels" autocomplete="off" placeholder="e.g. claude-opus-5-6 (or just: opus)" /><datalist id="dcModels"><option value="claude-opus-5-6"></option><option value="claude-sonnet-5-6"></option><option value="claude-sonnet-5-5"></option><option value="claude-haiku-5-5"></option><option value="gpt-4o-mini"></option></datalist>
 <label for="dcKey">Key</label><input id="dcKey" type="password" autocomplete="off" spellcheck="false" placeholder="paste your key" />
 <details class="dc-more"><summary>Different address (only for local or other services)</summary><label for="dcBase">Address</label><input id="dcBase" type="text" name="dc-address-x" autocomplete="off" placeholder="Leave empty. OpenAI and Claude addresses are built in." /></details>
 <button type="button" id="dcForget">Clear key and chat</button>

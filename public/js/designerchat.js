@@ -48,21 +48,22 @@
 		var typed = $("dcBase").value.trim(), b = base(typed || DEF[provider]);
 		if (!b) return Promise.resolve({ error: typed ? "The Address box holds something that is not a web address. Open \u201cDifferent address\u201d and clear it. You do not need one for OpenAI or Claude." : "Could not build the provider address." });
 		if (!model) return Promise.resolve({ error: "Open Connect and enter a model name." });
+		var ALIAS = { opus: "claude-opus-5-6", sonnet: "claude-sonnet-5-6", haiku: "claude-haiku-5-5", fable: "claude-fable-5-2" }; if (provider === "anthropic" && ALIAS[model.toLowerCase()]) model = ALIAS[model.toLowerCase()];
 		if (!key && !/^http:/.test(b)) return Promise.resolve({ error: "Open Connect and paste your key. It is not saved." });
 		var msgs = history.slice(-6).concat([{ role: "user", content: text }]), url, headers = { "content-type": "application/json" }, body;
 		if (provider === "anthropic") {
 			url = b + "/v1/messages"; headers["x-api-key"] = key; headers["anthropic-version"] = "2023-06-01"; headers["anthropic-dangerous-direct-browser-access"] = "true";
-			body = { model: model, max_tokens: 700, temperature: 0, system: system(), messages: msgs, tools: TOOLS.map(function (t) { return { name: t.name, description: t.description, input_schema: t.params }; }) };
+			body = { model: model, max_tokens: 700, system: system(), messages: msgs, tools: TOOLS.map(function (t) { return { name: t.name, description: t.description, input_schema: t.params }; }) };
 		} else {
 			url = b + "/chat/completions"; if (key) headers.authorization = "Bearer " + key;
-			body = { model: model, temperature: 0, messages: [{ role: "system", content: system() }].concat(msgs), tools: TOOLS.map(function (t) { return { type: "function", function: { name: t.name, description: t.description, parameters: t.params } }; }) };
+			body = { model: model, messages: [{ role: "system", content: system() }].concat(msgs), tools: TOOLS.map(function (t) { return { type: "function", function: { name: t.name, description: t.description, parameters: t.params } }; }) };
 		}
 		var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 40000);
 		return fetch(url, { method: "POST", headers: headers, body: JSON.stringify(body), signal: ctl.signal, credentials: "omit", referrerPolicy: "no-referrer" }).then(function (r) {
 			clearTimeout(timer);
 			if (r.status === 401 || r.status === 403) return { error: "The provider did not accept the key (" + r.status + ")." };
 			if (r.status === 429) return { error: "Too many requests or out of credit (429)." };
-			if (!r.ok) return { error: "The provider answered with an error (" + r.status + ")." };
+			if (!r.ok) return r.text().then(function (t) { var m = ""; try { var j = JSON.parse(t); m = (j.error && (j.error.message || j.error)) || j.message || ""; } catch (e) {} m = String(m).replace(/(sk|key)[-_a-z0-9]{12,}/gi, "[hidden]").slice(0, 220); return { error: "The provider answered with an error (" + r.status + ")." + (m ? " It says: " + m : "") }; }, function () { return { error: "The provider answered with an error (" + r.status + ")." }; });
 			return r.json().then(function (d) {
 				var calls = [], say = "";
 				if (provider === "anthropic") (d.content || []).forEach(function (k) { if (k.type === "tool_use") calls.push({ name: k.name, args: k.input }); else if (k.type === "text") say += k.text; });
