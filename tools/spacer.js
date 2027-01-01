@@ -54,7 +54,7 @@ function simulate(segs, items, maxSeconds) {
 }
 
 /* ---- AI: your own key, read from the environment. Never written to disk. ---- */
-const DEF = { openai: "https://api.openai.com/v1", anthropic: "https://api.anthropic.com", moonshot: "https://api.moonshot.ai/v1", deepseek: "https://api.deepseek.com", google: "https://generativelanguage.googleapis.com/v1beta/openai", xai: "https://api.x.ai/v1", mistral: "https://api.mistral.ai/v1", groq: "https://api.groq.com/openai/v1", openrouter: "https://openrouter.ai/api/v1" };
+const DEF = { openai: "https://api.openai.com/v1", anthropic: "https://api.anthropic.com", mistral: "https://api.mistral.ai/v1", groq: "https://api.groq.com/openai/v1", openrouter: "https://openrouter.ai/api/v1" };
 const TOOLS = [
 	{ name: "add_prop", description: "Place props. x and z are metres from the room's top-left corner.", params: { type: "object", properties: { name: { type: "string" }, x: { type: "number" }, z: { type: "number" }, turn: { type: "number" }, count: { type: "number" }, spacing: { type: "number" } }, required: ["name", "x", "z"] } },
 	{ name: "remove_props", description: "Remove every prop of one kind.", params: { type: "object", properties: { name: { type: "string" } }, required: ["name"] } },

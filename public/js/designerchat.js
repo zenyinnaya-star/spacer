@@ -3,9 +3,9 @@
 (function () {
 	"use strict";
 	var $ = function (id) { return document.getElementById(id); };
-	var DEF = { openai: "https://api.openai.com/v1", anthropic: "https://api.anthropic.com", moonshot: "https://api.moonshot.ai/v1", deepseek: "https://api.deepseek.com", google: "https://generativelanguage.googleapis.com/v1beta/openai", xai: "https://api.x.ai/v1", mistral: "https://api.mistral.ai/v1", groq: "https://api.groq.com/openai/v1", openrouter: "https://openrouter.ai/api/v1", custom: "" };
-	var LABEL = { anthropic: "Claude", openai: "OpenAI", moonshot: "Kimi", deepseek: "DeepSeek", google: "Gemini", xai: "Grok", mistral: "Mistral", groq: "Groq", openrouter: "OpenRouter", custom: "Custom" };
-	var COLOR = { anthropic: "#d97757", openai: "#10a37f", moonshot: "#1783ff", deepseek: "#4d6bfe", google: "#8e75ff", xai: "#111111", mistral: "#fa520f", groq: "#f55036", openrouter: "#6467f2", custom: "#888888" };
+	var DEF = { openai: "https://api.openai.com/v1", anthropic: "https://api.anthropic.com", mistral: "https://api.mistral.ai/v1", groq: "https://api.groq.com/openai/v1", openrouter: "https://openrouter.ai/api/v1", custom: "" };
+	var LABEL = { anthropic: "Claude", openai: "OpenAI", mistral: "Mistral", groq: "Groq", openrouter: "OpenRouter", custom: "Custom" };
+	var COLOR = { anthropic: "#d97757", openai: "#10a37f", mistral: "#fa520f", groq: "#f55036", openrouter: "#6467f2", custom: "#888888" };
 	function pid() { var v = $("dcProv").value; return DEF.hasOwnProperty(v) ? v : "openai"; }
 	var TOOLS = [
 		{ name: "add_prop", description: "Place one or more props in the room. x and z are metres from the room's top-left corner.", params: { type: "object", properties: { name: { type: "string" }, x: { type: "number" }, z: { type: "number" }, turn: { type: "number", description: "degrees" }, count: { type: "integer", description: "how many in a row, default 1" }, spacing: { type: "number", description: "metres between copies, default 1.5" } }, required: ["name", "x", "z"] } },
@@ -129,7 +129,8 @@
 		});
 	};
 	$("dcModel").onchange = function () { try { localStorage.setItem("spacer.dc.model." + $("dcProv").value, $("dcModel").value); } catch (e) {} bubble("ai", "Switched to " + $("dcModel").value + "."); };
-	function badge() { var v = pid(); [$("dcBadge"), $("dcBadge2")].forEach(function (e) { if (!e) return; e.dataset.p = v; e.querySelector("b").textContent = LABEL[v]; e.querySelector("i").style.background = COLOR[v]; }); }
+	function logo(e, v) { var img = e.querySelector("img"), dot = e.querySelector("i"); if (!img) { img = document.createElement("img"); img.alt = ""; img.width = img.height = 14; img.hidden = true; e.insertBefore(img, e.firstChild); } img.onload = function () { img.hidden = false; dot.hidden = true; }; img.onerror = function () { img.hidden = true; dot.hidden = false; }; img.hidden = true; dot.hidden = false; img.src = "assets/logos/" + v + ".svg"; }
+	function badge() { var v = pid(); [$("dcBadge"), $("dcBadge2")].forEach(function (e) { if (!e) return; e.dataset.p = v; e.querySelector("b").textContent = LABEL[v]; e.querySelector("i").style.background = COLOR[v]; logo(e, v); }); }
 	badge();
 	$("dcProv").addEventListener("change", function () { badge(); $("dcModel").innerHTML = ""; $("dcModelRow").hidden = true; $("dcStat").textContent = ""; });
 	$("dcForget").onclick = function () { $("dcKey").value = ""; history = []; $("dcLog").textContent = ""; $("dcModel").innerHTML = ""; $("dcModelRow").hidden = true; $("dcStat").textContent = ""; };
@@ -172,4 +173,5 @@
 		};
 		var f0 = $("dcForget").onclick; $("dcForget").onclick = function () { f0(); M.wipe(); $("mcpTok").value = ""; $("mcpStat").textContent = ""; draw(); };
 	})();
+	(function () { var b = document.getElementById("cliCopy"); if (!b) return; b.onclick = function () { var t = document.getElementById("cliCmd").textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = "Copied"; }, function () { b.textContent = "Select it and copy"; }); setTimeout(function () { b.textContent = "Copy command"; }, 1800); }; })();
 })();

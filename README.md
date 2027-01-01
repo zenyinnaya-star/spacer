@@ -98,10 +98,11 @@ The Lab Phone walk card shows a QR code for the phone page using the laptop netw
 Build and map a room without opening the website:
 
 ```
-git clone https://github.com/zenyinnaya-star/spacer && cd spacer
-node tools/spacer.js new office room.json
-node tools/spacer.js add room.json bed_single 3 2 0 2 1.5
-node tools/spacer.js map room.json        # two simulated cars map it, prints the map
+npx github:zenyinnaya-star/spacer new office room.json
+npx github:zenyinnaya-star/spacer add room.json bed_single 3 2 0 2 1.5
+npx github:zenyinnaya-star/spacer map room.json      # two simulated cars map it, prints the map
 ```
+
+Or install it once: `npm i -g github:zenyinnaya-star/spacer`, then use `spacer new office room.json`. (`node tools/spacer.js ...` also works from a clone.)
 
 `room.json` opens in the Designer (File, Open scene). `node tools/spacer.js help` lists everything, including `ask` (an AI edits the room with your own key from `SPACER_PROVIDER`, `SPACER_KEY`, `SPACER_MODEL`; never saved) and `live state|map|check` for the real cars.

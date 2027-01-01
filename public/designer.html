@@ -50,7 +50,7 @@ details.sec{border-top:1px solid #e6eaf1;padding:6px 0}details.sec>summary{curso
 <div id="paneChat" class="dc-pane" role="tabpanel" aria-labelledby="tabChat">
 <details class="dc-conn"><summary>Connect your AI <span class="dc-badge" id="dcBadge2" data-p="openai"><i></i><b>Claude</b></span></summary>
 <p class="note">Use your own key. It stays in this box, is never saved and never goes through Spacer. It is cleared when you leave the page.</p>
-<label for="dcProv">Type</label><select id="dcProv"><option value="anthropic">Claude (Anthropic)</option><option value="openai">OpenAI (ChatGPT)</option><option value="moonshot">Kimi (Moonshot)</option><option value="deepseek">DeepSeek</option><option value="google">Gemini (Google)</option><option value="xai">Grok (xAI)</option><option value="mistral">Mistral</option><option value="groq">Groq</option><option value="openrouter">OpenRouter (many models)</option><option value="custom">Other OpenAI style or local</option></select>
+<label for="dcProv">Type</label><select id="dcProv"><option value="anthropic">Claude (Anthropic)</option><option value="openai">OpenAI (ChatGPT)</option><option value="mistral">Mistral</option><option value="groq">Groq</option><option value="openrouter">OpenRouter (many models)</option><option value="custom">Other OpenAI style or local</option></select>
 
 <label for="dcKey">Key</label><input id="dcKey" type="password" autocomplete="off" spellcheck="false" placeholder="paste your key" />
 <details class="dc-more"><summary>Different address (only for local or other services)</summary><label for="dcBase">Address</label><input id="dcBase" type="text" name="dc-address-x" autocomplete="off" placeholder="Leave empty. The address for each provider is built in." /></details>
@@ -164,6 +164,11 @@ details.sec{border-top:1px solid #e6eaf1;padding:6px 0}details.sec>summary{curso
 <h3>A starter template</h3>
 <div id="tpls" class="row"></div>
 <p id="stMsg" class="note"></p>
+<details class="dc-more"><summary>Prefer the terminal?</summary>
+<p class="note">Copy this into your terminal (needs Node 22). It builds the room and maps it with the simulated cars, then you can open <code>room.json</code> here with File, Open scene.</p>
+<pre class="dz-cmd" id="cliCmd">npx github:zenyinnaya-star/spacer new office room.json &amp;&amp; npx github:zenyinnaya-star/spacer map room.json</pre>
+<button type="button" id="cliCopy">Copy command</button>
+</details>
 <div class="row"><button id="stClose">Cancel</button></div>
 </div></div>
 <script src="js/vendor/three.min.js"></script>

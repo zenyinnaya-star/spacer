@@ -2,10 +2,10 @@
  * Your key lives only in its box in memory. It is never saved and never goes through Spacer: the browser talks straight to the provider. */
 (function () {
 	"use strict";
-	var DEF = { anthropic: "https://api.anthropic.com", openai: "https://api.openai.com/v1", moonshot: "https://api.moonshot.ai/v1", deepseek: "https://api.deepseek.com", google: "https://generativelanguage.googleapis.com/v1beta/openai", xai: "https://api.x.ai/v1", mistral: "https://api.mistral.ai/v1", groq: "https://api.groq.com/openai/v1", openrouter: "https://openrouter.ai/api/v1", custom: "" };
-	var NAME = { anthropic: "Claude (Anthropic)", openai: "OpenAI (ChatGPT)", moonshot: "Kimi (Moonshot)", deepseek: "DeepSeek", google: "Gemini (Google)", xai: "Grok (xAI)", mistral: "Mistral", groq: "Groq", openrouter: "OpenRouter (many models)", custom: "Other OpenAI style or local" };
-	var SHORT = { anthropic: "Claude", openai: "OpenAI", moonshot: "Kimi", deepseek: "DeepSeek", google: "Gemini", xai: "Grok", mistral: "Mistral", groq: "Groq", openrouter: "OpenRouter", custom: "Custom" };
-	var COLOR = { anthropic: "#d97757", openai: "#10a37f", moonshot: "#1783ff", deepseek: "#4d6bfe", google: "#8e75ff", xai: "#111111", mistral: "#fa520f", groq: "#f55036", openrouter: "#6467f2", custom: "#888888" };
+	var DEF = { anthropic: "https://api.anthropic.com", openai: "https://api.openai.com/v1", mistral: "https://api.mistral.ai/v1", groq: "https://api.groq.com/openai/v1", openrouter: "https://openrouter.ai/api/v1", custom: "" };
+	var NAME = { anthropic: "Claude (Anthropic)", openai: "OpenAI (ChatGPT)", mistral: "Mistral", groq: "Groq", openrouter: "OpenRouter (many models)", custom: "Other OpenAI style or local" };
+	var SHORT = { anthropic: "Claude", openai: "OpenAI", mistral: "Mistral", groq: "Groq", openrouter: "OpenRouter", custom: "Custom" };
+	var COLOR = { anthropic: "#d97757", openai: "#10a37f", mistral: "#fa520f", groq: "#f55036", openrouter: "#6467f2", custom: "#888888" };
 	function base(b) { var u; try { u = new URL(b); } catch (e) { return null; } var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname); if (u.protocol !== "https:" && !(u.protocol === "http:" && local)) return null; if (u.username || u.password) return null; return b.replace(/\/+$/, ""); }
 	function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; }
 	function redact(m) { return String(m).replace(/(sk|key|tok)[-_a-z0-9]{12,}/gi, "[hidden]").slice(0, 220); }
@@ -47,9 +47,20 @@
 
 		/* ---------- behaviour ---------- */
 		function pid() { return DEF.hasOwnProperty(sel.value) ? sel.value : "anthropic"; }
-		function badge() { var v = pid(); [bad, bad2].forEach(function (b) { b.querySelector("b").textContent = SHORT[v]; b.querySelector("i").style.background = COLOR[v]; }); }
+		function logo(e, v) { var img = e.querySelector("img"), dot = e.querySelector("i"); if (!img) { img = document.createElement("img"); img.alt = ""; img.width = img.height = 14; img.hidden = true; e.insertBefore(img, e.firstChild); } img.onload = function () { img.hidden = false; dot.hidden = true; }; img.onerror = function () { img.hidden = true; dot.hidden = false; }; img.hidden = true; dot.hidden = false; img.src = "assets/logos/" + v + ".svg"; }
+		function badge() { var v = pid(); [bad, bad2].forEach(function (b) { b.querySelector("b").textContent = SHORT[v]; b.querySelector("i").style.background = COLOR[v]; logo(b, v); }); }
+		function fill(d, text) {
+			d.textContent = ""; var parts = String(text).split(/```[a-z]*\n?/i);
+			parts.forEach(function (p, i) {
+				if (!p) return;
+				if (i % 2 === 0) { d.appendChild(document.createTextNode(p)); return; }
+				var box = el("div", "ad-code"), pre = el("pre"), code = el("code", "", p.replace(/\n$/, "")), cp = el("button", "", "Copy"); cp.type = "button"; pre.appendChild(code); box.appendChild(pre); box.appendChild(cp);
+				cp.onclick = function () { var t = code.textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { cp.textContent = "Copied"; }, function () { var r = document.createRange(); r.selectNodeContents(code); var sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); cp.textContent = "Selected"; }); setTimeout(function () { cp.textContent = "Copy"; }, 1500); };
+				d.appendChild(box);
+			});
+		}
 		function bubble(cls, t) { var d = el("div", "ad-m " + cls, t); log.appendChild(d); log.scrollTop = 1e9; return d; }
-		function open(on) { panel.hidden = !on; fab.setAttribute("aria-expanded", on ? "true" : "false"); fab.hidden = on; if (on) (key.value || mrow.hidden ? (mrow.hidden ? key : inp) : inp).focus(); else fab.focus(); }
+		function open(on) { panel.hidden = !on; fab.setAttribute("aria-expanded", on ? "true" : "false"); fab.hidden = cfg.fab === false ? true : on; if (on) (key.value || mrow.hidden ? (mrow.hidden ? key : inp) : inp).focus(); else if (cfg.fab !== false) fab.focus(); }
 		fab.onclick = function () { open(true); }; close.onclick = function () { open(false); };
 		panel.addEventListener("keydown", function (e) { if (e.key === "Escape") open(false); });
 		function tab(m) { mcp.hidden = !m; chat.hidden = m; tMcp.setAttribute("aria-selected", m); tChat.setAttribute("aria-selected", !m); }
@@ -119,7 +130,7 @@
 			call(t).then(function (r) {
 				send.disabled = false; if (r.error) { wait.textContent = r.error; wait.classList.add("err"); return; }
 				return Promise.all(r.calls.map(function (c) { return runAny(c.name, c.args); })).then(function (done) {
-					var out = [r.say].concat(done).filter(Boolean).join("\n") || "I could not do that with the tools here."; wait.textContent = out; history.push({ role: "user", content: t }, { role: "assistant", content: out }); log.scrollTop = 1e9;
+					var out = [r.say].concat(done).filter(Boolean).join("\n") || "I could not do that with the tools here."; fill(wait, out); history.push({ role: "user", content: t }, { role: "assistant", content: out }); log.scrollTop = 1e9;
 				});
 			});
 		};
@@ -137,7 +148,11 @@
 			if (!window.SpacerMCP) { mst.textContent = "MCP is not available on this page."; return; } mst.textContent = "Connecting\u2026"; mgo.disabled = true;
 			window.SpacerMCP.connect(murl.value.trim(), mtok.value.trim()).then(function (s) { mst.textContent = "Connected to " + s.name + ". " + s.tools.length + " tools available."; drawMcp(); }, function (e) { mst.textContent = e.message; }).then(function () { mgo.disabled = false; });
 		};
-		return { open: open };
+		function dock(on) {
+			var host = cfg.host && cfg.host(); panel.classList.toggle("ad-docked", !!on && !!host); close.hidden = !!on && !!host;
+			if (on && host) { host.insertBefore(panel, host.firstChild); open(true); } else { document.body.appendChild(panel); open(false); }
+		}
+		return { open: open, dock: dock, panel: panel };
 	}
 	window.AIDock = { init: init };
 })();

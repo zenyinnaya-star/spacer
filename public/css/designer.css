@@ -136,3 +136,8 @@ details.sec > summary:hover { color: var(--dz-blue); }
 .dc-tool { display: flex; gap: 8px; align-items: center; font-size: 14px; min-height: 28px; }
 .dc-ask { display: flex; gap: 8px; align-items: center; font-size: 14px; }
 .dc-n[hidden] { display: none; }
+.dc-badge img, .ad-badge img { width: 14px; height: 14px; object-fit: contain; }
+
+.dc-badge i[hidden], .dc-badge img[hidden] { display: none; }
+
+.dz-cmd { margin: 8px 0; padding: 10px 12px; background: #191a23; color: #fff; border-radius: 12px; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }

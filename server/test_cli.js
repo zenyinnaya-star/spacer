@@ -13,10 +13,10 @@ const cli = require("../tools/spacer.js"), SceneJson = require("../public/js/sce
 	await assert.rejects(cli.main(["new", "castle", f]));
 	await assert.rejects(cli.main(["ask", f, "put a bed"]), /SPACER_KEY/);
 	/* ask with a fake provider: the key must only go to that provider, and tool calls are clamped */
-	process.env.SPACER_KEY = "k-test"; process.env.SPACER_MODEL = "m"; process.env.SPACER_PROVIDER = "moonshot";
+	process.env.SPACER_KEY = "k-test"; process.env.SPACER_MODEL = "m"; process.env.SPACER_PROVIDER = "groq";
 	let seen = null; global.fetch = async (url, o) => { seen = { url, h: o.headers, b: JSON.parse(o.body) }; return { ok: true, json: async () => ({ choices: [{ message: { content: "ok", tool_calls: [{ function: { name: "add_prop", arguments: JSON.stringify({ name: "bed_single", x: 2, z: 2, count: 999 }) } }, { function: { name: "rm_rf", arguments: "{}" } }] } }] }) }; };
 	const out = await cli.main(["ask", f, "a lot of beds"]);
-	assert(/^https:\/\/api\.moonshot\.ai\/v1\/chat\/completions$/.test(seen.url) && seen.h.authorization === "Bearer k-test");
+	assert(/^https:\/\/api\.groq\.com\/openai\/v1\/chat\/completions$/.test(seen.url) && seen.h.authorization === "Bearer k-test");
 	assert(/Placed 20/.test(out) && /Skipped/.test(out) && !/k-test/.test(out) && !fs.readFileSync(f, "utf8").includes("k-test"));
 	assert.strictEqual(Object.keys(seen.b).includes("temperature"), false);
 	console.log("cli checks passed");
