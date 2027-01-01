@@ -92,3 +92,16 @@ In the Lab, Import a floor plan also accepts an ASCII `.dxf` (straight walls). E
 The Lab Phone walk card shows a QR code for the phone page using the laptop network address (`GET /api/addresses`), so scanning it with the phone camera opens the page. The QR library is `public/js/vendor/qrcode.js` (qrcode-generator 1.4.4, MIT).
 
 `walked.html` turns a phone walk plus Wall, Obstacle and Door taps into an estimated room, shown flat, 2.5D and 3D. It is an estimate: compass drift and assumed heights apply. Code: `public/js/space.js`, tests: `server/test_space.js`.
+
+## Command line
+
+Build and map a room without opening the website:
+
+```
+git clone https://github.com/zenyinnaya-star/spacer && cd spacer
+node tools/spacer.js new office room.json
+node tools/spacer.js add room.json bed_single 3 2 0 2 1.5
+node tools/spacer.js map room.json        # two simulated cars map it, prints the map
+```
+
+`room.json` opens in the Designer (File, Open scene). `node tools/spacer.js help` lists everything, including `ask` (an AI edits the room with your own key from `SPACER_PROVIDER`, `SPACER_KEY`, `SPACER_MODEL`; never saved) and `live state|map|check` for the real cars.
