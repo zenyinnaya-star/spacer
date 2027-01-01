@@ -151,3 +151,7 @@ body.pg-out { opacity: 0; transition: opacity .2s ease; }
 .pv-card.blue:hover img, .pv-card.dark:hover img { filter: drop-shadow(0 14px 0 rgba(255,255,255,.9)); }
 @media (hover: none) { .pv-card:hover img { transform: translateY(-50%); filter: none; } }
 @media (prefers-reduced-motion: reduce) { .pv-card:hover img { transform: translateY(-50%); filter: none; } }
+
+.scroll-hint { margin: 14px 0 0; font-size: 14px; font-weight: 500; color: #45464f; display: flex; align-items: center; gap: 8px; }
+.scroll-hint span { display: inline-block; }
+@media (prefers-reduced-motion: no-preference) { .scroll-hint span { animation: hintBob 1.6s ease-in-out infinite; } @keyframes hintBob { 50% { transform: translateY(4px); } } }
