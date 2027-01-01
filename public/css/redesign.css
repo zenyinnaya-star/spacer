@@ -143,3 +143,11 @@ body.pg-in { animation: pgin .45s ease both; }
 @keyframes pgin { from { opacity: 0; } to { opacity: 1; } }
 body.pg-out { opacity: 0; transition: opacity .2s ease; }
 @media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; } .card:hover, .pv-card:hover, .btn:hover { transform: none; } }
+
+/* card art: pops out instead of dropping */
+.pv-card:hover { transform: translateY(-3px); box-shadow: none; }
+.pv-card img { transform: translateY(-50%) scale(1); transform-origin: 70% 50%; transition: transform .35s cubic-bezier(.2,.8,.2,1), filter .35s ease; z-index: 2; }
+.pv-card:hover img, .pv-card:focus-within img { transform: translate(10px, calc(-50% - 14px)) scale(1.22) rotate(-4deg); filter: drop-shadow(0 14px 0 rgba(25,26,35,.9)); }
+.pv-card.blue:hover img, .pv-card.dark:hover img { filter: drop-shadow(0 14px 0 rgba(255,255,255,.9)); }
+@media (hover: none) { .pv-card:hover img { transform: translateY(-50%); filter: none; } }
+@media (prefers-reduced-motion: reduce) { .pv-card:hover img { transform: translateY(-50%); filter: none; } }
