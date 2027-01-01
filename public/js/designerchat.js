@@ -45,8 +45,8 @@
 	function base(b) { var u; try { u = new URL(b); } catch (e) { return null; } var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname); if (u.protocol !== "https:" && !(u.protocol === "http:" && local)) return null; if (u.username || u.password) return null; return b.replace(/\/+$/, ""); }
 	function send(text) {
 		var provider = $("dcProv").value === "anthropic" ? "anthropic" : "openai", model = $("dcModel").value.trim(), key = $("dcKey").value.trim();
-		var b = base(($("dcBase").value.trim()) || DEF[provider]);
-		if (!b) return Promise.resolve({ error: "The address must start with https:// (plain http only for a model on this computer)." });
+		var typed = $("dcBase").value.trim(), b = base(typed || DEF[provider]);
+		if (!b) return Promise.resolve({ error: typed ? "The Address box holds something that is not a web address. Open \u201cDifferent address\u201d and clear it. You do not need one for OpenAI or Claude." : "Could not build the provider address." });
 		if (!model) return Promise.resolve({ error: "Open Connect and enter a model name." });
 		if (!key && !/^http:/.test(b)) return Promise.resolve({ error: "Open Connect and paste your key. It is not saved." });
 		var msgs = history.slice(-6).concat([{ role: "user", content: text }]), url, headers = { "content-type": "application/json" }, body;
