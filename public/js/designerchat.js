@@ -47,9 +47,8 @@
 		var provider = $("dcProv").value === "anthropic" ? "anthropic" : "openai", model = $("dcModel").value.trim(), key = $("dcKey").value.trim();
 		var typed = $("dcBase").value.trim(), b = base(typed || DEF[provider]);
 		if (!b) return Promise.resolve({ error: typed ? "The Address box holds something that is not a web address. Open \u201cDifferent address\u201d and clear it. You do not need one for OpenAI or Claude." : "Could not build the provider address." });
-		if (!model) return Promise.resolve({ error: "Open Connect and enter a model name." });
-		var ALIAS = { opus: "claude-opus-5-6", sonnet: "claude-sonnet-5-6", haiku: "claude-haiku-5-5", fable: "claude-fable-5-2" }; if (provider === "anthropic" && ALIAS[model.toLowerCase()]) model = ALIAS[model.toLowerCase()];
-		if (!key && !/^http:/.test(b)) return Promise.resolve({ error: "Open Connect and paste your key. It is not saved." });
+		if (!model) return Promise.resolve({ error: "Connect first: open Connect your AI, paste your key and press Connect." });
+		if (!key && !/^http:/.test(b)) return Promise.resolve({ error: "Open Connect your AI and paste your key. It is not saved." });
 		var msgs = history.slice(-6).concat([{ role: "user", content: text }]), url, headers = { "content-type": "application/json" }, body;
 		if (provider === "anthropic") {
 			url = b + "/v1/messages"; headers["x-api-key"] = key; headers["anthropic-version"] = "2023-06-01"; headers["anthropic-dangerous-direct-browser-access"] = "true";
@@ -84,8 +83,41 @@
 			wait.textContent = out; history.push({ role: "user", content: t }, { role: "assistant", content: out });
 		});
 	};
-	["dcProv", "dcModel"].forEach(function (id) { try { var v = localStorage.getItem("spacer.dc." + id); if (v) $(id).value = v; } catch (e) {} $(id).onchange = function () { try { localStorage.setItem("spacer.dc." + id, $(id).value); } catch (e) {} }; });
-	$("dcForget").onclick = function () { $("dcKey").value = ""; history = []; $("dcLog").textContent = ""; };
+	["dcProv"].forEach(function (id) { try { var v = localStorage.getItem("spacer.dc." + id); if (v) $(id).value = v; } catch (e) {} $(id).onchange = function () { try { localStorage.setItem("spacer.dc." + id, $(id).value); } catch (e) {} }; });
+	
+	/* Connect: ask the provider which models this key can use, then let the person switch between them. */
+	function listModels() {
+		var provider = $("dcProv").value === "anthropic" ? "anthropic" : "openai", key = $("dcKey").value.trim(), typed = $("dcBase").value.trim(), b = base(typed || DEF[provider]);
+		if (!b) return Promise.resolve({ error: "The Address box holds something that is not a web address. Clear it." });
+		if (!key && !/^http:/.test(b)) return Promise.resolve({ error: "Paste your key first." });
+		var headers = {}, url;
+		if (provider === "anthropic") { url = b + "/v1/models?limit=100"; headers["x-api-key"] = key; headers["anthropic-version"] = "2023-06-01"; headers["anthropic-dangerous-direct-browser-access"] = "true"; }
+		else { url = b + "/models"; if (key) headers.authorization = "Bearer " + key; }
+		return fetch(url, { headers: headers, credentials: "omit", referrerPolicy: "no-referrer" }).then(function (r) {
+			if (r.status === 401 || r.status === 403) return { error: "The provider did not accept the key (" + r.status + ")." };
+			if (!r.ok) return { error: "The provider answered with an error (" + r.status + ")." };
+			return r.json().then(function (d) {
+				var list = (d.data || []).map(function (m) { return { id: m.id, name: m.display_name || m.id }; }).filter(function (m) { return m.id && !/embed|tts|whisper|dall|moderation|image|audio|realtime|transcribe/i.test(m.id); });
+				if (!list.length) return { error: "Connected, but the provider listed no chat models." };
+				return { models: list.slice(0, 100) };
+			}, function () { return { error: "The provider sent something unreadable." }; });
+		}, function () { return { error: "Could not reach the provider." }; });
+	}
+	$("dcConnect").onclick = function () {
+		var st = $("dcStat"); st.textContent = "Connecting\u2026"; $("dcConnect").disabled = true;
+		listModels().then(function (r) {
+			$("dcConnect").disabled = false;
+			if (r.error) { st.textContent = r.error; return; }
+			var sel = $("dcModel"), prev = ""; try { prev = localStorage.getItem("spacer.dc.model." + $("dcProv").value) || ""; } catch (e) {}
+			sel.innerHTML = ""; r.models.forEach(function (m) { var o = document.createElement("option"); o.value = m.id; o.textContent = m.name; sel.appendChild(o); });
+			var pick = r.models.filter(function (m) { return m.id === prev; })[0] || r.models.filter(function (m) { return /sonnet/i.test(m.id); })[0] || r.models[0]; sel.value = pick.id;
+			$("dcModelRow").hidden = false; st.textContent = "Connected. " + r.models.length + " models available. Switch any time from the Model box.";
+			document.querySelector(".dc-conn").open = false; bubble("ai", "Connected. Using " + pick.id + ". You can switch models above.");
+		});
+	};
+	$("dcModel").onchange = function () { try { localStorage.setItem("spacer.dc.model." + $("dcProv").value, $("dcModel").value); } catch (e) {} bubble("ai", "Switched to " + $("dcModel").value + "."); };
+	$("dcProv").addEventListener("change", function () { $("dcModel").innerHTML = ""; $("dcModelRow").hidden = true; $("dcStat").textContent = ""; });
+	$("dcForget").onclick = function () { $("dcKey").value = ""; history = []; $("dcLog").textContent = ""; $("dcModel").innerHTML = ""; $("dcModelRow").hidden = true; $("dcStat").textContent = ""; };
 	window.addEventListener("pagehide", function () { $("dcKey").value = ""; });
 })();
 

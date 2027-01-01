@@ -109,3 +109,10 @@ details.sec > summary:hover { color: var(--dz-blue); }
 .dz-sim-h { display: flex; justify-content: space-between; margin-bottom: 8px; }
 .dz-sim-h span { background: var(--dz-blue); color: #fff; border-radius: 999px; padding: 0 10px; font-weight: 700; }
 #simMap { width: 100%; height: auto; border-radius: 12px; display: block; }
+
+.dc-model { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--dz-dark); border-radius: 999px; padding: 4px 6px 4px 16px; }
+.dc-model label { font-weight: 600; font-size: 13px; }
+.dc-model select { flex: 1; min-width: 0; border: 0; background: transparent; min-height: 36px; font-weight: 600; }
+.dc-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+#dcConnect { background: var(--dz-dark); color: #fff; }
+#dcConnect:hover { background: var(--dz-blue); }
