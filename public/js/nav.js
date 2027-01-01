@@ -35,7 +35,7 @@
 		h += '<a role="menuitem" href="' + l[0] + '"' + (l[0] === path ? ' aria-current="page"' : "") + "><b>" + esc(l[1]) + "</b><small>" + esc(l[2]) + "</small></a>";
 	});
 	h += "</div></div>";
-	h += '<a href="index.html#team">Team</a></nav><div class="tn-end" id="tn-end"></div></div>';
+	h += '<a href="team.html">Team</a></nav><div class="tn-end" id="tn-end"></div></div>';
 	nav.innerHTML = h;
 
 	var rail = document.querySelector(".rail");
