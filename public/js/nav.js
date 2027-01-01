@@ -44,6 +44,8 @@
 	if (!app) return;
 	document.body.classList.add("has-topnav");
 	app.parentNode.insertBefore(nav, app);
+	var mainEl = document.querySelector("main");
+	if (mainEl) { if (!mainEl.id) mainEl.id = "main"; mainEl.setAttribute("tabindex", "-1"); var sk = document.createElement("a"); sk.className = "skip"; sk.href = "#" + mainEl.id; sk.textContent = "Skip to content"; document.body.insertBefore(sk, document.body.firstChild); }
 
 	/* keep the working buttons from the old bar (reset, new mission); drop search, shortcut hint, bell and the profile chip. There is no sign-in. */
 	var end = nav.querySelector("#tn-end");
@@ -94,4 +96,27 @@
 	function f() { n.classList.toggle("scrolled", window.scrollY > 4); }
 	addEventListener("scroll", f, { passive: true });
 	f();
+})();
+
+(function () {
+	var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	if (calm || !("IntersectionObserver" in window)) return;
+	document.body.classList.add("pg-in");
+	var sel = ".pv-card, .pv-acc details, .pv-stats > *, .pv-team > *, .pv-dark > *, .pv-cta, .pv-hero > *, main .card:not(#map-card):not(#iso-card), .persona";
+	var items = Array.prototype.slice.call(document.querySelectorAll(sel)).filter(function (el) {
+		return !el.closest(".film") && el.getBoundingClientRect().top > window.innerHeight * 0.9;
+	});
+	var io = new IntersectionObserver(function (es) {
+		es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+	}, { threshold: 0.12 });
+	items.forEach(function (el, i) { el.classList.add("rv"); el.style.transitionDelay = (i % 3) * 80 + "ms"; io.observe(el); });
+	setTimeout(function () { items.forEach(function (el) { el.classList.add("in"); }); }, 6000);
+	document.addEventListener("click", function (e) {
+		var a = e.target.closest && e.target.closest("a[href]");
+		if (!a || a.target || e.metaKey || e.ctrlKey || e.shiftKey) return;
+		var h = a.getAttribute("href");
+		if (!h || h.charAt(0) === "#" || /^(https?:|mailto:)/.test(h)) return;
+		e.preventDefault(); document.body.classList.add("pg-out");
+		setTimeout(function () { location.href = a.href; }, 180);
+	});
 })();
