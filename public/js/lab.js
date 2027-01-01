@@ -1125,30 +1125,10 @@ if(window.fetch)getJSON('api/command/status').then(function(d){aiOn=!!d.ai;aiWhy
 function aiContext(){var sh=[];for(var i=0;i<N;i++)if(truth[i]===3)sh.push([i%W,(i/W)|0]);
   return{W:W,H:H,cell:CS,rooms:ROOMS.map(function(r){return{name:r[0],cx:r[1],cy:r[2]}}),shelves:sh}}
 
-/* Connect an AI with the person's own key. The key lives in this tab (sessionStorage) unless they tick "remember"; it is only ever sent to the provider's address. */
-var AIK='spacer.ai.key',AIS='spacer.ai.cfg';
-function aiStore(){return el('aiKeep').checked?localStorage:sessionStorage}
-function aiSettings(){return{provider:el('aiProv').value,model:el('aiModel').value.trim(),base:el('aiBase').value.trim(),key:el('aiKey').value.trim()}}
-function aiSave(){try{var c={provider:el('aiProv').value,model:el('aiModel').value,base:el('aiBase').value,keep:el('aiKeep').checked};localStorage.setItem(AIS,JSON.stringify(c));
-  sessionStorage.removeItem(AIK);localStorage.removeItem(AIK);if(el('aiKey').value)aiStore().setItem(AIK,el('aiKey').value)}catch(e){}}
-function aiShow(){var p=el('aiProv').value;el('aiFields').hidden=!p;if(p&&window.AskAI&&!el('aiBase').value)el('aiBase').value=AskAI.DEFAULTS[p];
-  el('aiBase').placeholder=p&&window.AskAI?AskAI.DEFAULTS[p]:'';
-  var ok=p&&el('aiModel').value.trim()&&(el('aiKey').value.trim()||/^http:/.test(el('aiBase').value));el('aiState').textContent=!p?'':ok?'Ready. Sentences the phrase list does not know go to your AI.':'Add the model name and your key to turn it on.'}
-(function(){try{var c=JSON.parse(localStorage.getItem(AIS)||'null');if(c){el('aiProv').value=c.provider||'';el('aiModel').value=c.model||'';el('aiBase').value=c.base||'';el('aiKeep').checked=!!c.keep}
-  el('aiKey').value=sessionStorage.getItem(AIK)||(c&&c.keep?localStorage.getItem(AIK):'')||''}catch(e){}aiShow()})();
-el('aiProv').onchange=function(){var p=el('aiProv').value;el('aiBase').value=p&&window.AskAI?AskAI.DEFAULTS[p]:'';aiShow();aiSave()};
-['aiModel','aiBase','aiKey'].forEach(function(id){el(id).addEventListener('input',function(){aiShow();aiSave()})});
-el('aiKeep').onchange=aiSave;
-el('aiForget').onclick=function(){el('aiKey').value='';try{sessionStorage.removeItem(AIK);localStorage.removeItem(AIK)}catch(e){}el('aiKeep').checked=false;aiSave();aiShow();el('aiState').textContent='Key forgotten.'};
 function doCommandText(){
   var t=el('cmdIn').value,r=Commands.parse(t,{rooms:ROOMS.map(function(x){return x[0]}),cell:CS}),out=el('cmdOut');
   if(!r.error){out.textContent=r.commands.map(runCommand).join('\n');el('cmdIn').value='';return}
-  if((!aiOn&&!aiSettings().provider)||!t.trim()){out.textContent=r.error+'\nTry: '+r.examples.slice(0,4).join(' · ')+(aiWhy&&t.trim()?'\n(Free-form sentences are off: '+aiWhy+')':'');return}
-  var ai=aiSettings();
-  if(ai.provider&&window.AskAI){out.textContent='Asking your AI...';
-    AskAI.ask({provider:ai.provider,model:ai.model,baseUrl:ai.base,key:ai.key,text:t,ctx:aiContext()}).then(function(d){
-      if(d.commands&&d.commands.length){out.textContent=(d.say?d.say+'\n':'')+d.commands.map(runCommand).join('\n');el('cmdIn').value=''}
-      else out.textContent=d.error||'The AI had nothing to suggest.'});return}
+  if(!aiOn||!t.trim()){out.textContent=r.error+'\nTry: '+r.examples.slice(0,4).join(' · ')+(aiWhy&&t.trim()?'\n(Free-form sentences are off: '+aiWhy+')':'');return}
   out.textContent='Asking the model on this computer...';
   fetch('api/command',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:t,context:aiContext()})})
     .then(function(x){return x.json()}).then(function(d){
