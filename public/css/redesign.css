@@ -48,9 +48,6 @@ a.lnk:hover { background: var(--blue); border-color: var(--blue); color: #fff; }
 .card.accent { background: var(--blue); color: #fff; }
 .card.accent h1, .card.accent h2, .card.accent h3, .card.accent p, .card.accent .eyebrow { color: #fff; }
 .card.accent .btn.solid { background: #fff; color: var(--dark); border-color: #fff; }
-.card.meet, .card.facts, #how, #safety, #targets { background: var(--dark); color: #fff; }
-.card.meet *, .card.facts *, #how *, #safety *, #targets * { color: inherit; }
-.card.meet .eyebrow, .card.facts .eyebrow, #how .eyebrow, #safety .eyebrow, #targets .eyebrow { color: #fff; }
 .why-grid > div { background: #fff; border: 1px solid var(--dark); border-bottom-width: 4px; border-radius: 24px; }
 
 /* headings get the Positivus highlight: white text on a blue tab */
