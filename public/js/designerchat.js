@@ -10,6 +10,7 @@
 		{ name: "clear_all", description: "Remove every prop.", params: { type: "object", properties: {} } },
 		{ name: "start_template", description: "Start again from a template room.", params: { type: "object", properties: { name: { type: "string" } }, required: ["name"] } },
 		{ name: "set_view", description: "Camera view.", params: { type: "object", properties: { view: { type: "string", enum: ["top", "angled"] } }, required: ["view"] } },
+		{ name: "simulate_cars", description: "Run, pause or reset the two simulated cars that map this room.", params: { type: "object", properties: { action: { type: "string", enum: ["start", "pause", "reset"] } }, required: ["action"] } },
 		{ name: "undo", description: "Undo the last change.", params: { type: "object", properties: {} } },
 		{ name: "redo", description: "Redo.", params: { type: "object", properties: {} } }
 	];
@@ -32,6 +33,7 @@
 			btn.click(); return "Started from " + btn.textContent + ".";
 		}
 		if (name === "set_view") { $(a.view === "top" ? "top" : "angle").click(); return "Switched to the " + (a.view === "top" ? "top" : "angled") + " view."; }
+		if (name === "simulate_cars") { var ac = a.action; if (ac === "start") window.CarSim.start(); else if (ac === "pause") window.CarSim.stop(); else window.CarSim.reset(); return ac === "start" ? "Cars are mapping the room." : ac === "pause" ? "Paused the cars." : "Reset the simulation."; }
 		if (name === "undo") { $("undo").click(); return "Undid the last change."; }
 		if (name === "redo") { $("redo").click(); return "Redid it."; }
 		return "Skipped something I cannot do.";

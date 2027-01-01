@@ -103,3 +103,9 @@ main { overflow: hidden; grid-template-rows: minmax(0, 1fr); }
 aside { overflow: auto; }
 details.sec > summary { padding: 12px 4px; cursor: pointer; }
 details.sec > summary:hover { color: var(--dz-blue); }
+
+.dz-sim { position: absolute; right: 14px; bottom: 14px; z-index: 3; width: 320px; max-width: calc(100% - 28px); background: #fff; border: 1px solid var(--dz-dark); border-bottom-width: 5px; border-radius: 20px; padding: 12px; }
+.dz-sim[hidden] { display: none; }
+.dz-sim-h { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.dz-sim-h span { background: var(--dz-blue); color: #fff; border-radius: 999px; padding: 0 10px; font-weight: 700; }
+#simMap { width: 100%; height: auto; border-radius: 12px; display: block; }
