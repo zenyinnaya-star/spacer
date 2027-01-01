@@ -121,3 +121,17 @@ details.sec > summary:hover { color: var(--dz-blue); }
 .dc-badge i { width: 10px; height: 10px; border-radius: 50%; background: #d97757; }
 .dc-badge[data-p="openai"] i { background: #10a37f; }
 .dc-model .dc-badge { margin-left: 0; }
+
+.dc-tabs { display: flex; gap: 6px; }
+.dc-tabs button { flex: 1; min-height: 40px; border: 1px solid var(--dz-dark); border-radius: 999px; background: #fff; font-weight: 700; cursor: pointer; }
+.dc-tabs button[aria-selected="true"] { background: var(--dz-dark); color: #fff; }
+.dc-n { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--dz-blue); color: #fff; font-size: 12px; }
+.dc-pane, .dc-mcp { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1; overflow: hidden; }
+.dc-mcp { overflow: auto; }
+.dc-pane[hidden], .dc-mcp[hidden] { display: none; }
+.dc-mcp input[type="text"], .dc-mcp input[type="password"] { min-height: 44px; border: 1px solid var(--dz-dark); border-radius: 999px; padding: 0 16px; background: #fff; }
+.dc-srv { border: 1px solid var(--dz-dark); border-radius: 18px; background: #fff; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+.dc-srv-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.dc-srv-h button { border: 1px solid var(--dz-dark); border-radius: 999px; background: #fff; min-height: 32px; padding: 0 12px; cursor: pointer; }
+.dc-tool { display: flex; gap: 8px; align-items: center; font-size: 14px; min-height: 28px; }
+.dc-ask { display: flex; gap: 8px; align-items: center; font-size: 14px; }

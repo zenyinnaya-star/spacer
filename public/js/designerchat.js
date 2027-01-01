@@ -18,7 +18,16 @@
 		{ name: "redo", description: "Redo.", params: { type: "object", properties: {} } }
 	];
 	var history = [];
+	function allTools() { return TOOLS.concat(window.SpacerMCP ? window.SpacerMCP.tools() : []); }
 	function num(v, lo, hi, d) { v = Number(v); if (!isFinite(v)) return d; return Math.max(lo, Math.min(hi, v)); }
+	function runAny(name, a) {
+		if (/^mcp\d+_/.test(name) && window.SpacerMCP) {
+			var f = window.SpacerMCP.find(name); if (!f) return Promise.resolve("That external tool is not connected.");
+			if ($("mcpAsk").checked && !window.confirm("Run the external tool \u201c" + f.t.raw + "\u201d from " + f.s.name + "?\n\nInputs: " + JSON.stringify(a || {}).slice(0, 300))) return Promise.resolve("You said no to " + f.t.raw + ".");
+			return window.SpacerMCP.call(name, a).then(function (t) { return f.t.raw + ": " + t; });
+		}
+		return Promise.resolve(run(name, a));
+	}
 	function run(name, a) {
 		a = a || {}; var D = window.DesignerAPI, names = D.names();
 		function match(n) { n = String(n || "").toLowerCase().replace(/\s+/g, "_"); return names.filter(function (x) { return x.toLowerCase() === n; })[0] || null; }
@@ -43,7 +52,7 @@
 	}
 	function system() {
 		var D = window.DesignerAPI;
-		return "You help a person lay out a room by calling the tools you are given. Units are metres; x runs left to right and z runs top to bottom from the room's top-left corner. Prop names you may use: " + D.names().join(", ") + ". Template names: " + D.templates().join(", ") + ". The room now holds " + D.count() + " props. Use only the tools. Several calls are fine. If you cannot do it, answer in one short sentence and call no tool.";
+		return "You help a person lay out a room by calling the tools you are given. Tools starting with mcp are external tools the person connected; use them only when asked. Units are metres; x runs left to right and z runs top to bottom from the room's top-left corner. Prop names you may use: " + D.names().join(", ") + ". Template names: " + D.templates().join(", ") + ". The room now holds " + D.count() + " props. Use only the tools. Several calls are fine. If you cannot do it, answer in one short sentence and call no tool.";
 	}
 	function base(b) { var u; try { u = new URL(b); } catch (e) { return null; } var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname); if (u.protocol !== "https:" && !(u.protocol === "http:" && local)) return null; if (u.username || u.password) return null; return b.replace(/\/+$/, ""); }
 	function send(text) {
@@ -55,10 +64,10 @@
 		var msgs = history.slice(-6).concat([{ role: "user", content: text }]), url, headers = { "content-type": "application/json" }, body;
 		if (provider === "anthropic") {
 			url = b + "/v1/messages"; headers["x-api-key"] = key; headers["anthropic-version"] = "2023-06-01"; headers["anthropic-dangerous-direct-browser-access"] = "true";
-			body = { model: model, max_tokens: 700, system: system(), messages: msgs, tools: TOOLS.map(function (t) { return { name: t.name, description: t.description, input_schema: t.params }; }) };
+			body = { model: model, max_tokens: 700, system: system(), messages: msgs, tools: allTools().map(function (t) { return { name: t.name, description: t.description, input_schema: t.params }; }) };
 		} else {
 			url = b + "/chat/completions"; if (key) headers.authorization = "Bearer " + key;
-			body = { model: model, messages: [{ role: "system", content: system() }].concat(msgs), tools: TOOLS.map(function (t) { return { type: "function", function: { name: t.name, description: t.description, parameters: t.params } }; }) };
+			body = { model: model, messages: [{ role: "system", content: system() }].concat(msgs), tools: allTools().map(function (t) { return { type: "function", function: { name: t.name, description: t.description, parameters: t.params } }; }) };
 		}
 		var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 40000);
 		return fetch(url, { method: "POST", headers: headers, body: JSON.stringify(body), signal: ctl.signal, credentials: "omit", referrerPolicy: "no-referrer" }).then(function (r) {
@@ -81,9 +90,10 @@
 		send(t).then(function (r) {
 			$("dcSend").disabled = false;
 			if (r.error) { wait.textContent = r.error; wait.classList.add("err"); return; }
-			var done = r.calls.map(function (c) { return run(c.name, c.args); });
-			var out = [r.say].concat(done).filter(Boolean).join("\n") || "I could not do that with the tools here.";
-			wait.textContent = out; history.push({ role: "user", content: t }, { role: "assistant", content: out });
+			Promise.all(r.calls.map(function (c) { return runAny(c.name, c.args); })).then(function (done) {
+				var out = [r.say].concat(done).filter(Boolean).join("\n") || "I could not do that with the tools here.";
+				wait.textContent = out; history.push({ role: "user", content: t }, { role: "assistant", content: out });
+			});
 		});
 	};
 	["dcProv"].forEach(function (id) { try { var v = localStorage.getItem("spacer.dc." + id); if (v) $(id).value = v; } catch (e) {} $(id).onchange = function () { try { localStorage.setItem("spacer.dc." + id, $(id).value); } catch (e) {} }; });
@@ -135,4 +145,31 @@
 		if (isAi) setTimeout(function () { var i = document.getElementById("dcIn"); if (i) i.focus(); }, 60);
 	}
 	man.onclick = function () { mode(false); }; ai.onclick = function () { mode(true); };
+
+	/* Tabs + MCP connections */
+	(function () {
+		var $ = function (id) { return document.getElementById(id); }, M = window.SpacerMCP; if (!M) return;
+		function tab(which) { var m = which === "mcp"; $("paneMcp").hidden = !m; $("paneChat").hidden = m; $("tabMcp").setAttribute("aria-selected", m); $("tabChat").setAttribute("aria-selected", !m); }
+		$("tabChat").onclick = function () { tab("chat"); }; $("tabMcp").onclick = function () { tab("mcp"); };
+		try { var u = localStorage.getItem("spacer.mcp.url"); if (u) $("mcpUrl").value = u; } catch (e) {}
+		function draw() {
+			var list = $("mcpList"); list.textContent = ""; var n = 0;
+			M.servers().forEach(function (s) {
+				var box = document.createElement("div"); box.className = "dc-srv";
+				var hd = document.createElement("div"); hd.className = "dc-srv-h"; var nm = document.createElement("b"); nm.textContent = s.name; hd.appendChild(nm);
+				var x = document.createElement("button"); x.type = "button"; x.textContent = "Disconnect"; x.onclick = function () { M.disconnect(s.id); draw(); }; hd.appendChild(x); box.appendChild(hd);
+				s.tools.forEach(function (t) {
+					var l = document.createElement("label"); l.className = "dc-tool"; var c = document.createElement("input"); c.type = "checkbox"; c.checked = t.on; c.onchange = function () { t.on = c.checked; draw(); };
+					var sp = document.createElement("span"); sp.textContent = t.raw; sp.title = t.description; l.appendChild(c); l.appendChild(sp); box.appendChild(l); if (t.on) n++;
+				});
+				list.appendChild(box);
+			});
+			$("mcpCount").textContent = n; $("mcpCount").hidden = !n;
+		}
+		$("mcpGo").onclick = function () {
+			var st = $("mcpStat"), url = $("mcpUrl").value.trim(); st.textContent = "Connecting\u2026"; $("mcpGo").disabled = true;
+			M.connect(url, $("mcpTok").value.trim()).then(function (s) { st.textContent = "Connected to " + s.name + ". " + s.tools.length + " tools available."; try { localStorage.setItem("spacer.mcp.url", url); } catch (e) {} draw(); }, function (e) { st.textContent = e.message; }).then(function () { $("mcpGo").disabled = false; });
+		};
+		var f0 = $("dcForget").onclick; $("dcForget").onclick = function () { f0(); M.wipe(); $("mcpTok").value = ""; $("mcpStat").textContent = ""; draw(); };
+	})();
 })();
