@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Spacer Designer</title>
+<title>Designer | Spacer</title>
 <link rel="icon" type="image/png" href="assets/favicon.png" />
 <style>
 *{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,Segoe UI,Roboto,sans-serif;color:#1d2433;background:#f2f4f8;height:100vh;display:flex;flex-direction:column}
@@ -25,13 +25,32 @@ details.sec{border-top:1px solid #e6eaf1;padding:6px 0}details.sec>summary{curso
 	<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" />
 		<link rel="stylesheet" href="css/redesign.css" />
+		<link rel="stylesheet" href="css/designer.css" />
 	</head>
 <body>
-<header><b>Spacer Designer</b><a href="lab.html">Lab</a><a href="index.html">Home</a><label style="margin-left:auto"><input type="checkbox" id="advOn" /> Advanced tools</label></header>
+<header class="dz-head">
+<a class="dz-brand" href="index.html"><img src="assets/logo.png" alt="" width="32" height="32" /><span>Spacer</span></a>
+<nav class="dz-nav" aria-label="Main">
+<a href="index.html">Home</a><a href="start.html">Start</a><a href="lab.html">Lab</a><a href="dashboard.html">Dashboard</a><a href="designer.html" aria-current="page">Designer</a><a href="team.html">Team</a>
+</nav>
+<label class="dz-adv"><input type="checkbox" id="advOn" /> Advanced tools</label>
+</header>
 <main>
+<section class="dz-chat" aria-label="Ask the AI"><h2 class="dc-title">Ask the AI</h2>
+<details class="dc-conn"><summary>Connect your AI</summary>
+<p class="note">Use your own key. It stays in this box, is never saved and never goes through Spacer. It is cleared when you leave the page.</p>
+<label for="dcProv">Type</label><select id="dcProv"><option value="openai">OpenAI style (OpenAI, OpenRouter, local)</option><option value="anthropic">Claude</option></select>
+<label for="dcModel">Model</label><input id="dcModel" type="text" autocomplete="off" placeholder="model name" />
+<label for="dcKey">Key</label><input id="dcKey" type="password" autocomplete="off" spellcheck="false" placeholder="paste your key" />
+<label for="dcBase">Address (optional)</label><input id="dcBase" type="text" autocomplete="off" placeholder="leave empty for the default" />
+<button type="button" id="dcForget">Clear key and chat</button>
+</details>
+<div id="dcLog" class="dc-log" aria-live="polite"><div class="dc-m ai">Tell me what to build. For example: &ldquo;start from the office and put four desks in a row.&rdquo;</div></div>
+<form id="dcForm" class="dc-form"><input id="dcIn" type="text" autocomplete="off" maxlength="400" placeholder="Ask for a layout&hellip;" aria-label="Ask the AI" /><button id="dcSend" type="submit">Send</button></form>
+</section>
 <aside>
-<h3>Start</h3>
-<div class="row"><button id="restart">Choose a start again</button></div>
+<details class="sec"><summary>Start</summary>
+<div class="row"><button id="restart">Change start</button></div>
 <div id="structlook" hidden>
 <div class="row"><label for="swall">Walls</label><select id="swall"><option value="plain">Plain colour</option><option value="concrete" selected>Concrete</option><option value="brick">Brick</option><option value="plaster">Painted plaster</option><option value="panel">Wood panelling</option><option value="tile">Tile</option></select></div>
 <div class="row"><label for="sfloor">Floor</label><select id="sfloor"><option value="plain">Plain colour</option><option value="concrete_lines">Concrete with lines</option><option value="concrete">Concrete</option><option value="wood">Wood boards</option><option value="tile">Tile</option><option value="carpet">Carpet</option></select></div>
@@ -44,12 +63,20 @@ details.sec{border-top:1px solid #e6eaf1;padding:6px 0}details.sec>summary{curso
 <div class="row"><label for="snap">Snap to</label></div>
 <select id="snap"><option value="0">Free</option><option value="0.05">5 cm</option><option value="0.1" selected>10 cm</option><option value="0.25">25 cm</option><option value="0.5">50 cm</option></select>
 </details>
-<h3>Props</h3>
+</details>
+<details class="sec"><summary>Props</summary>
 <select id="cat"></select>
 <input id="q" type="search" placeholder="Search: bed, fryer, outlet..." />
 <div id="list"></div>
+</details>
 </aside>
-<div id="stage"><canvas id="cv"></canvas><div id="cmp" hidden style="position:absolute;inset:0;pointer-events:none"><div id="cmpLine" style="position:absolute;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 4px #0008"></div><span style="position:absolute;left:10px;top:10px;background:#fffd;padding:2px 8px;border-radius:6px">Before</span><span style="position:absolute;right:10px;top:10px;background:#fffd;padding:2px 8px;border-radius:6px">After</span><input id="cmpS" type="range" min="0" max="100" value="50" style="position:absolute;left:5%;width:90%;bottom:46px;pointer-events:auto" aria-label="Before and after" /></div><div id="msg">Pick a prop on the left, then click the floor to place it.</div></div>
+<div id="stage"><div class="dz-bar">
+<div class="dz-group dz-mode" role="group" aria-label="How to design"><button id="modeMan" class="on" aria-pressed="true">Manual</button><button id="modeAi" aria-pressed="false">AI</button></div>
+<div class="dz-group" role="group" aria-label="History"><button id="undo" aria-label="Undo" title="Undo">&#8630;</button><button id="redo" aria-label="Redo" title="Redo">&#8631;</button></div>
+<div class="dz-group" role="group" aria-label="View"><button id="top">Top</button><button id="angle">Angled</button></div>
+<details class="dz-menu"><summary>File</summary><div class="dz-pop"><button id="exp">Download scene (JSON)</button><button id="obj">Download OBJ</button><button id="imp">Open scene...</button><input id="impf" type="file" accept=".json,application/json" hidden /><button id="clr" class="danger">Clear all</button></div></details>
+</div>
+<canvas id="cv"></canvas><div id="cmp" hidden style="position:absolute;inset:0;pointer-events:none"><div id="cmpLine" style="position:absolute;top:0;bottom:0;width:3px;background:#fff;box-shadow:0 0 4px #0008"></div><span style="position:absolute;left:10px;top:10px;background:#fffd;padding:2px 8px;border-radius:6px">Before</span><span style="position:absolute;right:10px;top:10px;background:#fffd;padding:2px 8px;border-radius:6px">After</span><input id="cmpS" type="range" min="0" max="100" value="50" style="position:absolute;left:5%;width:90%;bottom:46px;pointer-events:auto" aria-label="Before and after" /></div><div id="msg">Pick a prop on the left, then click the floor to place it.</div></div>
 <aside class="right">
 <h3>Selected</h3>
 <div id="sel" class="note">Nothing selected. Click an object.</div>
@@ -58,17 +85,10 @@ details.sec{border-top:1px solid #e6eaf1;padding:6px 0}details.sec>summary{curso
 <div class="row"><label for="fz">Z m</label><input id="fz" type="number" step="0.05" /></div>
 <div class="row"><label for="fy">Height</label><input id="fy" type="number" step="0.05" /></div>
 <div class="row"><label for="ft">Turn °</label><input id="ft" type="number" step="5" /></div>
-<div class="row"><button id="rl">Turn -15°</button><button id="rr">Turn +15°</button><button id="r90">+90°</button></div>
+<div class="row"><button id="rl" title="Turn -15°">&#8634; 15°</button><button id="rr" title="Turn +15°">&#8635; 15°</button><button id="r90" title="Turn 90°">90°</button></div>
 <div class="row"><button id="lock">Lock in place</button><button id="dup">Duplicate</button><button id="del">Delete</button></div>
 </div>
-<details class="sec" open><summary>Edit</summary>
-<div class="row"><button id="undo">Undo</button><button id="redo">Redo</button><button id="top">Top view</button><button id="angle">Angled view</button></div>
-</details>
-<details class="sec" open><summary>Save and open</summary>
-<div class="row"><button id="exp">Download scene (JSON)</button><button id="obj">Download OBJ</button></div>
-<div class="row"><button id="imp">Open scene...</button><input id="impf" type="file" accept=".json,application/json" hidden /><button id="clr">Clear all</button></div>
 <div id="stats" class="note"></div>
-</details>
 <details class="sec" data-adv="1"><summary>Sunlight</summary>
 <div class="row"><label for="sunOn"><input type="checkbox" id="sunOn" /> Show sun and shadows</label></div>
 <div id="sunBox" hidden>
@@ -114,8 +134,8 @@ details.sec{border-top:1px solid #e6eaf1;padding:6px 0}details.sec>summary{curso
 </aside>
 </main>
 <div id="start" style="position:fixed;inset:0;background:rgba(20,26,40,.55);display:flex;align-items:center;justify-content:center;z-index:5" hidden>
-<div style="background:#fff;border-radius:12px;padding:20px;max-width:760px;width:94%;max-height:90vh;overflow:auto">
-<h2 style="margin:0 0 4px">What do you want to design on?</h2>
+<div class="dz-modal">
+<h2>What do you want to design <span class="dz-hl">on?</span></h2>
 <p class="note">Choose a real mapped floor, or a ready-made starter. You can change it later.</p>
 <h3>A real map</h3>
 <div class="row"><button id="stSrv">Use the map the cars are building now</button><button id="stFile">Open a map or drawing file...</button></div>
@@ -133,5 +153,6 @@ details.sec{border-top:1px solid #e6eaf1;padding:6px 0}details.sec>summary{curso
 <script src="js/scenejson.js"></script>
 <script src="js/surfaces.js"></script>
 <script src="js/designer.js"></script>
+<script src="js/designerchat.js"></script>
 </body>
 </html>

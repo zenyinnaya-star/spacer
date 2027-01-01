@@ -490,6 +490,13 @@
 		if (!had) $("start").hidden = false;
 		refresh(); sunUpdate(); renderer.setAnimationLoop(frame);
 		var hm = /room=([a-z0-9]{4,12})/.exec(location.hash); if (hm) { $("shCode").value = hm[1]; shareJoin(hm[1]); }
+		window.DesignerAPI = {
+			names: function () { return lib.catalog.map(function (c) { return c.name; }); },
+			templates: function () { return Object.keys(TEMPLATES); },
+			add: function (name, x, z, turnDeg) { if (!lib.catalog.some(function (c) { return c.name === name; })) return false; var o = addItem(name, x, z); o.turn = (turnDeg || 0) * Math.PI / 180; place(o); commit(); return true; },
+			remove: function (name) { var n = 0; items.slice().forEach(function (o) { if (o.prefab === name && !o.locked) { removeItem(o); n++; } }); if (n) commit(); return n; },
+			count: function () { return items.length; }
+		};
 		if (window.__spacersTest) window.__designer = { items: function () { return plain(); }, selected: function () { return sel; }, count: function () { return items.length; }, overlaps: function () { return overlaps().count; }, doc: toDoc, load: loadDoc, lib: function () { return lib.catalog.length; }, setView: function (ph) { orb.ph = ph; }, project: function (x, z) { var v = new THREE.Vector3(x, 0, z).project(camera), r = cv.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }, hist: function () { return hist.length; }, importFile: importFile, sunAngles: sunAngles, fit: function (n, w, h) { $("fitItem").value = n; $("fitDoor").value = w; $("fitH").value = h; fitRun(); return $("fitTxt").textContent; }, adv: function (v) { $("advOn").checked = v; advApply(); }, checks: function (pk, set) { $("kPack").value = pk; checksDraw(); Object.keys(set || {}).forEach(function (k) { $("k_" + k).value = set[k]; }); return checksRun(); }, sunOn: function (v) { $("sunOn").checked = v; sunUpdate(); }, route: function (a, b, w) { routeClear(); $("rCar").value = "0"; $("rW").value = w; rA = { x: a[0], z: a[1] }; rB = { x: b[0], z: b[1] }; routeRun(); return $("rTxt").textContent; }, shareJoin: shareJoin, shareText: function () { return $("shTxt").textContent; }, hasStruct: function () { return !!struct; }, templates: function () { return Object.keys(TEMPLATES); }, setSel: select };
 	}
 	fetch("assets/scenes/library.json").then(function (r) { return r.json(); }).then(start).catch(function (e) { msg("Could not load the prop library: " + e.message); });

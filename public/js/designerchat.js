@@ -1,0 +1,98 @@
+/* Designer chat: type what you want, an AI you connect with YOUR OWN key does it.
+ * The key lives only in this input box in memory. It is never saved, never sent to Spacer's server, and goes straight to the provider you pick. */
+(function () {
+	"use strict";
+	var $ = function (id) { return document.getElementById(id); };
+	var DEF = { openai: "https://api.openai.com/v1", anthropic: "https://api.anthropic.com" };
+	var TOOLS = [
+		{ name: "add_prop", description: "Place one or more props in the room. x and z are metres from the room's top-left corner.", params: { type: "object", properties: { name: { type: "string" }, x: { type: "number" }, z: { type: "number" }, turn: { type: "number", description: "degrees" }, count: { type: "integer", description: "how many in a row, default 1" }, spacing: { type: "number", description: "metres between copies, default 1.5" } }, required: ["name", "x", "z"] } },
+		{ name: "remove_props", description: "Remove every unlocked prop of one kind.", params: { type: "object", properties: { name: { type: "string" } }, required: ["name"] } },
+		{ name: "clear_all", description: "Remove every prop.", params: { type: "object", properties: {} } },
+		{ name: "start_template", description: "Start again from a template room.", params: { type: "object", properties: { name: { type: "string" } }, required: ["name"] } },
+		{ name: "set_view", description: "Camera view.", params: { type: "object", properties: { view: { type: "string", enum: ["top", "angled"] } }, required: ["view"] } },
+		{ name: "undo", description: "Undo the last change.", params: { type: "object", properties: {} } },
+		{ name: "redo", description: "Redo.", params: { type: "object", properties: {} } }
+	];
+	var history = [];
+	function num(v, lo, hi, d) { v = Number(v); if (!isFinite(v)) return d; return Math.max(lo, Math.min(hi, v)); }
+	function run(name, a) {
+		a = a || {}; var D = window.DesignerAPI, names = D.names();
+		function match(n) { n = String(n || "").toLowerCase().replace(/\s+/g, "_"); return names.filter(function (x) { return x.toLowerCase() === n; })[0] || null; }
+		if (name === "add_prop") {
+			var nm = match(a.name); if (!nm) return "No prop called \u201c" + String(a.name).slice(0, 30) + "\u201d.";
+			var c = Math.round(num(a.count, 1, 20, 1)), sp = num(a.spacing, 0.2, 10, 1.5), x = num(a.x, -5, 100, 1), z = num(a.z, -5, 100, 1), t = num(a.turn, -360, 360, 0);
+			for (var i = 0; i < c; i++) D.add(nm, x + i * sp, z, t);
+			return "Placed " + c + " \u00d7 " + nm.replace(/_/g, " ") + ".";
+		}
+		if (name === "remove_props") { var n2 = match(a.name); if (!n2) return "No prop called \u201c" + String(a.name).slice(0, 30) + "\u201d."; return "Removed " + D.remove(n2) + " \u00d7 " + n2.replace(/_/g, " ") + "."; }
+		if (name === "clear_all") { $("clr").click(); return "Cleared the room."; }
+		if (name === "start_template") {
+			var btn = Array.prototype.filter.call(document.querySelectorAll("#tpls button"), function (b) { return b.textContent.toLowerCase() === String(a.name || "").toLowerCase(); })[0];
+			if (!btn) return "No template called \u201c" + String(a.name).slice(0, 30) + "\u201d. Try: " + D.templates().join(", ") + ".";
+			btn.click(); return "Started from " + btn.textContent + ".";
+		}
+		if (name === "set_view") { $(a.view === "top" ? "top" : "angle").click(); return "Switched to the " + (a.view === "top" ? "top" : "angled") + " view."; }
+		if (name === "undo") { $("undo").click(); return "Undid the last change."; }
+		if (name === "redo") { $("redo").click(); return "Redid it."; }
+		return "Skipped something I cannot do.";
+	}
+	function system() {
+		var D = window.DesignerAPI;
+		return "You help a person lay out a room by calling the tools you are given. Units are metres; x runs left to right and z runs top to bottom from the room's top-left corner. Prop names you may use: " + D.names().join(", ") + ". Template names: " + D.templates().join(", ") + ". The room now holds " + D.count() + " props. Use only the tools. Several calls are fine. If you cannot do it, answer in one short sentence and call no tool.";
+	}
+	function base(b) { var u; try { u = new URL(b); } catch (e) { return null; } var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname); if (u.protocol !== "https:" && !(u.protocol === "http:" && local)) return null; if (u.username || u.password) return null; return b.replace(/\/+$/, ""); }
+	function send(text) {
+		var provider = $("dcProv").value === "anthropic" ? "anthropic" : "openai", model = $("dcModel").value.trim(), key = $("dcKey").value.trim();
+		var b = base(($("dcBase").value.trim()) || DEF[provider]);
+		if (!b) return Promise.resolve({ error: "The address must start with https:// (plain http only for a model on this computer)." });
+		if (!model) return Promise.resolve({ error: "Open Connect and enter a model name." });
+		if (!key && !/^http:/.test(b)) return Promise.resolve({ error: "Open Connect and paste your key. It is not saved." });
+		var msgs = history.slice(-6).concat([{ role: "user", content: text }]), url, headers = { "content-type": "application/json" }, body;
+		if (provider === "anthropic") {
+			url = b + "/v1/messages"; headers["x-api-key"] = key; headers["anthropic-version"] = "2023-06-01"; headers["anthropic-dangerous-direct-browser-access"] = "true";
+			body = { model: model, max_tokens: 700, temperature: 0, system: system(), messages: msgs, tools: TOOLS.map(function (t) { return { name: t.name, description: t.description, input_schema: t.params }; }) };
+		} else {
+			url = b + "/chat/completions"; if (key) headers.authorization = "Bearer " + key;
+			body = { model: model, temperature: 0, messages: [{ role: "system", content: system() }].concat(msgs), tools: TOOLS.map(function (t) { return { type: "function", function: { name: t.name, description: t.description, parameters: t.params } }; }) };
+		}
+		var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 40000);
+		return fetch(url, { method: "POST", headers: headers, body: JSON.stringify(body), signal: ctl.signal, credentials: "omit", referrerPolicy: "no-referrer" }).then(function (r) {
+			clearTimeout(timer);
+			if (r.status === 401 || r.status === 403) return { error: "The provider did not accept the key (" + r.status + ")." };
+			if (r.status === 429) return { error: "Too many requests or out of credit (429)." };
+			if (!r.ok) return { error: "The provider answered with an error (" + r.status + ")." };
+			return r.json().then(function (d) {
+				var calls = [], say = "";
+				if (provider === "anthropic") (d.content || []).forEach(function (k) { if (k.type === "tool_use") calls.push({ name: k.name, args: k.input }); else if (k.type === "text") say += k.text; });
+				else { var m = (d.choices && d.choices[0] && d.choices[0].message) || {}; say = m.content || ""; (m.tool_calls || []).forEach(function (tc) { var a = tc.function && tc.function.arguments; try { a = typeof a === "string" ? JSON.parse(a) : a; } catch (e) { a = {}; } calls.push({ name: tc.function && tc.function.name, args: a }); }); }
+				return { calls: calls.slice(0, 8), say: String(say).trim().slice(0, 400) };
+			}, function () { return { error: "The provider sent something unreadable." }; });
+		}, function (e) { clearTimeout(timer); return { error: e && e.name === "AbortError" ? "The provider took too long." : "Could not reach the provider." }; });
+	}
+	function bubble(cls, text) { var d = document.createElement("div"); d.className = "dc-m " + cls; d.textContent = text; $("dcLog").appendChild(d); $("dcLog").scrollTop = 1e9; return d; }
+	$("dcForm").onsubmit = function (ev) {
+		ev.preventDefault(); var t = $("dcIn").value.trim().slice(0, 400); if (!t) return;
+		$("dcIn").value = ""; bubble("me", t); var wait = bubble("ai", "Thinking\u2026"); $("dcSend").disabled = true;
+		send(t).then(function (r) {
+			$("dcSend").disabled = false;
+			if (r.error) { wait.textContent = r.error; wait.classList.add("err"); return; }
+			var done = r.calls.map(function (c) { return run(c.name, c.args); });
+			var out = [r.say].concat(done).filter(Boolean).join("\n") || "I could not do that with the tools here.";
+			wait.textContent = out; history.push({ role: "user", content: t }, { role: "assistant", content: out });
+		});
+	};
+	["dcProv", "dcModel"].forEach(function (id) { try { var v = localStorage.getItem("spacer.dc." + id); if (v) $(id).value = v; } catch (e) {} $(id).onchange = function () { try { localStorage.setItem("spacer.dc." + id, $(id).value); } catch (e) {} }; });
+	$("dcForget").onclick = function () { $("dcKey").value = ""; history = []; $("dcLog").textContent = ""; };
+	window.addEventListener("pagehide", function () { $("dcKey").value = ""; });
+})();
+
+(function () {
+	var b = document.body, man = document.getElementById("modeMan"), ai = document.getElementById("modeAi");
+	function mode(isAi) {
+		b.classList.toggle("mode-ai", isAi); man.classList.toggle("on", !isAi); ai.classList.toggle("on", isAi);
+		man.setAttribute("aria-pressed", String(!isAi)); ai.setAttribute("aria-pressed", String(isAi));
+		setTimeout(function () { window.dispatchEvent(new Event("resize")); }, 30);
+		if (isAi) setTimeout(function () { var i = document.getElementById("dcIn"); if (i) i.focus(); }, 60);
+	}
+	man.onclick = function () { mode(false); }; ai.onclick = function () { mode(true); };
+})();
