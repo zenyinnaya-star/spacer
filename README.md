@@ -1,5 +1,7 @@
 # Spacer
 
+**Live site: https://spacer-2uwp.onrender.com**
+
 Two cars (Raspberry Pi, Wi-Fi, ultrasonic sensors) post readings to a Node server. The server builds the map, stores everything in SQLite and pushes it to the dashboard. The browser only draws. How to run:
 
 ```bash
@@ -10,7 +12,7 @@ npm test                        # navigation + server checks
 API_KEY=secret npm start        # require x-api-key from the cars (simulator reads API_KEY too)
 ```
 
-Pages:
+Pages (live on the site above, or run locally):
 
 - `/` - landing.
 - `/dashboard.html` - live dashboard (needs the Node server).
