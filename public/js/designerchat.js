@@ -3,7 +3,10 @@
 (function () {
 	"use strict";
 	var $ = function (id) { return document.getElementById(id); };
-	var DEF = { openai: "https://api.openai.com/v1", anthropic: "https://api.anthropic.com" };
+	var DEF = { openai: "https://api.openai.com/v1", anthropic: "https://api.anthropic.com", moonshot: "https://api.moonshot.ai/v1", deepseek: "https://api.deepseek.com", google: "https://generativelanguage.googleapis.com/v1beta/openai", xai: "https://api.x.ai/v1", mistral: "https://api.mistral.ai/v1", groq: "https://api.groq.com/openai/v1", openrouter: "https://openrouter.ai/api/v1", custom: "" };
+	var LABEL = { anthropic: "Claude", openai: "OpenAI", moonshot: "Kimi", deepseek: "DeepSeek", google: "Gemini", xai: "Grok", mistral: "Mistral", groq: "Groq", openrouter: "OpenRouter", custom: "Custom" };
+	var COLOR = { anthropic: "#d97757", openai: "#10a37f", moonshot: "#1783ff", deepseek: "#4d6bfe", google: "#8e75ff", xai: "#111111", mistral: "#fa520f", groq: "#f55036", openrouter: "#6467f2", custom: "#888888" };
+	function pid() { var v = $("dcProv").value; return DEF.hasOwnProperty(v) ? v : "openai"; }
 	var TOOLS = [
 		{ name: "add_prop", description: "Place one or more props in the room. x and z are metres from the room's top-left corner.", params: { type: "object", properties: { name: { type: "string" }, x: { type: "number" }, z: { type: "number" }, turn: { type: "number", description: "degrees" }, count: { type: "integer", description: "how many in a row, default 1" }, spacing: { type: "number", description: "metres between copies, default 1.5" } }, required: ["name", "x", "z"] } },
 		{ name: "remove_props", description: "Remove every unlocked prop of one kind.", params: { type: "object", properties: { name: { type: "string" } }, required: ["name"] } },
@@ -44,9 +47,9 @@
 	}
 	function base(b) { var u; try { u = new URL(b); } catch (e) { return null; } var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname); if (u.protocol !== "https:" && !(u.protocol === "http:" && local)) return null; if (u.username || u.password) return null; return b.replace(/\/+$/, ""); }
 	function send(text) {
-		var provider = $("dcProv").value === "anthropic" ? "anthropic" : "openai", model = $("dcModel").value.trim(), key = $("dcKey").value.trim();
-		var typed = $("dcBase").value.trim(), b = base(typed || DEF[provider]);
-		if (!b) return Promise.resolve({ error: typed ? "The Address box holds something that is not a web address. Open \u201cDifferent address\u201d and clear it. You do not need one for OpenAI or Claude." : "Could not build the provider address." });
+		var pv = pid(), provider = pv === "anthropic" ? "anthropic" : "openai", model = $("dcModel").value.trim(), key = $("dcKey").value.trim();
+		var typed = $("dcBase").value.trim(), b = base(typed || DEF[pv]);
+		if (!b) return Promise.resolve({ error: pv === "custom" && !typed ? "For Other, open \u201cDifferent address\u201d and enter the service address (for example http://localhost:11434/v1)." : typed ? "The Address box holds something that is not a web address. Open \u201cDifferent address\u201d and clear it. You do not need one for the listed providers." : "Could not build the provider address." });
 		if (!model) return Promise.resolve({ error: "Connect first: open Connect your AI, paste your key and press Connect." });
 		if (!key && !/^http:/.test(b)) return Promise.resolve({ error: "Open Connect your AI and paste your key. It is not saved." });
 		var msgs = history.slice(-6).concat([{ role: "user", content: text }]), url, headers = { "content-type": "application/json" }, body;
@@ -87,7 +90,7 @@
 	
 	/* Connect: ask the provider which models this key can use, then let the person switch between them. */
 	function listModels() {
-		var provider = $("dcProv").value === "anthropic" ? "anthropic" : "openai", key = $("dcKey").value.trim(), typed = $("dcBase").value.trim(), b = base(typed || DEF[provider]);
+		var pv = pid(), provider = pv === "anthropic" ? "anthropic" : "openai", key = $("dcKey").value.trim(), typed = $("dcBase").value.trim(), b = base(typed || DEF[pv]);
 		if (!b) return Promise.resolve({ error: "The Address box holds something that is not a web address. Clear it." });
 		if (!key && !/^http:/.test(b)) return Promise.resolve({ error: "Paste your key first." });
 		var headers = {}, url;
@@ -97,7 +100,7 @@
 			if (r.status === 401 || r.status === 403) return { error: "The provider did not accept the key (" + r.status + ")." };
 			if (!r.ok) return { error: "The provider answered with an error (" + r.status + ")." };
 			return r.json().then(function (d) {
-				var list = (d.data || []).map(function (m) { return { id: m.id, name: m.display_name || m.id }; }).filter(function (m) { return m.id && !/embed|tts|whisper|dall|moderation|image|audio|realtime|transcribe/i.test(m.id); });
+				var list = (d.data || []).map(function (m) { var id = String(m.id || "").replace(/^models\//, ""); return { id: id, name: m.display_name || id }; }).filter(function (m) { return m.id && !/embed|tts|whisper|dall|moderation|image|audio|realtime|transcribe/i.test(m.id); });
 				if (!list.length) return { error: "Connected, but the provider listed no chat models." };
 				return { models: list.slice(0, 100) };
 			}, function () { return { error: "The provider sent something unreadable." }; });
@@ -116,7 +119,9 @@
 		});
 	};
 	$("dcModel").onchange = function () { try { localStorage.setItem("spacer.dc.model." + $("dcProv").value, $("dcModel").value); } catch (e) {} bubble("ai", "Switched to " + $("dcModel").value + "."); };
-	$("dcProv").addEventListener("change", function () { $("dcModel").innerHTML = ""; $("dcModelRow").hidden = true; $("dcStat").textContent = ""; });
+	function badge() { var v = pid(); [$("dcBadge"), $("dcBadge2")].forEach(function (e) { if (!e) return; e.dataset.p = v; e.querySelector("b").textContent = LABEL[v]; e.querySelector("i").style.background = COLOR[v]; }); }
+	badge();
+	$("dcProv").addEventListener("change", function () { badge(); $("dcModel").innerHTML = ""; $("dcModelRow").hidden = true; $("dcStat").textContent = ""; });
 	$("dcForget").onclick = function () { $("dcKey").value = ""; history = []; $("dcLog").textContent = ""; $("dcModel").innerHTML = ""; $("dcModelRow").hidden = true; $("dcStat").textContent = ""; };
 	window.addEventListener("pagehide", function () { $("dcKey").value = ""; });
 })();

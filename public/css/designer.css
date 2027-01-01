@@ -116,3 +116,8 @@ details.sec > summary:hover { color: var(--dz-blue); }
 .dc-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 #dcConnect { background: var(--dz-dark); color: #fff; }
 #dcConnect:hover { background: var(--dz-blue); }
+
+.dc-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--dz-dark); background: #fff; white-space: nowrap; margin-left: 6px; }
+.dc-badge i { width: 10px; height: 10px; border-radius: 50%; background: #d97757; }
+.dc-badge[data-p="openai"] i { background: #10a37f; }
+.dc-model .dc-badge { margin-left: 0; }
