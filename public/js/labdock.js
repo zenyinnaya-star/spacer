@@ -12,5 +12,5 @@
 		system: function () { return window.AskAI.systemPrompt(window.LabAI.context()); },
 		run: function (name, args) { var r = window.Commands.fromToolCall(name, args); return r.command ? window.LabAI.run(r.command) : r.error; }
 	});
-	if (window.ModeBar) window.ModeBar.init(dock);
+	if (window.ModeBar) window.ModeBar.init(dock, { devices: false });
 })();

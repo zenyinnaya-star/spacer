@@ -6,9 +6,13 @@
 	function get(p) { return fetch(p).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; }); }
 	var isLocal = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\])/.test(location.hostname);
 
-	function init(dock) {
+	function init(dock, opt) {
+		opt = opt || {};
 		var bar = el("div", "mb"), seg = el("div", "mb-seg"), man = el("button", "", "Manual"), ai = el("button", "", "AI"), dev = el("button", "mb-dev", "Connect devices");
-		seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Mode"); man.type = ai.type = dev.type = "button"; seg.appendChild(man); seg.appendChild(ai); bar.appendChild(seg); bar.appendChild(dev); document.body.appendChild(bar);
+		seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Mode"); man.type = ai.type = dev.type = "button"; seg.appendChild(man); seg.appendChild(ai); bar.appendChild(seg); if (opt.devices !== false) bar.appendChild(dev);
+		if (opt.toLab) { var lab = el("button", "mb-dev", "Open map in Lab"); lab.type = "button"; bar.appendChild(lab); var lm = el("span", "ad-sr", ""); lm.setAttribute("role", "status"); bar.appendChild(lm);
+			lab.onclick = function () { get("api/map.json").then(function (m) { if (!m || !m.grid || !(m.wall_cells > 0)) { lm.textContent = "No walls are mapped yet, so there is nothing to open."; lab.textContent = "No walls mapped yet"; setTimeout(function () { lab.textContent = "Open map in Lab"; }, 2500); return; } try { localStorage.setItem("spacer.lab.import", JSON.stringify({ grid: m.grid, width: m.width, height: m.height, at: Date.now() })); } catch (e) {} location.href = "lab.html#from=dashboard"; }); }; }
+		document.body.appendChild(bar);
 		function mode(m) {
 			var on = m === "ai"; man.setAttribute("aria-pressed", !on); ai.setAttribute("aria-pressed", on);
 			document.body.classList.toggle("mode-ai", on); dock.dock(on); try { localStorage.setItem("spacer.mode", m); } catch (e) {}

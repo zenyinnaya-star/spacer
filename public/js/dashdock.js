@@ -18,5 +18,5 @@
 		},
 		run: function () { return "Nothing to run here."; }
 	});
-	if (window.ModeBar) window.ModeBar.init(dock);
+	if (window.ModeBar) window.ModeBar.init(dock, { toLab: true });
 })();

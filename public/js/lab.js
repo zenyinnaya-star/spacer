@@ -1152,5 +1152,13 @@ function frame(now){
   uiT+=dt;if(uiT>0.25){uiT=0;ui();el('tele').textContent=teleText()}
   renderer.render(scene,camera);}
 window.LabAI={context:aiContext,run:runCommand};
+/* A map handed over from the Dashboard: draw its walls as a picture and load it through the same path as an uploaded floor plan. */
+(function(){var raw=null;try{raw=localStorage.getItem('spacer.lab.import');localStorage.removeItem('spacer.lab.import')}catch(e){}
+  if(!raw)return;var d;try{d=JSON.parse(raw)}catch(e){return}
+  if(!d||!Array.isArray(d.grid)||!(d.width>0)||!(d.height>0)||Date.now()-(+d.at||0)>600000)return;
+  var k=10,c=document.createElement('canvas');c.width=d.width*k;c.height=d.height*k;var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#000';
+  for(var r=0;r<d.height;r++){var row=d.grid[r];if(!row)continue;var y=d.height-1-r;for(var x=0;x<d.width;x++)if(row[x]===2)g.fillRect(x*k-1,y*k-1,k+2,k+2)}
+  planNote='From the Dashboard map. ';planKind='image';planSrc=c;renderPlan();
+  if(!el('planUse').disabled){el('planUse').click();el('hint').textContent='This is the map from the Dashboard, loaded as map D.'}})();
 refresh();ui();el('tele').textContent=teleText();renderer.setAnimationLoop(frame);
 })();
